@@ -4,7 +4,8 @@
 #    the off hand with F goes back where it was and casts) and the clicks of the loadout (G);
 # 3. when the held weapon or the worn armour changed, recomputes the player's weapons.*
 #    scoreboards, then updates the virtual health (weapons:health/player);
-# 4. the HUD of the abilities of the held weapon (module weapons:hud).
+# 4. the HUD (module weapons:hud): the line of the held weapon's category, or the line of no
+#    weapon with anything else in the hand.
 from beet import ItemModifier
 
 append function_tag minecraft:tick {"values": [__name__]}

@@ -48,7 +48,7 @@ def arrow(game, pos, shooter=None):
 
 def leyline():
     # standing still for 2 s opens a circle; standing in it the spells reach 20% farther
-    # and the player gains 5 mana a second
+    # and the player gains 3 mana a second
     game = play("focus", "leyline")
     game.world.set_score(game.player, "weapons.id.manaRegen", -MANA_REGEN)  # only the circle gives
     game.world.set_score(game.player, "weapons.mana", 0)
@@ -63,8 +63,8 @@ def leyline():
     check("leyline: standing on in it opens no second circle", len(things(game, "weapons.node.leyline")), 1)
     gathered = game.score("weapons.mana")
     game.tick(count=20)
-    check("leyline: standing in the circle gives 5 mana a second, a share every tick",
-          (gathered > 0, game.score("weapons.mana") - gathered), (True, 5 * MANA_UNIT))
+    check(f"leyline: standing in the circle gives {N['LEYLINE_MANA']} mana a second, a share every tick",
+          (gathered > 0, game.score("weapons.mana") - gathered), (True, N["LEYLINE_MANA"] * MANA_UNIT))
     move_to(game, 0, N["LEYLINE_RADIUS"] + 2)
     game.tick(count=2)
     gathered = game.score("weapons.mana")

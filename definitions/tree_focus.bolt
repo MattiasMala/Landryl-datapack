@@ -50,7 +50,7 @@ skill_tree(
         style("Arcanist", "#B48CF8", "mana is the weapon. Spend it fast, take it back faster, bend space with what is left.", {
             "U2": ultimate("Arcane Surge", cost=5, tags="Spell, Duration", text="For 8 s your spells cost no mana."),
             "A4": ability("Arcane Missiles", cost=4, tags="Spell, Projectile, Channelling", text="Hold to fire 5 missiles a second that seek the enemy you look at, 35% damage each."),
-            "E5": effect("Leyline", cost=3, text="Standing still for 2 s opens a circle under you. In it you gain 5 mana a second and your spells reach 20% farther."),
+            "E5": effect("Leyline", cost=3, text="Standing still for 2 s opens a circle under you. In it you gain 3 mana a second and your spells reach 20% farther."),
             "M4": moveset("Arcane Barrage", cost=4, text="Each bolt you fire gives a charge, up to 4. Attack while sneaking to fire them all at once at the enemy you look at, 60% damage each."),
             "P6": passive("Deep Well", cost=1, levels=3, text="+10 Max Mana per level."),
             "A5": ability("Blink", cost=5, tags="Spell, Movement, Blink", text="Teleport 10 blocks where you look. An image of you stays behind for 3 s, and the enemies attack it instead of you."),

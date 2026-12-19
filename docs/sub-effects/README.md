@@ -57,7 +57,7 @@ build them and is **Proposed**. The numbers that are not in the tables of this p
 | Spell Cost | The mana of an ability is its own × (100 + Spell Cost)%, never under 30% of what is written: the −70% cap ([spells](../spells/README.md#mana)). | *Implemented* (`weapons:ability/mana/cost`) |
 | Max Mana | The most mana a player holds is the base of their level plus their raw Max Mana. A pool larger than the new most is cut to it; a smaller one is not refilled. | *Implemented* (`weapons:player/passives`) |
 | Mana Steal | A hit of the player that deals damage gives that much mana, once every 3 s (the "/3s" of its unit). | *Implemented* (`weapons:ability/mana/steal`) |
-| Mana Regen | Every 5 s (the "/5s" of its unit) the player gains 25 + Mana Regen mana (never below nothing), × (100% + the Intelligence passive), given a little every tick. | *Implemented* (`weapons:ability/mana/regen`) |
+| Mana Regen | Every 5 s (the "/5s" of its unit) the player gains 12 + Mana Regen mana (never below nothing), × (100% + the Intelligence passive), given a little every tick. | *Implemented* (`weapons:ability/mana/regen`) |
 | Life Steal | A hit of the player that deals damage heals them that much health, once every 3 s (the "/3s" of its unit). Healing Efficiency adds to it, as to every heal. | *Implemented* (`weapons:health/steal`) |
 | Health Regen | Every 5 s (the "/5s" of its range) the player heals Health Regen Raw × (1 + Health Regen %). The % alone heals nothing. | *Implemented* (`weapons:health/regen`) |
 

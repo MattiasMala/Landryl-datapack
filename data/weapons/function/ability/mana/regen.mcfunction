@@ -1,4 +1,4 @@
-scoreboard players set #gain weapons.calc 25
+scoreboard players set #gain weapons.calc 12
 scoreboard players operation #gain weapons.calc += @s weapons.id.manaRegen
 execute if score #gain weapons.calc matches ..0 run return 0
 scoreboard players set #t weapons.calc 10

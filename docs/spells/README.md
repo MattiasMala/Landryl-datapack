@@ -277,7 +277,9 @@ Chosen to build it, **Proposed**: an ability moved from another slot changes pla
 the slot it goes to held, and keeps its energy (only a new one starts with none); a second
 click on what was chosen lets it go; the ultimate goes only into the Shift slot, an ability
 only into the other three; the first ultimate put in use (none before) keeps the super, only
-a change empties it; "another category" is the category of the last weapon held, so a
+a change empties it — what it keeps was filled while the player held a weapon of another
+category whose ultimate was in use, or it is empty, since the super fills under no other
+condition; "another category" is the category of the last weapon held, so a
 weapon of the same category, or an item that is not a weapon in between, starts nothing
 anew; the first weapon a player ever holds starts nothing anew; an ability bought starts with
 no energy like any other put into a slot; a reset of the skill tree empties the slots of its
@@ -398,24 +400,29 @@ that file, never typed twice.
   points): the base mana of the player level, 100 at level 1 to 200 at the highest level,
   linear (**Decided**, as the base health), plus the sub effect Max Mana. A player starts
   full; when the most goes down the pool is cut to it (`weapons:player/passives`).
-- **Regen** (**Proposed**, to tune): 25 mana every 5 s plus the sub effect Mana Regen (never
-  below nothing in all), × (100% + the Intelligence passive of the armour: +0.5% a point,
-  +50% at most), given a little every tick so the mana bar of the HUD rises smoothly
-  (`weapons:ability/mana/regen`).
+- **Regen** (**Decided** by the designer: the pace takes the numbers of other games as its
+  example; the number is **Proposed**, to tune): 12 mana every 5 s plus the sub effect Mana
+  Regen (never below nothing in all), × (100% + the Intelligence passive of the armour:
+  +0.5% a point, +50% at most), given a little every tick so the mana bar of the HUD rises
+  smoothly (`weapons:ability/mana/regen`). The examples looked at: Path of Exile gives back
+  1.8% of the pool a second and Path of Exile 2 gives 4%; here 2.4 a second is 2.4% of the
+  base pool of 100 and 1.2% of the 200 of the highest level.
 - **Mana Steal** ("/3s"): once every 3 s, a hit of the player that hurts an enemy gives that
   much mana, built as Life Steal is (`weapons:ability/mana/steal`).
 - **Spell Cost** (%): the cost × (100 + it)%, never less than 30% of what is written: the
   −70% cap (`weapons:ability/mana/cost`).
 - **Costs** (**Proposed**, to tune): 20, 30 or 40 mana by the cost of the node (4, 5, 6),
   and no cooldown at all (`MANA_BY_COST`; `ability_cooldown` returns 0 and the cooldown
-  score is never set). The numbers stand alone because a point of mana buys what it bought
-  before: 2.5 mana pay for one second of the cooldown a technique of the same node cost
-  waits (20 for 8 s, 30 for 12 s, 40 for 16 s). Three techniques cast as their cooldowns
-  come back are worth 7.5 mana a second together, and the regen gives 5: a caster who puts
-  nothing into mana casts two thirds of what a fighter does in a long fight, starts it with
-  a full pool (worth 20 to 40 s of regen) to spend at once, and reaches the fighter with the
-  Intelligence passive at its most (+50% regen) or with the sub effect Mana Regen. What the
-  rule changes is only that the pool can be spent as fast as the moves allow.
+  score is never set). The regen of 12 per 5 s is the pace at which one spell cast again
+  and again comes back about as often as the technique of the same node cost does (20 mana
+  in 8.3 s against a cooldown of 8 s, 30 in 12.5 s against 12, 40 in 16.7 s against 16):
+  under "a cooldown or mana, never both" a point of regen is worth one cooldown. A
+  fighter's three techniques come back side by side, a caster's three spells share one
+  regen: in a long fight a caster who puts nothing into mana casts about a third of what a
+  fighter does, and has the pool instead (100 to 200 mana: 42 to 83 s of regen) to spend
+  at once, on the spell and at the moment they choose. Mana Regen, Mana Steal, the
+  Intelligence passive, the Flow passives and Leyline are how a caster closes the gap:
+  against this regen each weighs about twice what it would against 25 per 5 s.
 - **The guard** (`RECAST`, 20 ticks, **Proposed**, to tune): a held Q or F repeats like a
   typed letter (an event every tick or two after a wait of about half a second), and with no
   cooldown a key held a moment too long would cast until the mana is gone. So an ability
@@ -455,12 +462,12 @@ The 23 that cost mana, beside the ones that wait for a cooldown:
 To confirm:
 
 - Which abilities cost mana (the rule "magic costs mana" and the list above), and the
-  numbers: 20/30/40 with no cooldown, the regen of 25 per 5 s, the guard of a second.
+  numbers: 20/30/40 with no cooldown, the regen of 12 per 5 s, the guard of a second.
 - `weapons.mana_short` with Blood Pact: the slot is marked when the health cannot pay,
   though no mana is asked for.
-- What only the game can tell: how the pool feels in a long fight now that it can be spent
-  as fast as the moves allow, whether one cast a second is the right pace for a held key,
-  and whether the regen bar rises smoothly enough on the HUD.
+- What only the game can tell: whether 12 per 5 s starves a caster who spends the pool
+  early in a long fight, whether one cast a second is the right pace for a held key, and
+  whether the regen bar rises smoothly enough on the HUD.
 
 #### What each ability does
 
@@ -649,13 +656,19 @@ tune (`CHARGE_*` in `landryl/abilities.py`).
   hold counts again from the start for the new weapon (before, the count went on across the
   change).
 
-**The super** (**Decided** by the designer: it is the only price of an ultimate, and it
-fills slowly; the values are **Proposed**, to tune): one per player, kept across weapons and deaths; `SUPER_FULL`
-100000 points. It fills by itself (`SUPER_PER_TICK` 21 a tick: full in about 4 minutes) and
-with the damage dealt: every hit of the pack that hurts an enemy (a training dummy too)
-gives 0.6% of it for each 100% of the weapon's hit (`SUPER_PER_HIT`, by the factor of the
-hit). In a steady fight against one enemy with a weapon of normal speed it is full in about
-a minute.
+**The super** (**Decided** by the designer: it is the only price of an ultimate, it fills
+slowly, and it does not charge when there is nothing to fill; the values and the reading of
+"nothing" are **Proposed**, to tune): one per player, kept across weapons and deaths;
+`SUPER_FULL` 100000 points. It fills only while the player holds a weapon of the pack whose
+category has an ultimate in use (`weapons:ability/super/filling`); with no weapon of the
+pack in the hand, or with a weapon whose category has none in use, it keeps what it holds
+and does not move. While it fills, it fills by itself (`SUPER_PER_TICK` 21 a tick: full in
+about 4 minutes) and with the damage dealt: every hit of the pack that hurts an enemy (a
+training dummy too) gives 0.6% of it for each 100% of the weapon's hit (`SUPER_PER_HIT`, by
+the factor of the hit, read on what the player holds when the hit lands: a hit of a trap or
+a pet left in the world fills nothing while its owner holds something else). In a steady
+fight against one enemy with a weapon of normal speed it is full in about a minute.
+`[ready everything]` of the test panel still fills it with nothing in use.
 
 | Tree | Ultimate | In game | Seen |
 |---|---|---|---|
@@ -700,37 +713,51 @@ its colour rising inside it as the cooldown goes (a newly equipped one starts em
 empty slot is a faint square; with no ultimate in use the line is gold and the diamond stays
 see-through.
 
+**Decided** by the designer: the HUD is always visible, also with no weapon in the hand. How
+(**Proposed**): every player sees it, whatever they hold and whatever their game mode; with
+no weapon of the pack in the hand the line shows the diamond empty, the super's line gold at
+the level the super holds, the two bars and three empty slots. The health and the mana are
+the player's, not the weapon's.
+
 **Decided** by the designer (after a capture of Destiny 2's HUD): health and mana are two
 bars beside the abilities, one over the other, together exactly as tall as an ability's
 square, about twice as long as the abilities (the length left to work out), and the super's
 line is longer. How (**Proposed**, every number to tune): the bars sit right of the third
 square after the same 3 px gap the squares keep, health over mana, each 8 px tall with 2 px
-between them (8 + 2 + 8 = 18), filling from left to right one HUD pixel a step (`weapons.hp`
-/ `weapons.max_hp` and `weapons.mana` / `weapons.mana_max`); a bar whose scores are unset or
-0 is empty, one whose score is above its most is full. They are 80 px long: on the capture
-the panel right of the three ability squares is 99 px against their 74, 4/3, and 4/3 of the
-60 px the squares cover with their gaps is 80 (`BAR_LENGTH`, `landryl/hud.py`). The super's
-line reaches the bars' right end, so the whole HUD ends on one vertical line; the thin mana
-line it used to carry under the super's is gone. An empty bar is seen: a dark see-through
-track with a thin light frame, as a square that cools down has; no numbers. Health fills in
-a dark blood red (`#C01828`, to tune), deeper than the Assassin and Berserker reds and the
-oranges of the styles so it reads as health and not as a style; mana keeps its blue
-(`#2850E0`, deeper than the sky blue, the pale blue and the teal of the styles): the two are
-told apart by colour alone. A slot whose ability costs more mana than the player has
-(`weapons.mana_short.<slot>` at 1) carries a thin edge in that blue on its square, its icon
-dim: off cooldown the square is see-through with its colour risen to the top, so it looks
-neither ready nor cooling down, and over a cooldown the edge lies on the rising colour, so
-both are seen. The bars show with every weapon, even one of a tree whose abilities cost no
-mana: the health and the mana are the player's, not the weapon's.
+between them (8 + 2 + 8 = 18). They are 80 px long: on the capture the panel right of the
+three ability squares is 99 px against their 74, 4/3, and 4/3 of the 60 px the squares cover
+with their gaps is 80 (`BAR_LENGTH`, `landryl/hud.py`). The super's line reaches the bars'
+right end, so the whole HUD ends on one vertical line.
+
+**Decided** by the designer: the bars look better, like Path of Exile's; no numbers on them.
+The look (**Proposed**, drawn by an assistant; `landryl/hud.py`): each bar is a gem in a
+setting of metal at its left end (a diamond as tall as the bar, red for health, blue for
+mana: which bar is which is seen even when both are empty), then a frame of dark metal with
+a gold trim around a well of dark glass. The well starts 8 px from the bar's left end, 1 px
+under its top, and is 71 x 6 px: the liquid has 72 levels (0 empty, 71 full), one HUD pixel
+a step (`weapons.hp` / `weapons.max_hp` and `weapons.mana` / `weapons.mana_max`); a bar
+whose scores are unset or 0 is an empty well, one whose score is above its most a full one,
+and a living player's health is never drawn empty: at 1 health point of any pool the liquid
+is still one pixel. The liquid is light at the top and dark at the bottom (its middle row
+`#C01828` for health, `#2850E0` for mana, each ramp to tune); a bright tip stands on its
+last pixel when the well is neither empty nor full; the glass lies over liquid and empty
+well alike: the shadow under the upper trim, a shine, a mark at each quarter. The textures
+hold 2 texels a HUD pixel, so the detail survives a 1080p screen, where a HUD pixel is 2.9
+screen pixels. A slot whose ability costs more mana than the player has
+(`weapons.mana_short.<slot>` at 1) carries a thin edge in the mana's blue (`#2850E0`, the
+liquid's middle row) on its square, its icon dim: off cooldown the square is see-through
+with its colour risen to the top, so it looks neither ready nor cooling down, and over a
+cooldown the edge lies on the rising colour, so both are seen.
 
 With the bars the HUD is 175 of its own pixels wide; its right edge stands at 50.1% of the
 screen's height from the left side, 28.2% of a 16:9 screen's width. It stays left of the
-game's hotbar and hearts (182 GUI px, centred; the hearts start at its left end): on
+game's hotbar (182 GUI px, centred): on
 1920 x 1080 the HUD ends at 541 px against a hotbar edge at 778, 687 and 596 px at GUI
 scales 2, 3 and 4; on 2560 x 1440 at the automatic scale (6) it ends at 721 px against 732.
 At twice the abilities (bars of 120 px) it would cross the hotbar at GUI scale 4 on
 1920 x 1080: that is why 4/3 was taken. What only the game can tell: how close the HUD and
-the hotbar feel in play, and whether the bars read at a glance over a busy scene.
+the hotbar feel in play, whether the bars read at a glance over a busy scene, and how the
+gem, the gold trim and the glass read at the size of the screen.
 
 Size and place as in Destiny 2, whatever the GUI scale: the HUD is 9.6% of the
 screen's height tall, 3.4% of it from the left side and 9.2% from the bottom (measured on a

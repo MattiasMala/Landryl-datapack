@@ -2,28 +2,36 @@
 # docs/spells). make_hud(), run by weapons:load after make_abilities(), writes the resource
 # pack part (font weapons:hud, text shader, transparent white boss bar) and generates
 #   weapons:hud/player                as a player, every tick (weapons:tick): their boss bar
-#                                     weapons:hud_<weapons.pid> shows the HUD of the held
-#                                     weapon, every HUD_EVERY ticks
+#                                     weapons:hud_<weapons.pid> shows the HUD, every HUD_EVERY
+#                                     ticks: the line of the held weapon's category, or the
+#                                     line of no weapon (weapons:hud/line/none) with anything
+#                                     else in the hand
 #   weapons:hud/line/<cat>            the line of a category: the super, then the abilities of
 #                                     the three slots of the loadout (G, weapons:loadout/*; an
 #                                     empty slot is a faint square)
+#   weapons:hud/line/none             the line with no weapon of the pack in the hand: the
+#                                     diamond empty, the super's line as with no ultimate in
+#                                     use, the two bars, three empty slots
 #   weapons:hud/super/<cat>/<style>   the super's line in the colour of the style of the
 #                                     ultimate in use; full, the diamond in that colour and the
 #                                     ultimate's icon bright (weapons:hud/super/none: no
 #                                     ultimate in use, the line in NO_ULTIMATE)
-#   weapons:hud/bars                  the health and mana bars right of the squares: filled
-#                                     with weapons.hp / weapons.max_hp and weapons.mana /
-#                                     weapons.mana_max, empty while a score is unset (a
-#                                     player who never had mana)
+#   weapons:hud/bars                  the health and mana bars right of the squares: each its
+#                                     back (gem, frame, well), the liquid (weapons.hp /
+#                                     weapons.max_hp and weapons.mana / weapons.mana_max, one
+#                                     HUD pixel a step over WELL_LENGTH), the tip where the
+#                                     liquid ends, the glass over the well; an unset score is
+#                                     an empty well (a player who never had mana), but a
+#                                     living player's health is never drawn empty
 #   weapons:hud/slot/<cat>/<slot>/<n> the square and the icon of ability n in a slot, in the
 #                                     colour of its style
 # Every part of a line starts and ends at its left end (landryl/hud.py HudAssets.at), so a line
 # is always HUD_WIDTH wide whatever it holds.
-# weapons.hud on a player: 1 their boss bar exists and shows nothing, 2 it shows the HUD.
+# weapons.hud on a player: 1 their boss bar exists (it always shows the HUD).
 from landryl.abilities import ABILITIES, SUPER_FULL, ULTIMATES, ability_cooldown, ability_number, slot_objective
 from landryl.abilities import MANA, MANA_MAX, MANA_UNIT, mana_short_objective
 from landryl.combat import ATTACKS
-from landryl.hud import BAR_BITS, BAR_LEFT, BAR_LENGTH, FILL_STEPS, HUD_FONT, HUD_WIDTH, LINE_BITS, LINE_X, NO_ULTIMATE, READY, SUPER_STEPS, HudAssets, fill_parts, slot_x
+from landryl.hud import BAR_BITS, BAR_LEFT, FILL_STEPS, HUD_FONT, HUD_WIDTH, LINE_BITS, LINE_X, NO_ULTIMATE, READY, SUPER_STEPS, WELL_LEFT, WELL_LENGTH, HudAssets, fill_parts, slot_x
 from landryl.tree import node_objective, ultimate_objective
 from weapons:abilities import cooldown_objective
 from weapons:forge import ASSETS, PREVIEWS, VANILLA
@@ -43,11 +51,14 @@ def append(part):
     data modify storage weapons:hud line append value PART
 
 
-def fill(hud, start, span, bits, glyphs):
+def fill(hud, start, span, bits, glyphs, tip=None):
     """The filled part of a line or a bar, at the level in #hud weapons.calc (0 to `span`
     pixels, clamped here): from `start`, the segment of each set bit of the level laid after
     the last, then the pen brought back by the same bits (`glyphs`: the segment of each width
-    of `bits`). A texture and four commands a bit instead of one a level."""
+    of `bits`). A texture and four commands a bit instead of one a level. `tip`: a glyph one
+    pixel wide drawn over the last pixel of the fill, only when the fill is neither empty nor
+    full (after the segments the pen stands at the fill's end: the tip is placed one pixel
+    back, the pen left where it was)."""
     execute if score #hud weapons.calc matches (span + 1).. run scoreboard players set #hud weapons.calc (span)
     append(fragment(hud.spacing(start)))
     scoreboard players operation #hud_bits weapons.calc = #hud weapons.calc
@@ -56,6 +67,9 @@ def fill(hud, start, span, bits, glyphs):
         SEGMENT = fragment(glyphs[fill_bit].char + hud.spacing(-1))
         execute if score #hud_bits weapons.calc matches (FILL_BIT).. run data modify storage weapons:hud line append value SEGMENT
         execute if score #hud_bits weapons.calc matches (FILL_BIT).. run scoreboard players remove #hud_bits weapons.calc FILL_BIT
+    if tip is not None:
+        TIP_SEGMENT = fragment(hud.spacing(-1) + tip.char + hud.spacing(-1))
+        execute if score #hud weapons.calc matches 1..(span - 1) run data modify storage weapons:hud line append value TIP_SEGMENT
     scoreboard players operation #hud_bits weapons.calc = #hud weapons.calc
     for fill_bit in bits:
         FILL_BIT = fill_bit
@@ -73,6 +87,32 @@ def super_line(hud, colour):
     fill(hud, LINE_X, SUPER_STEPS, LINE_BITS, line_glyphs)
 
 
+def super_level_calc():
+    """The level of the super's line into #hud weapons.calc, 0 with the super's score unset."""
+    scoreboard players set #hud weapons.calc 0
+    execute if score @s weapons.super matches 1.. run scoreboard players operation #hud weapons.calc = @s weapons.super
+    scoreboard players set #t weapons.calc SUPER_STEPS
+    scoreboard players operation #hud weapons.calc *= #t weapons.calc
+    scoreboard players set #t weapons.calc SUPER_FULL
+    scoreboard players operation #hud weapons.calc /= #t weapons.calc
+
+
+def bar_sample(health, mana):
+    """The parts of the two bars of a preview row, at a fill each (0 to WELL_LENGTH): the
+    back, the liquid, the tip when the well is neither empty nor full, the glass."""
+    parts = [("health_track", 0)]
+    parts += fill_parts("health", health, BAR_LEFT + WELL_LEFT, BAR_BITS)
+    if 0 < health < WELL_LENGTH:
+        parts.append(("health_tip", BAR_LEFT + WELL_LEFT + health - 1))
+    parts.append(("health_glass", 0))
+    parts.append(("mana_track", 0))
+    parts += fill_parts("mana", mana, BAR_LEFT + WELL_LEFT, BAR_BITS)
+    if 0 < mana < WELL_LENGTH:
+        parts.append(("mana_tip", BAR_LEFT + WELL_LEFT + mana - 1))
+    parts.append(("mana_glass", 0))
+    return parts
+
+
 def make_hud():
     hud = HudAssets(ASSETS.folder, VANILLA.jar)
     LINE_END = fragment(hud.spacing(HUD_WIDTH))
@@ -82,38 +122,65 @@ def make_hud():
         super_line(hud, NO_ULTIMATE)
         append(EMPTY_DIAMOND)
 
-    # as the player: the two bars right of the squares, health over mana, each its track then
-    # the filled part, one pixel a step, empty while one of its scores is unset
+    # as the player: the two bars right of the squares, health over mana, each its back (the
+    # gem, the frame, the well), the liquid one pixel a step over the well's WELL_LENGTH
+    # levels, the tip where the liquid ends, the glass over the well; an unset score is an
+    # empty well, but a living player's health is never drawn empty
     HP = "weapons.hp"
     MAX_HP = "weapons.max_hp"
-    HEALTH_TRACK = fragment(hud.at(hud.health_track()))
-    MANA_TRACK = fragment(hud.at(hud.mana_track()))
+    HEALTH_BACK = fragment(hud.at(hud.bar_back("health")))
+    MANA_BACK = fragment(hud.at(hud.bar_back("mana")))
+    HEALTH_GLASS = fragment(hud.at(hud.bar_glass("health")))
+    MANA_GLASS = fragment(hud.at(hud.bar_glass("mana")))
+    health_tip = hud.bar_tip("health")
+    mana_tip = hud.bar_tip("mana")
     health_glyphs = {}
     mana_glyphs = {}
     for bar_bit in BAR_BITS:
-        health_glyphs[bar_bit] = hud.health_bit(bar_bit)
-        mana_glyphs[bar_bit] = hud.mana_bit(bar_bit)
+        health_glyphs[bar_bit] = hud.bar_bit("health", bar_bit)
+        mana_glyphs[bar_bit] = hud.bar_bit("mana", bar_bit)
     function weapons:hud/bars:
-        append(HEALTH_TRACK)
+        append(HEALTH_BACK)
         scoreboard players set #hud weapons.calc 0
         execute if score @s HP matches 1.. if score @s MAX_HP matches 1..:
             scoreboard players operation #hud weapons.calc = @s HP
-            scoreboard players set #t weapons.calc BAR_LENGTH
+            scoreboard players set #t weapons.calc WELL_LENGTH
             scoreboard players operation #hud weapons.calc *= #t weapons.calc
             scoreboard players operation #t weapons.calc = @s MAX_HP
             scoreboard players operation #hud weapons.calc /= #t weapons.calc
-        fill(hud, BAR_LEFT, BAR_LENGTH, BAR_BITS, health_glyphs)
-        append(MANA_TRACK)
+            # a living player is never shown an empty well
+            execute if score #hud weapons.calc matches ..0 run scoreboard players set #hud weapons.calc 1
+        fill(hud, BAR_LEFT + WELL_LEFT, WELL_LENGTH, BAR_BITS, health_glyphs, health_tip)
+        append(HEALTH_GLASS)
+        append(MANA_BACK)
         scoreboard players set #hud weapons.calc 0
         execute if score @s MANA matches 1.. if score @s MANA_MAX matches 1..:
             scoreboard players operation #hud weapons.calc = @s MANA
-            scoreboard players set #t weapons.calc BAR_LENGTH
+            scoreboard players set #t weapons.calc WELL_LENGTH
             scoreboard players operation #hud weapons.calc *= #t weapons.calc
             scoreboard players operation #t weapons.calc = @s MANA_MAX
             scoreboard players operation #hud weapons.calc /= #t weapons.calc
             scoreboard players set #t weapons.calc MANA_UNIT
             scoreboard players operation #hud weapons.calc /= #t weapons.calc
-        fill(hud, BAR_LEFT, BAR_LENGTH, BAR_BITS, mana_glyphs)
+        fill(hud, BAR_LEFT + WELL_LEFT, WELL_LENGTH, BAR_BITS, mana_glyphs, mana_tip)
+        append(MANA_GLASS)
+
+    # the line with no weapon of the pack in the hand: the diamond empty, the super's line as
+    # with no ultimate in use (gold, at the level the super holds), the two bars, three empty
+    # slots
+    EMPTY_PARTS = []
+    for none_slot in range(3):
+        EMPTY_PARTS.append(fragment(hud.at(hud.empty_slot(), slot_x(none_slot))))
+    function weapons:hud/line/none:
+        data modify storage weapons:hud line set value []
+        super_level_calc()
+        append(TRACK)
+        function weapons:hud/super/none
+        function weapons:hud/bars
+        for NONE_PART in EMPTY_PARTS:
+            data modify storage weapons:hud line append value NONE_PART
+        data modify storage weapons:hud line append value LINE_END
+        function weapons:hud/show with storage weapons:hud
     samples = []
     for category_name, attack in ATTACKS.items():
         tree = load_trees()[category_name]
@@ -139,12 +206,7 @@ def make_hud():
         LINE = f"weapons:hud/line/{category_name}"
         function LINE:
             data modify storage weapons:hud line set value []
-            # the level of the line in #hud
-            scoreboard players operation #hud weapons.calc = @s weapons.super
-            scoreboard players set #t weapons.calc SUPER_STEPS
-            scoreboard players operation #hud weapons.calc *= #t weapons.calc
-            scoreboard players set #t weapons.calc SUPER_FULL
-            scoreboard players operation #hud weapons.calc /= #t weapons.calc
+            super_level_calc()
             append(TRACK)
             for line_style in range(3):
                 LINE_STYLE = line_style + 1
@@ -162,7 +224,6 @@ def make_hud():
                     execute if score @s LINE_SLOT matches (LINE_NUMBER) run function LINE_PART
             data modify storage weapons:hud line append value LINE_END
             function weapons:hud/show with storage weapons:hud
-            scoreboard players set @s weapons.hud 2
 
         # an ability in a slot: full of its colour with a bright icon when it can be cast; else
         # see-through, its colour risen as far as its cooldown went (landryl/hud.py fill_level; not
@@ -217,35 +278,42 @@ def make_hud():
                     append(ICON_WAITING)
 
         # previews/hud.png: each category with its first ultimate ready and its first three
-        # abilities; the bars run through their states across the rows (health full, half,
-        # low and empty, mana full, half and empty); the first category also with the super
-        # half full, an ability cooling down and too dear, an empty slot, and in its ready
-        # row an ability too dear while off cooldown
+        # abilities; the bars run through their states across the rows (full, a middle with
+        # its tip, one pixel, empty); the first category also with the super half full, an
+        # ability cooling down and too dear, an empty slot, and in its ready row an ability
+        # too dear while off cooldown
         first_colour = tree.styles[0].colour[1:].lower()
         ultimate_key = ULTIMATES[category_name][0]
         sample_colours = []
         for sample_index in range(3):
             sample_key = ABILITIES[category_name][sample_index]
             sample_colours.append(tree.styles[entries[sample_key].style].colour[1:].lower())
-        if len(samples) == 2:
-            bar_levels = (BAR_LENGTH // 10, 0)  # health low, mana empty
-        elif len(samples) == 3:
-            bar_levels = (0, BAR_LENGTH)  # health empty, mana full
+        if len(samples) == 3:
+            bar_levels = (1, 1)  # one pixel of liquid each
+        elif len(samples) == 4:
+            bar_levels = (0, 0)  # both wells empty (health: a dead player)
         else:
-            bar_levels = (BAR_LENGTH, BAR_LENGTH)
+            bar_levels = (WELL_LENGTH, WELL_LENGTH)
         ready_parts = [("line_track", 0)]
         ready_parts += fill_parts(f"line_{first_colour}", SUPER_STEPS, LINE_X, LINE_BITS)
-        ready_parts += [(f"diamond_{first_colour}", 0), (f"ultimate_{category_name}_{ultimate_key}_bright", 0), ("health_track", 0), ("mana_track", 0)]
-        ready_parts += fill_parts("health", bar_levels[0], BAR_LEFT, BAR_BITS)
-        ready_parts += fill_parts("mana", bar_levels[1], BAR_LEFT, BAR_BITS)
+        ready_parts += [(f"diamond_{first_colour}", 0), (f"ultimate_{category_name}_{ultimate_key}_bright", 0)]
+        ready_parts += bar_sample(bar_levels[0], bar_levels[1])
         if not samples:
+            # the HUD with no weapon of the pack in the hand: the gold line at the super's
+            # level, the diamond empty, the bars (a middle with its tip), three empty slots
+            none_parts = [("line_track", 0)]
+            none_parts += fill_parts(f"line_{NO_ULTIMATE[1:].lower()}", SUPER_STEPS // 2, LINE_X, LINE_BITS)
+            none_parts += [("diamond_empty", 0)]
+            none_parts += bar_sample(WELL_LENGTH * 2 // 3, WELL_LENGTH * 3 // 8)
+            for none_slot in range(3):
+                none_parts.append(("slot_empty", slot_x(none_slot)))
+            samples.append(none_parts)
             # the first category, charging: the super and both bars half full, the first
             # ability cooling down and too dear, the second ready, the third slot empty
             charging = [("line_track", 0)]
             charging += fill_parts(f"line_{first_colour}", SUPER_STEPS // 2, LINE_X, LINE_BITS)
-            charging += [("diamond_empty", 0), (f"ultimate_{category_name}_{ultimate_key}_dim", 0), ("health_track", 0), ("mana_track", 0)]
-            charging += fill_parts("health", BAR_LENGTH // 2, BAR_LEFT, BAR_BITS)
-            charging += fill_parts("mana", BAR_LENGTH // 2, BAR_LEFT, BAR_BITS)
+            charging += [("diamond_empty", 0), (f"ultimate_{category_name}_{ultimate_key}_dim", 0)]
+            charging += bar_sample(WELL_LENGTH // 2, WELL_LENGTH // 2)
             charging_key = ABILITIES[category_name][0]
             if ability_cooldown(category_name, charging_key, entries[charging_key].node.cost):
                 charging.append((f"slot_{sample_colours[0]}_3", slot_x(0)))
@@ -259,7 +327,7 @@ def make_hud():
             samples.append(charging)
         for sample_index in range(3):
             sample_key = ABILITIES[category_name][sample_index]
-            if len(samples) == 1 and sample_index == 1:
+            if len(samples) == 2 and sample_index == 1:
                 # the ready row of the first category: the second slot too dear off cooldown
                 ready_parts.append((f"slot_{sample_colours[1]}_short", slot_x(1)))
                 ready_parts.append(("mana_edge", slot_x(1)))
@@ -281,7 +349,7 @@ def make_hud():
             SHOWN_ATTACK = shown_attack
             SHOWN_LINE = f"weapons:hud/line/{shown_category}"
             execute if score @s weapons.attack matches (SHOWN_ATTACK) run return run function SHOWN_LINE
-        execute if score @s weapons.hud matches 2 run function weapons:hud/hide
+        function weapons:hud/line/none
 
     hud.write()
     hud.preview(samples).save(PREVIEWS / "hud.png")
@@ -300,8 +368,3 @@ function weapons:hud/add:
 # the line in storage weapons:hud line becomes the name of the boss bar
 function weapons:hud/show:
     $bossbar set weapons:hud_$(pid) name $(line)
-
-function weapons:hud/hide:
-    data modify storage weapons:hud line set value [""]
-    function weapons:hud/show with storage weapons:hud
-    scoreboard players set @s weapons.hud 1

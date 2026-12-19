@@ -11,4 +11,4 @@ execute if score @s weapons.attack matches 3 run return run function weapons:hud
 execute if score @s weapons.attack matches 4 run return run function weapons:hud/line/gladius
 execute if score @s weapons.attack matches 5 run return run function weapons:hud/line/gravis
 execute if score @s weapons.attack matches 6 run return run function weapons:hud/line/hasta
-execute if score @s weapons.hud matches 2 run function weapons:hud/hide
+function weapons:hud/line/none

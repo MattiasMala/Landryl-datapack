@@ -97,7 +97,10 @@ MANA = "weapons.mana"  # on a player: their mana, in MANA_UNITths of a point
 MANA_MAX = "weapons.mana_max"  # on a player: the most mana they hold, in points
 MANA_UNIT = 1000
 MANA_BASE = (100, 200)  # the mana of a player at level 1 and at the highest level, linear between (the designer)
-MANA_REGEN = 25  # points of mana a player gets back every MANA_REGEN_TICKS, before the sub effect Mana Regen
+# Points of mana a player gets back every MANA_REGEN_TICKS, before the sub effect Mana Regen
+# (Proposed, to tune): 2.4 a second, 2.4% of the base pool of level 1; the examples looked at
+# are Path of Exile (1.8% of the pool a second) and Path of Exile 2 (4%).
+MANA_REGEN = 12
 MANA_REGEN_TICKS = 100  # the 5 s of "Mana Regen /5s"
 MANA_STEAL_TICKS = 60  # the 3 s of "Mana Steal /3s"
 SPELL_COST_LEAST = 30  # percent of its mana an ability still costs at least, whatever the sub effect Spell Cost (its cap of -70%)
@@ -164,7 +167,10 @@ SPELL_EFFICIENCY_MOST = 200
 
 # The super (Proposed, to tune): the ultimate in use is cast when the super is full, and empties
 # it. It fills by SUPER_PER_TICK every tick, and by SUPER_PER_HIT for each hit of 100% (an
-# attack or an ability of the player, in proportion to its factor) that hurts an enemy.
+# attack or an ability of the player, in proportion to its factor) that hurts an enemy — both
+# only while the player holds a weapon of the pack whose category has an ultimate in use (the
+# designer, Decided: the super does not charge when there is nothing to fill); otherwise it
+# keeps what it holds and does not move (weapons:ability/super/filling).
 SUPER_FULL = 100000
 SUPER_PER_TICK = 21  # alone: full in about 4 minutes
 SUPER_PER_HIT = 600  # a hit of 100%: 0.6% of the super

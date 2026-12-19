@@ -28,4 +28,3 @@ execute if score @s weapons.id.healthRegenRaw matches 1.. run function weapons:h
 execute if score @s weapons.hp > @s weapons.max_hp run scoreboard players operation @s weapons.hp = @s weapons.max_hp
 execute if score @s weapons.hp matches ..0 run return run function weapons:health/die
 function weapons:health/sync
-function weapons:health/show

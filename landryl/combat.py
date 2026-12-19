@@ -265,9 +265,9 @@ HIT_CATEGORIES = {"fire": "minecraft:is_fire", "explosion": "minecraft:is_explos
 # elements an enemy hit can have (entity tag weapons.element.<element> on the attacker or projectile)
 HIT_ELEMENTS = [*BASE_ELEMENTS, "light", "darkness"]
 # player scoreboards kept across recomputes: health, last vanilla health seen (hundredths), hit
-# flags, ticks the dummy keeps the action bar, player level, uid of each worn armour piece
+# flags, player level, uid of each worn armour piece
 HEALTH_OBJECTIVES = [
-    "weapons.hp", "weapons.health_seen", "weapons.hit_element", "weapons.looking", "weapons.player_level",
+    "weapons.hp", "weapons.health_seen", "weapons.hit_element", "weapons.player_level",
     "weapons.steal_t",  # ticks before Life Steal can heal the player again
     "weapons.regen_t",  # ticks since Health Regen healed them last
     *[f"weapons.hit.{category}" for category in HIT_CATEGORIES],

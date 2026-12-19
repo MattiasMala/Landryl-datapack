@@ -53,5 +53,5 @@ execute as @a if score @s weapons.cd.telum.explosive_arrow matches 1.. run score
 execute as @a if score @s weapons.cd.telum.ballista matches 1.. run scoreboard players remove @s weapons.cd.telum.ballista 1
 execute as @a if score @s weapons.cd.telum.blast_mine matches 1.. run scoreboard players remove @s weapons.cd.telum.blast_mine 1
 execute as @a unless score @s weapons.super matches -2147483648.. run scoreboard players set @s weapons.super 0
-execute as @a if score @s weapons.super matches ..99999 run scoreboard players add @s weapons.super 21
+execute as @a if score @s weapons.super matches ..99999 run function weapons:ability/super/tick
 execute as @a if score @s weapons.super matches 100001.. run scoreboard players set @s weapons.super 100000

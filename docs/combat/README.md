@@ -43,9 +43,15 @@ Shown numbers:
 - Every vanilla hit on a player is blocked by Resistance V; the blocked amount becomes virtual
   damage: 1 vanilla HP = 25 virtual HP, then the armour's reductions and multipliers
   (see [armour](../armour/README.md#damage-taken)).
-- The vanilla hearts show the share of health left. A vanilla heal of 1 HP (natural regeneration,
-  potions, food) heals 1/20 of the max health, more with Healing Efficiency and Light pieces.
-- Health is shown in the action bar (the training dummy's numbers take it while you look at one).
+- The vanilla hearts track the share of health left (they still blink and shake on a hit), but
+  their sprites are written fully transparent by the resource pack (**Proposed**: the
+  designer's "remove above the hotbar, yes" is read as the health text and the hearts both;
+  `HIDE_HEARTS` in `landryl/hud.py` brings them back): the health bar of the HUD is the
+  health that is seen. The armour, the food, the air and the hearts of a mount stay drawn.
+  A vanilla heal of 1 HP (natural regeneration, potions, food) heals 1/20 of the
+  max health, more with Healing Efficiency and Light pieces.
+- The action bar carries no health text; the training dummy's numbers use it while you look
+  at one.
 - At 0 the player dies; after the respawn health is full.
 - Mobs: their virtual health is their vanilla health × 25, so our weapons deal 1/25 of their
   damage in vanilla HP. The training dummy records the virtual numbers.

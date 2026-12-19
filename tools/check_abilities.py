@@ -43,7 +43,7 @@ from landryl.abilities import SPELL_COOLDOWN_LEAST, SPELL_DURATION_LEAST, SPELL_
 from landryl.abilities import LOADOUT, LOADOUT_ABILITY, LOADOUT_EMPTY, LOADOUT_OPEN, LOADOUT_PICKED, LOADOUT_SLOT, LOADOUT_ULTIMATE, ULTIMATE_HOLD, ability_number, loadout_value, slot_objective  # noqa: E402
 from landryl.palette import PALETTES, STYLE_PALETTES  # noqa: E402
 from landryl.abilities import CHARGE_RINGS, CHARGE_SPARK_TICKS, CHARGING  # noqa: E402
-from landryl.hud import BAR_BITS, BAR_LEFT, BAR_LENGTH, FILL_STEPS, HUD_WIDTH, LINE_BITS, LINE_X, READY, SUPER_STEPS, fill_level, fill_parts, health_level, mana_level, super_level  # noqa: E402
+from landryl.hud import BAR_BITS, BAR_LEFT, BAR_LENGTH, FILL_STEPS, HUD_WIDTH, LINE_BITS, LINE_X, READY, SUPER_STEPS, WELL_LEFT, WELL_LENGTH, fill_level, fill_parts, health_level, mana_level, super_level  # noqa: E402
 from landryl.abilities import MANA, MANA_MAX, MANA_UNIT, mana_short_objective  # noqa: E402
 from landryl.combat import ATTACKS, HEALTH_REGEN_EVERY, LIFE_STEAL_EVERY, PROJECTILE_STEP, PROJECTILE_STEPS, SKILL_CAP, SKILL_PASSIVE, SPELL_HOMING_MOST, cooldown_ticks  # noqa: E402
 from landryl.combat import CHEST_DROP, PROJECTILE_MAX_STEPS  # noqa: E402
@@ -484,12 +484,13 @@ def cooldowns():
     game.tick(count=3)
     check("dash strike: the second dash comes during the cooldown", [move for _, move in game.moves()], ["gladius_dash"] * 2)
 
-    # --- the super: by itself and by the damage dealt, at the two rates of landryl/abilities.py
+    # --- the super: by itself and by the damage dealt, at the two rates of landryl/abilities.py,
+    # and only while the weapon in the hand is of a category whose ultimate is in use
     check("the super's rates: alone it is full in about 4 minutes, and a hit of 100% gives 0.6% of it",
           (210 <= SUPER_FULL // SUPER_PER_TICK // 20 <= 270, SUPER_PER_HIT * 1000 // SUPER_FULL), (True, 6))
-    game = Game("test_acies")
+    game = Game("test_acies", ultimate=1)
     game.tick(count=10)
-    check("the super fills by itself every tick", game.score("weapons.super"), 10 * SUPER_PER_TICK)
+    check("with an ultimate of the held weapon's category in use the super fills by itself every tick", game.score("weapons.super"), 10 * SUPER_PER_TICK)
     game.mob(0, 2, name="front")
     before, since = game.score("weapons.super"), game.world.tick
     swing(game)
@@ -498,6 +499,26 @@ def cooldowns():
     game.world.set_score(game.player, "weapons.super", SUPER_FULL - 1)
     game.tick(count=3)
     check("never more than full", game.score("weapons.super"), SUPER_FULL)
+    game = Game("test_acies")
+    game.mob(0, 2, name="front")
+    game.tick(count=10)
+    swing(game)
+    check("with no ultimate in use the super does not move, by itself or with a hit",
+          (len(game.hits()), game.score("weapons.super")), (1, 0))
+    game = Game("test_acies", ultimate=1)
+    game.tick(count=10)
+    held_super = game.score("weapons.super")
+    game.player.selected = 4  # nothing in the hand
+    game.check()
+    game.tick(count=10)
+    check("the weapon put away: the super keeps what it holds and does not move", game.score("weapons.super"), held_super)
+    game.player.selected = 0
+    game.check()
+    game.tick(count=10)
+    check("the weapon taken in hand again: it fills on from what it held", game.score("weapons.super"), held_super + 10 * SUPER_PER_TICK)
+    game = Game("test_acies")
+    game.world.run("weapons:ability/ready", game.context())
+    check("[ready everything] fills the super with no ultimate in use", game.score("weapons.super"), SUPER_FULL)
 
     # --- an ultimate: its node, in use, and a full super
     game = ultimate_game("acies", "death_sentence")
@@ -516,7 +537,7 @@ def cooldowns():
     game.cast("death_sentence")
     game.tick()
     check("cast with a full super: it starts and the super is spent", ([move for _, move in game.moves()], game.score("weapons.super")), (["acies_sentence"], SUPER_PER_TICK))
-    game = Game("test_acies")
+    game = Game("test_acies", ultimate=2)  # another style in use: the super moves, the test cast needs nothing
     game.mob(0, 4, name="front")
     game.tick()
     game.cast("death_sentence", test=True)
@@ -1113,10 +1134,17 @@ def hud():
         return [(name, x, READY) for name, x in parts]
 
     def bar_glyphs(health, mana):
-        """The glyphs of the two bars at a fill each, in order: a track, then the segments of
-        the set bits of the fill, each laid after the last."""
-        parts = [("health_track", BAR_LEFT)] + fill_parts("health", health, BAR_LEFT, BAR_BITS)
-        parts += [("mana_track", BAR_LEFT)] + fill_parts("mana", mana, BAR_LEFT, BAR_BITS)
+        """The glyphs of the two bars at a fill each (0 to WELL_LENGTH), in order: the back,
+        the segments of the set bits of the liquid each laid after the last, the tip over the
+        liquid's last pixel when the well is neither empty nor full, the glass."""
+        parts = [("health_track", BAR_LEFT)] + fill_parts("health", health, BAR_LEFT + WELL_LEFT, BAR_BITS)
+        if 0 < health < WELL_LENGTH:
+            parts.append(("health_tip", BAR_LEFT + WELL_LEFT + health - 1))
+        parts.append(("health_glass", BAR_LEFT + WELL_LEFT))
+        parts += [("mana_track", BAR_LEFT)] + fill_parts("mana", mana, BAR_LEFT + WELL_LEFT, BAR_BITS)
+        if 0 < mana < WELL_LENGTH:
+            parts.append(("mana_tip", BAR_LEFT + WELL_LEFT + mana - 1))
+        parts.append(("mana_glass", BAR_LEFT + WELL_LEFT))
         return coloured(parts)
 
     check("hud: the super's line and the two bars end on the HUD's right edge", (LINE_X + SUPER_STEPS, BAR_LEFT + BAR_LENGTH), (HUD_WIDTH, HUD_WIDTH))
@@ -1132,7 +1160,7 @@ def hud():
     glyphs, width = line(game, "weapons:hud/line/acies")
     red = re.search(r'style\("Assassin", "#(\w+)"', (ROOT / "definitions/tree_acies.bolt").read_text(encoding="utf-8")).group(1).lower()
     wanted = coloured([("line_track", LINE_X)] + fill_parts(f"line_{red}", super_level(SUPER_FULL // 2, SUPER_FULL), LINE_X, LINE_BITS) + [("diamond_empty", 0), (f"ultimate_acies_{ultimate}_dim", 6)])
-    wanted += bar_glyphs(BAR_LENGTH, BAR_LENGTH)
+    wanted += bar_glyphs(WELL_LENGTH, WELL_LENGTH)
     wanted += coloured([
         (f"slot_{red}_{fill_level(cooldown // 3, cooldown)}", 32), (f"icon_acies_{keys[0]}_dim", 34),
         (f"slot_{red}_{FILL_STEPS}", 53), (f"icon_acies_{keys[1]}_bright", 55),
@@ -1153,8 +1181,18 @@ def hud():
     for unset in (MANA, MANA_MAX, "weapons.hp"):
         game.world.objective(unset).pop(game.world.key(game.player), None)
     glyphs, width = line(game, "weapons:hud/player")
+    empty_bars = [("health_track", BAR_LEFT), ("health_glass", BAR_LEFT + WELL_LEFT), ("mana_track", BAR_LEFT), ("mana_glass", BAR_LEFT + WELL_LEFT)]
     check("hud: no ultimate in use and the scores of the bars unset: the empty line, diamond and bars and three empty slots", ([(name, x) for name, x, _ in glyphs], width),
-          ([("line_track", 28), ("diamond_empty", 0), ("health_track", BAR_LEFT), ("mana_track", BAR_LEFT), ("slot_empty", 32), ("slot_empty", 53), ("slot_empty", 74)], HUD_WIDTH))
+          ([("line_track", 28), ("diamond_empty", 0)] + empty_bars + [("slot_empty", 32), ("slot_empty", 53), ("slot_empty", 74)], HUD_WIDTH))
+
+    # a player who holds no weapon of the pack sees the same line: the gold super's line at
+    # the super's level, the diamond empty, the bars, three empty slots (weapons:hud/line/none)
+    game.world.objective("weapons.attack").pop(game.world.key(game.player), None)
+    game.world.set_score(game.player, "weapons.super", SUPER_FULL // 2)
+    glyphs, width = line(game, "weapons:hud/player")
+    gold = [(name, x) for name, x in fill_parts("line_ffc440", super_level(SUPER_FULL // 2, SUPER_FULL), LINE_X, LINE_BITS)]
+    check("hud: no weapon of the pack in the hand: the gold line at the super's level, the diamond empty, the bars, three empty slots", ([(name, x) for name, x, _ in glyphs], width),
+          ([("line_track", 28)] + gold + [("diamond_empty", 0)] + empty_bars + [("slot_empty", 32), ("slot_empty", 53), ("slot_empty", 74)], HUD_WIDTH))
 
     # the mana bar at every fill it can show: the most set but the mana unset, then every
     # pixel from empty to full, then more mana than the most (clamped to full)
@@ -1162,11 +1200,20 @@ def hud():
     most = 150
     game.world.objective(MANA).pop(game.world.key(game.player), None)
     game.world.set_score(game.player, MANA_MAX, most)
+
+    def bar_names(kind, level):
+        """The glyphs of one bar at a fill: the back, the liquid, the tip only when the well
+        is neither empty nor full, the glass."""
+        names = [f"{kind}_track"] + [name for name, _ in fill_parts(kind, level, 0, BAR_BITS)]
+        if 0 < level < WELL_LENGTH:
+            names.append(f"{kind}_tip")
+        return names + [f"{kind}_glass"]
+
     fills = []
     glyphs, width = line(game, "weapons:hud/line/acies")
     fills.append(([name for name, _, _ in glyphs if name.startswith("mana_")], width))
-    for level in range(BAR_LENGTH + 1):
-        mana = -(-level * most * MANA_UNIT // BAR_LENGTH)  # the least mana that reaches the level
+    for level in range(WELL_LENGTH + 1):
+        mana = -(-level * most * MANA_UNIT // WELL_LENGTH)  # the least mana that reaches the level
         assert mana_level(mana, most) == level
         game.world.set_score(game.player, MANA, mana)
         glyphs, width = line(game, "weapons:hud/line/acies")
@@ -1174,11 +1221,11 @@ def hud():
     game.world.set_score(game.player, MANA, 2 * most * MANA_UNIT)
     glyphs, width = line(game, "weapons:hud/line/acies")
     fills.append(([name for name, _, _ in glyphs if name.startswith("mana_")], width))
-    wanted = [(["mana_track"], HUD_WIDTH), (["mana_track"], HUD_WIDTH)]
-    for level in range(1, BAR_LENGTH + 1):
-        wanted.append((["mana_track"] + [name for name, _ in fill_parts("mana", level, BAR_LEFT, BAR_BITS)], HUD_WIDTH))
-    wanted.append((["mana_track"] + [name for name, _ in fill_parts("mana", BAR_LENGTH, BAR_LEFT, BAR_BITS)], HUD_WIDTH))
-    check("hud: the mana bar at every fill (unset, empty, each pixel, full, more than the most), the line always as wide as the shader expects", fills, wanted)
+    wanted = [(bar_names("mana", 0), HUD_WIDTH)]
+    for level in range(WELL_LENGTH + 1):
+        wanted.append((bar_names("mana", level), HUD_WIDTH))
+    wanted.append((bar_names("mana", WELL_LENGTH), HUD_WIDTH))
+    check("hud: the mana bar at every fill (unset, empty, each pixel, full, more than the most), the tip exactly when the well is neither empty nor full, the line always as wide as the shader expects", fills, wanted)
 
     # the health bar the same way: weapons.hp out of weapons.max_hp, in points
     game.world.set_score(game.player, "weapons.max_hp", 400)
@@ -1186,8 +1233,8 @@ def hud():
     fills = []
     glyphs, width = line(game, "weapons:hud/line/acies")
     fills.append(([name for name, _, _ in glyphs if name.startswith("health_")], width))
-    for level in range(BAR_LENGTH + 1):
-        hp = -(-level * 400 // BAR_LENGTH)  # the least health that reaches the level
+    for level in range(WELL_LENGTH + 1):
+        hp = -(-level * 400 // WELL_LENGTH)  # the least health that reaches the level
         assert health_level(hp, 400) == level
         game.world.set_score(game.player, "weapons.hp", hp)
         glyphs, width = line(game, "weapons:hud/line/acies")
@@ -1195,11 +1242,17 @@ def hud():
     game.world.set_score(game.player, "weapons.hp", 800)
     glyphs, width = line(game, "weapons:hud/line/acies")
     fills.append(([name for name, _, _ in glyphs if name.startswith("health_")], width))
-    wanted = [(["health_track"], HUD_WIDTH), (["health_track"], HUD_WIDTH)]
-    for level in range(1, BAR_LENGTH + 1):
-        wanted.append((["health_track"] + [name for name, _ in fill_parts("health", level, BAR_LEFT, BAR_BITS)], HUD_WIDTH))
-    wanted.append((["health_track"] + [name for name, _ in fill_parts("health", BAR_LENGTH, BAR_LEFT, BAR_BITS)], HUD_WIDTH))
-    check("hud: the health bar at every fill (unset, empty, each pixel, full, more than the most), the line always as wide as the shader expects", fills, wanted)
+    wanted = [(bar_names("health", 0), HUD_WIDTH)]
+    for level in range(WELL_LENGTH + 1):
+        wanted.append((bar_names("health", level), HUD_WIDTH))
+    wanted.append((bar_names("health", WELL_LENGTH), HUD_WIDTH))
+    check("hud: the health bar at every fill (unset, empty, each pixel, full, more than the most), the tip exactly when the well is neither empty nor full, the line always as wide as the shader expects", fills, wanted)
+
+    # a living player is never shown an empty well: 1 point of a large pool is still one pixel
+    assert health_level(1, 400) == 1
+    game.world.set_score(game.player, "weapons.hp", 1)
+    glyphs, width = line(game, "weapons:hud/line/acies")
+    check("hud: health at 1 point of a large pool still draws one pixel of liquid", ([name for name, _, _ in glyphs if name.startswith("health_")], width), (bar_names("health", 1), HUD_WIDTH))
 
     # a slot whose ability cannot be paid (weapons.mana_short.<slot> at 1): off cooldown the
     # square see-through with its colour risen to the top, the icon dim and a thin edge in the

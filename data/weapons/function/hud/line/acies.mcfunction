@@ -1,5 +1,6 @@
 data modify storage weapons:hud line set value []
-scoreboard players operation #hud weapons.calc = @s weapons.super
+scoreboard players set #hud weapons.calc 0
+execute if score @s weapons.super matches 1.. run scoreboard players operation #hud weapons.calc = @s weapons.super
 scoreboard players set #t weapons.calc 147
 scoreboard players operation #hud weapons.calc *= #t weapons.calc
 scoreboard players set #t weapons.calc 100000
@@ -10,7 +11,7 @@ execute if score @s weapons.ultimate.acies matches 2 run function weapons:hud/su
 execute if score @s weapons.ultimate.acies matches 3 run function weapons:hud/super/acies/3
 execute unless score @s weapons.ultimate.acies matches 1..3 run function weapons:hud/super/none
 function weapons:hud/bars
-execute unless score @s weapons.slot.acies.1 matches 1.. run data modify storage weapons:hud line append value {text: "\uf00c\ue03b\uf00d\uf00b\uf005\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute unless score @s weapons.slot.acies.1 matches 1.. run data modify storage weapons:hud line append value {text: "\uf00c\ue01e\uf00d\uf00b\uf005\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
 execute if score @s weapons.slot.acies.1 matches 1 run function weapons:hud/slot/acies/1/1
 execute if score @s weapons.slot.acies.1 matches 2 run function weapons:hud/slot/acies/1/2
 execute if score @s weapons.slot.acies.1 matches 3 run function weapons:hud/slot/acies/1/3
@@ -20,7 +21,7 @@ execute if score @s weapons.slot.acies.1 matches 6 run function weapons:hud/slot
 execute if score @s weapons.slot.acies.1 matches 7 run function weapons:hud/slot/acies/1/7
 execute if score @s weapons.slot.acies.1 matches 8 run function weapons:hud/slot/acies/1/8
 execute if score @s weapons.slot.acies.1 matches 9 run function weapons:hud/slot/acies/1/9
-execute unless score @s weapons.slot.acies.2 matches 1.. run data modify storage weapons:hud line append value {text: "\uf00c\uf00a\uf006\uf002\ue03b\uf00f\uf009", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute unless score @s weapons.slot.acies.2 matches 1.. run data modify storage weapons:hud line append value {text: "\uf00c\uf00a\uf006\uf002\ue01e\uf00f\uf009", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
 execute if score @s weapons.slot.acies.2 matches 1 run function weapons:hud/slot/acies/2/1
 execute if score @s weapons.slot.acies.2 matches 2 run function weapons:hud/slot/acies/2/2
 execute if score @s weapons.slot.acies.2 matches 3 run function weapons:hud/slot/acies/2/3
@@ -30,7 +31,7 @@ execute if score @s weapons.slot.acies.2 matches 6 run function weapons:hud/slot
 execute if score @s weapons.slot.acies.2 matches 7 run function weapons:hud/slot/acies/2/7
 execute if score @s weapons.slot.acies.2 matches 8 run function weapons:hud/slot/acies/2/8
 execute if score @s weapons.slot.acies.2 matches 9 run function weapons:hud/slot/acies/2/9
-execute unless score @s weapons.slot.acies.3 matches 1.. run data modify storage weapons:hud line append value {text: "\uf00e\uf008\uf004\ue03b\uf00f\uf00b\uf009\uf007\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute unless score @s weapons.slot.acies.3 matches 1.. run data modify storage weapons:hud line append value {text: "\uf00e\uf008\uf004\ue01e\uf00f\uf00b\uf009\uf007\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
 execute if score @s weapons.slot.acies.3 matches 1 run function weapons:hud/slot/acies/3/1
 execute if score @s weapons.slot.acies.3 matches 2 run function weapons:hud/slot/acies/3/2
 execute if score @s weapons.slot.acies.3 matches 3 run function weapons:hud/slot/acies/3/3
@@ -42,4 +43,3 @@ execute if score @s weapons.slot.acies.3 matches 8 run function weapons:hud/slot
 execute if score @s weapons.slot.acies.3 matches 9 run function weapons:hud/slot/acies/3/9
 data modify storage weapons:hud line append value {text: "\uf010\uf00c\uf008\uf006\uf004\uf002", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
 function weapons:hud/show with storage weapons:hud
-scoreboard players set @s weapons.hud 2

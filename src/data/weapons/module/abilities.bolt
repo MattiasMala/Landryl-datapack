@@ -1045,7 +1045,8 @@ def make_abilities():
         function weapons:ability/mana/fill
         tellraw @s {"text": "Every ability is ready, the super and the mana are full.", "color": "aqua"}
 
-    # --- the cooldowns, the guards and the super of the players, every tick
+    # --- the cooldowns and the guards of the players, and the super of the ones with
+    # something to fill, every tick
     function weapons:ability/cooldowns:
         for cooling_made in CAST:
             if tree_entry(cooling_made[0], cooling_made[1]).node.kind == "ability":
@@ -1056,12 +1057,32 @@ def make_abilities():
                     COOLING_TICKS = cooldown_objective(cooling_made[0], cooling_made[1])
                     execute as @a if score @s COOLING_TICKS matches 1.. run scoreboard players remove @s COOLING_TICKS 1
         execute as @a unless score @s weapons.super matches -2147483648.. run scoreboard players set @s weapons.super 0
-        execute as @a if score @s weapons.super matches ..(SUPER_FULL - 1) run scoreboard players add @s weapons.super SUPER_PER_TICK
+        execute as @a if score @s weapons.super matches ..(SUPER_FULL - 1) run function weapons:ability/super/tick
         execute as @a if score @s weapons.super matches (SUPER_FULL + 1).. run scoreboard players set @s weapons.super SUPER_FULL
 
+    # --- the super fills, by itself and with hits, only while its player holds a weapon of
+    # the pack whose category has an ultimate in use (the designer: it does not charge when
+    # there is nothing to fill); otherwise it keeps what it holds and does not move.
+    # as a player: #filling 1 while the weapon in their hand is of a category whose ultimate
+    # is in use, else 0
+    function weapons:ability/super/filling:
+        scoreboard players set #filling weapons.calc 0
+        for filling_category, filling_attack in ATTACKS.items():
+            FILLING_ATTACK = filling_attack
+            FILLING_IN_USE = ultimate_objective(filling_category)
+            execute if score @s weapons.attack matches (FILLING_ATTACK) if score @s FILLING_IN_USE matches 1.. run scoreboard players set #filling weapons.calc 1
+
+    # as a player whose super is not full, every tick (weapons:ability/cooldowns)
+    function weapons:ability/super/tick:
+        function weapons:ability/super/filling
+        execute unless score #filling weapons.calc matches 1 run return 0
+        scoreboard players add @s weapons.super SUPER_PER_TICK
+
     # --- as the owner of a hit that hurt an enemy (weapons:combat/hit): the super fills by the
-    # factor of the hit (#p.factor, thousandths)
+    # factor of the hit (#p.factor, thousandths), under the same rule
     function weapons:ability/super/hit:
+        function weapons:ability/super/filling
+        execute unless score #filling weapons.calc matches 1 run return 0
         scoreboard players operation #gain weapons.calc = #p.factor weapons.calc
         scoreboard players set #t weapons.calc SUPER_PER_HIT
         scoreboard players operation #gain weapons.calc *= #t weapons.calc

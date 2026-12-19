@@ -25,7 +25,7 @@ from landryl.combat import ATTACKS
 
 LEYLINE_WAIT = 40  # ticks standing still before the circle opens: the text's 2 s
 LEYLINE_RANGE_MORE = 20  # percent farther the spells reach in the circle, from the text
-LEYLINE_MANA = 5  # points of mana a second in the circle, from the text
+LEYLINE_MANA = 3  # points of mana a second in the circle, from the text
 MOM_SHARE = 30  # percent of a hit Mind Over Matter pays with mana first, from the text
 LEYLINE_RADIUS = 2.5  # blocks from the middle of the circle that count as "in it", to tune
 LEYLINE_LIFE = 100  # ticks of headroom: the circle refreshes its age while its owner stands in it
@@ -81,7 +81,7 @@ def make_arcanist(blink_image, blink_ticks, blink_reach):
         execute if entity @e[tag=weapons.node.leyline.mine, distance=..(LEYLINE_RADIUS)] run function weapons:node/focus/leyline/flow
         tag @e[tag=weapons.node.leyline.mine] remove weapons.node.leyline.mine
 
-    # as the player standing in their circle, every tick: 5 mana a second, a share every tick
+    # as the player standing in their circle, every tick: 3 mana a second, a share every tick
     function weapons:node/focus/leyline/flow:
         scoreboard players set #gain weapons.calc (LEYLINE_MANA * 1000 // 20)
         function weapons:ability/mana/give

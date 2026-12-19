@@ -205,7 +205,6 @@ scoreboard objectives add weapons.image dummy
 scoreboard objectives add weapons.hp dummy
 scoreboard objectives add weapons.health_seen dummy
 scoreboard objectives add weapons.hit_element dummy
-scoreboard objectives add weapons.looking dummy
 scoreboard objectives add weapons.player_level dummy
 scoreboard objectives add weapons.steal_t dummy
 scoreboard objectives add weapons.regen_t dummy

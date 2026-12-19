@@ -462,6 +462,43 @@ if SHADER_PART not in shader:
     fail("the text shader of the resource pack has no HUD part (landryl/hud.py)")
 print(f"hud: fonts weapons:hud ({glyph_counts['hud']} glyphs) and weapons:icons ({glyph_counts['icons']}) decoded by the client with their textures, the shader part in core/text.vsh")
 
+# the hearts of a player are not drawn: the pack covers every heart sprite of the game jar but
+# the mount's (vehicle_*) with a fully transparent image of the game's own size (landryl/hud.py
+# HIDE_HEARTS); the health bar of the HUD is the health shown
+HEART_PREFIX = "assets/minecraft/textures/gui/sprites/hud/heart/"
+hidden_hearts = mount_hearts = 0
+with zipfile.ZipFile(jvm.JAR) as game_jar:
+    for name in sorted(game_files):
+        if not name.startswith(HEART_PREFIX) or not name.endswith(".png"):
+            continue
+        sprite = name.rsplit("/", 1)[1]
+        file = RESOURCES / name
+        if sprite.startswith("vehicle_"):
+            if file.is_file() and Image.open(file).convert("RGBA").getextrema()[3][1] == 0:
+                fail(f"the mount's heart {sprite} was made transparent: it must stay drawn")
+            mount_hearts += 1
+            continue
+        if not file.is_file():
+            fail(f"the heart sprite {sprite} is not covered by the pack (landryl/hud.py HIDE_HEARTS)")
+            continue
+        with game_jar.open(name) as member:
+            wanted_size = Image.open(member).size
+        image = Image.open(file).convert("RGBA")
+        if image.size != wanted_size:
+            fail(f"the transparent heart {sprite} is {image.size[0]} x {image.size[1]} px, the game's own is {wanted_size[0]} x {wanted_size[1]}")
+        if image.getextrema()[3][1] != 0:
+            fail(f"the heart sprite {sprite} of the pack is not fully transparent")
+            continue
+        hidden_hearts += 1
+if [name for name in game_files if name.startswith(HEART_PREFIX) and name.endswith(".mcmeta")]:
+    fail("the game jar has .mcmeta files beside the heart sprites: the pack must cover them too (landryl/hud.py)")
+if sorted((RESOURCES / HEART_PREFIX).glob("*.mcmeta")):
+    fail("the resource pack has .mcmeta files beside the heart sprites: they would animate the transparent images")
+# the health text over the hotbar is gone: the HUD's bar shows the health
+if "weapons:health/show" in functions or "weapons:health/show" in called:
+    fail("the health text over the hotbar is back (weapons:health/show)")
+print(f"hearts: {hidden_hearts} player heart sprites written fully transparent, {mount_hearts} of the mount kept; no health text function")
+
 # ---------------------------------------------------------------- hold models: the game's transform against landryl/hold.py
 from landryl.hold import hold_model
 from landryl.item_icon import ResourcePack
