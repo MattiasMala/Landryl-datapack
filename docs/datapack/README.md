@@ -408,16 +408,16 @@ Design: [spells](../spells/README.md#the-hud). Module `weapons:hud`, layout and 
   line of no weapon (`weapons:hud/line/none`: the empty diamond, the gold super's line at
   the super's level, the bars, three empty slots): the super of the ultimate in use,
   `weapons:hud/super/<category>/<style>` or `…/super/none`, then the health and mana bars
-  (`weapons:hud/bars`: each its back, its liquid over the 71 px well, `weapons.hp` /
-  `weapons.max_hp` and `weapons.mana` / `weapons.mana_max`, the tip when the well is
-  neither empty nor full, and the glass; an unset score is an empty well, a living
-  player's health never is), then each slot,
+  (`weapons:hud/bars`: each its dark back, its colour over the 80 px of the bar,
+  `weapons.hp` / `weapons.max_hp` and `weapons.mana` / `weapons.mana_max`, the light line
+  where the colour ends when the bar is neither empty nor full, and the frame; an unset
+  score is an empty bar, a living player's health never is), then each slot,
   `weapons:hud/slot/<category>/<slot>/<n>`: parts appended to `storage weapons:hud line`,
   each a glyph of the font `weapons:hud` picked by the scores (the super, the bars, each
   cooldown, and `weapons.mana_short.<slot>`: at 1 the slot's square is not the ready one and
   a thin edge in the mana's blue lies on it), then
   `bossbar set … name` through a macro (`weapons:hud/show`). A fill (the super's line, a
-  bar's liquid) is not one glyph a level: the segments whose widths are the powers of two,
+  bar's colour) is not one glyph a level: the segments whose widths are the powers of two,
   each appended when its bit of the level is set and laid after the last, draw any level to
   the pixel, and the pen is brought back by the same bits (module `weapons:hud` `fill`); the
   tip of a bar is one more glyph placed one pixel back from where the segments leave the
@@ -426,8 +426,8 @@ Design: [spells](../spells/README.md#the-hud). Module `weapons:hud`, layout and 
   decided when the functions are written.
 - **The resource pack** (written by the build): the font `weapons:hud` (the colours are in
   the textures: a segment for each power of two of the line's length in each style colour, a
-  segment for each power of two of the wells' length of each bar's liquid with the back, the
-  tip and the glass of each bar, the track of the line, the diamond empty and
+  segment for each power of two of the bars' length of each bar's colour with the back, the
+  tip and the frame of each bar, the track of the line, the diamond empty and
   in each colour, each icon bright and dim, each level of a square in each colour with a
   see-through full one for an ability too dear and the mana edge; spaces to
   place them), the textures `assets/weapons/textures/font/hud/`, the white boss bar made

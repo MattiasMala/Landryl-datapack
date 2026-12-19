@@ -3,13 +3,13 @@ line from the right corner of a diamond, filling in the colour of the style of t
 use; full, the diamond takes that colour too (the icon of the ultimate inside it). Under the
 line the three abilities of the slots of the loadout (left click, Q, F): a square in the
 colour of the ability's style, see-through while it cools down, its colour rising inside it.
-Right of the squares, health over mana, two bars together as tall as a square: each is a gem
-in a setting of metal at its left end (red for health, blue for mana) and a frame of dark
-metal with a gold trim around a well of dark glass; the liquid fills the well from its left
-end, one HUD pixel a step, light at the top and dark at the bottom, a bright tip where it
-ends, and the glass (a shadow under the upper trim, a shine, a mark at each quarter) lies
-over liquid and empty well alike. A slot whose ability costs more mana than the player has
-carries a thin edge in the mana's blue, its icon dim, whatever its cooldown shows.
+Right of the squares, health over mana, two bars together as tall as a square, drawn as the
+squares are: see-through and dark where empty (with a little of the bar's colour), the colour
+of the bar from its left end as far as the health or the mana goes, one HUD pixel a step, and
+a thin light frame over both. The colour is a little lighter at its top and darker at its
+bottom, and a thin light line stands where it ends. A slot whose ability costs more mana than
+the player has carries a thin edge in the mana's blue, its icon dim, whatever its cooldown
+shows.
 The HUD is shown to every player, whatever they hold and whatever their game mode.
 
 A data pack cannot draw on the screen, so the HUD is the name of a boss bar of each player
@@ -39,7 +39,7 @@ from PIL import Image, ImageDraw
 
 from landryl.abilities import MANA_UNIT
 
-__all__ = ["HUD_FONT", "READY", "SUPER_STEPS", "FILL_STEPS", "HUD_WIDTH", "NO_ULTIMATE", "MANA_COLOUR", "LINE_X", "LINE_BITS", "BAR_LEFT", "BAR_LENGTH", "BAR_BITS", "WELL_LEFT", "WELL_LENGTH", "HudAssets", "Glyph", "fill_level", "fill_parts", "super_level", "health_level", "mana_level", "slot_x"]
+__all__ = ["HUD_FONT", "READY", "SUPER_STEPS", "FILL_STEPS", "HUD_WIDTH", "NO_ULTIMATE", "MANA_COLOUR", "LINE_X", "LINE_BITS", "BAR_LEFT", "BAR_LENGTH", "BAR_BITS", "HudAssets", "Glyph", "fill_level", "fill_parts", "super_level", "health_level", "mana_level", "slot_x"]
 
 ICONS = Path(__file__).resolve().parents[1] / "art" / "hud" / "icons"
 HUD_FONT = "weapons:hud"
@@ -80,28 +80,23 @@ BAR_LENGTH = (3 * SLOT_SIZE + 2 * SLOT_GAP) * 4 // 3
 # floor the shader takes)
 HUD_WIDTH = BAR_LEFT + BAR_LENGTH
 SUPER_STEPS = HUD_WIDTH - LINE_X  # levels of the line (full included): one a pixel
-# the look of a bar, ported from the chosen drawing: drawn with BAR_SCALE texels a HUD pixel
-# (2: on a 1080p screen a HUD pixel is 2.9 screen pixels and the font atlas is sampled to the
-# nearest texel, so every texel is seen; with more texels a HUD pixel rows would be dropped)
+# the look of a bar (the designer: no icons, and plain enough to go with the rest of the HUD):
+# a bar is drawn as a square is, with BAR_SCALE texels a HUD pixel (2: its frame is then half a
+# HUD pixel, as a square's; on a 1080p screen a HUD pixel is 2.9 screen pixels and the font
+# atlas is sampled to the nearest texel, so every texel is seen)
 BAR_SCALE = 2
-BAR_FRAME = 1  # HUD px of frame above, under and right of the well
-BAR_GEM = 8  # HUD px the gem takes at the left end: the well starts after it
-WELL_LEFT = BAR_GEM
-WELL_LENGTH = BAR_LENGTH - BAR_FRAME - WELL_LEFT  # the liquid has WELL_LENGTH + 1 levels
-WELL_HEIGHT = BAR_HEIGHT - 2 * BAR_FRAME
-# the liquid, one colour a texel row from the top of the well to its bottom
-LIQUID = {
-    "health": ["#7A0E18", "#F0505C", "#E23444", "#C81E2E", "#C01828", "#B01624", "#A01420", "#90121C", "#7E1018", "#6C0E14", "#5A0C12", "#4A0A0E"],
-    "mana": ["#142A86", "#6C98FF", "#4C78F4", "#3260EA", "#2850E0", "#244ACE", "#2042BC", "#1C3AA8", "#183294", "#142A80", "#10226C", "#0C1A58"],
-}
-WELL = {"health": ("#120607", "#221012"), "mana": ("#05070F", "#0E1226")}  # the empty glass, top and bottom
-GEM = {"health": ("#FF8088", "#E02838", "#8E1220"), "mana": ("#9CBCFF", "#3C68F0", "#162E98")}  # light facet, stone, dark facet
-TIP = {"health": "#FF9AA0", "mana": "#A8C4FF"}
-OUTLINE = "#120E0A"
-TRIM_LIGHT, TRIM, TRIM_DARK = "#E6CC8A", "#B8975A", "#6E5630"
-# the blue of the edge of a square the player cannot pay (module weapons:hud), beside the
-# colours of the styles (definitions/tree_*.bolt): the middle row of the mana liquid
+# the red of health: a dark blood red, deeper than the Assassin #E0485C, the Berserker #E8503C
+# and the oranges, so it reads as health and not as a style. The blue of mana, beside the
+# colours of the styles (definitions/tree_*.bolt): deeper than the sky blue #4AA8F0, the pale
+# blue #8CB8E8 and the teal #56D6C2; it is the edge of a square the player cannot pay too
+# (module weapons:hud)
+HEALTH_COLOUR = "#C01828"
 MANA_COLOUR = "#2850E0"
+BAR_COLOURS = {"health": HEALTH_COLOUR, "mana": MANA_COLOUR}
+BAR_LIGHT = 0.12  # the top row of a bar's colour is this much lighter, the bottom row this much darker
+BAR_TINT = 0.16  # the share of its colour in the dark of an empty bar: which bar is which is seen when both are empty
+BAR_FRAME_ALPHA = 140  # the frame of a bar: the frame of a ready square
+BAR_TIP_ALPHA = 150  # the light line where the colour ends
 
 
 def _bits(span: int) -> list[int]:
@@ -111,7 +106,7 @@ def _bits(span: int) -> list[int]:
 
 
 LINE_BITS = _bits(SUPER_STEPS)
-BAR_BITS = _bits(WELL_LENGTH)
+BAR_BITS = _bits(BAR_LENGTH)
 OVERSAMPLE = 4  # texture pixels for a GUI pixel: the shader draws the HUD larger than the GUI
 SHADE = (20, 20, 20, 150)  # inside of what is not full
 
@@ -134,19 +129,19 @@ def fill_level(cooldown_left: int, cooldown: int) -> int:
 
 
 def health_level(hp: int, max_hp: int) -> int:
-    """The fill of the health bar, 0 to WELL_LENGTH pixels (as weapons:hud/bars works it out):
-    a living player (`hp` at 1 or more) is never shown an empty well."""
+    """The fill of the health bar, 0 to BAR_LENGTH pixels (as weapons:hud/bars works it out):
+    a living player (`hp` at 1 or more) is never shown an empty bar."""
     if hp <= 0 or max_hp <= 0:
         return 0
-    return min(WELL_LENGTH, max(1, hp * WELL_LENGTH // max_hp))
+    return min(BAR_LENGTH, max(1, hp * BAR_LENGTH // max_hp))
 
 
 def mana_level(mana: int, mana_max: int) -> int:
-    """The fill of the mana bar, 0 to WELL_LENGTH pixels (as weapons:hud/bars works it out;
+    """The fill of the mana bar, 0 to BAR_LENGTH pixels (as weapons:hud/bars works it out;
     `mana` in MANA_UNITths of a point, `mana_max` in points)."""
     if mana <= 0 or mana_max <= 0:
         return 0
-    return min(WELL_LENGTH, mana * WELL_LENGTH // mana_max // MANA_UNIT)
+    return min(BAR_LENGTH, mana * BAR_LENGTH // mana_max // MANA_UNIT)
 
 
 def fill_parts(prefix: str, level: int, left: int, bits: list[int]) -> list[tuple[str, int]]:
@@ -170,13 +165,12 @@ def _rgb(colour: str) -> tuple[int, int, int]:
     return (int(colour[1:3], 16), int(colour[3:5], 16), int(colour[5:7], 16))
 
 
-def _rgba(colour: str, alpha: int = 255) -> tuple[int, int, int, int]:
-    return (*_rgb(colour), alpha)
-
-
-def _mix(a: str, b: str, t: float) -> tuple[int, int, int, int]:
-    ca, cb = _rgb(a), _rgb(b)
-    return tuple(round(ca[i] + (cb[i] - ca[i]) * t) for i in range(3)) + (255,)
+def _lit(colour: str, share: float) -> tuple[int, int, int, int]:
+    """`colour` with that share of white (above 0) or of black (below 0), opaque."""
+    channels = _rgb(colour)
+    if share >= 0:
+        return (*(round(channel + (255 - channel) * share) for channel in channels), 255)
+    return (*(round(channel * (1 + share)) for channel in channels), 255)
 
 
 # the player's hearts are not drawn: the health bar of the HUD shows the health. Set to False
@@ -239,75 +233,36 @@ class HudAssets:
     BAR_TOP = {"health": SLOT_TOP, "mana": MANA_BAR_TOP}
 
     def bar_back(self, kind: str) -> Glyph:
-        """A whole bar, empty: a gem in a setting of metal at the left end (a diamond as tall
-        as the bar, red for health, blue for mana: which bar is which is seen even when both
-        are empty), then a frame of dark metal with a gold trim around a well of dark glass."""
-        s = BAR_SCALE
-        w, h = BAR_LENGTH * s, BAR_HEIGHT * s
-        image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-        draw = ImageDraw.Draw(image)
-        x0 = (BAR_GEM // 2) * s  # the frame starts behind the middle of the gem
-        well_top, well_bottom = WELL[kind]
-        for y in range(h):
-            draw.line([(x0, y), (w - 1, y)], fill=_mix(well_top, well_bottom, y / (h - 1)))
-        # one texel of gold trim inside one texel of dark outline, the corners cut
-        draw.rectangle((x0, 0, w - 1, h - 1), outline=_rgba(OUTLINE))
-        draw.line([(x0 + 1, 1), (w - 2, 1)], fill=_rgba(TRIM_LIGHT))
-        draw.line([(x0 + 1, 1), (x0 + 1, h - 2)], fill=_rgba(TRIM))
-        draw.line([(x0 + 1, h - 2), (w - 2, h - 2)], fill=_rgba(TRIM_DARK))
-        draw.line([(w - 2, 1), (w - 2, h - 2)], fill=_rgba(TRIM_DARK))
-        for x, y in ((x0, 0), (w - 1, 0), (x0, h - 1), (w - 1, h - 1)):
-            image.putpixel((x, y), (0, 0, 0, 0))
-        for x, y in ((x0 + 1, 1), (w - 2, 1), (x0 + 1, h - 2), (w - 2, h - 2)):
-            image.putpixel((x, y), _rgba(OUTLINE))
-        # the gem: a diamond as tall as the bar, a setting of metal around a faceted stone
-        size = BAR_GEM * s
-        middle = (size - 1) / 2
-        light, stone, dark = GEM[kind]
-        draw.polygon([(middle, 0), (size - 1, middle), (middle, size - 1), (0, middle)], fill=_rgba(OUTLINE))
-        draw.polygon([(middle, 1), (size - 2, middle), (middle, size - 2), (1, middle)], fill=_rgba(TRIM))
-        draw.line([(middle, 1), (1, middle)], fill=_rgba(TRIM_LIGHT))
-        draw.line([(middle, size - 2), (size - 2, middle)], fill=_rgba(TRIM_DARK))
-        draw.polygon([(middle, 3), (size - 4, middle), (middle, size - 4), (3, middle)], fill=_rgba(stone))
-        draw.polygon([(middle, 3), (middle, middle), (3, middle)], fill=_rgba(light))
-        draw.polygon([(middle, size - 4), (middle, middle), (size - 4, middle)], fill=_rgba(dark))
+        """A whole bar, empty: see-through and dark as the inside of a square that cools down,
+        with a little of the bar's colour (BAR_TINT)."""
+        dark = (*(round(shade + channel * BAR_TINT) for shade, channel in zip(SHADE, _rgb(BAR_COLOURS[kind]))), SHADE[3])
+        image = Image.new("RGBA", (BAR_LENGTH * BAR_SCALE, BAR_HEIGHT * BAR_SCALE), dark)
         return self._glyph(f"{kind}_track", image, BAR_LEFT, self.BAR_TOP[kind], BAR_HEIGHT)
 
     def bar_bit(self, kind: str, width: int) -> Glyph:
-        """A segment of a bar's liquid, `width` a power of two (BAR_BITS), as tall as the well:
-        light at the top, dark at the bottom, the same in every column, so segments laid one
-        after the other make any length."""
-        s = BAR_SCALE
-        rows = WELL_HEIGHT * s
-        ramp = LIQUID[kind]
-        image = Image.new("RGBA", (width * s, rows), (0, 0, 0, 0))
+        """A segment of a bar's colour, `width` a power of two (BAR_BITS), as tall as the bar: a
+        little lighter at the top and darker at the bottom (BAR_LIGHT), the same in every
+        column, so segments laid one after the other make any length."""
+        rows = BAR_HEIGHT * BAR_SCALE
+        image = Image.new("RGBA", (width * BAR_SCALE, rows), (0, 0, 0, 0))
         draw = ImageDraw.Draw(image)
         for y in range(rows):
-            draw.line([(0, y), (width * s - 1, y)], fill=_rgba(ramp[y * len(ramp) // rows]))
-        return self._glyph(f"{kind}_{width}", image, 0, self.BAR_TOP[kind] + BAR_FRAME, WELL_HEIGHT)
+            draw.line([(0, y), (image.width - 1, y)], fill=_lit(BAR_COLOURS[kind], BAR_LIGHT * (1 - 2 * y / (rows - 1))))
+        return self._glyph(f"{kind}_{width}", image, 0, self.BAR_TOP[kind], BAR_HEIGHT)
 
     def bar_tip(self, kind: str) -> Glyph:
-        """The bright edge where the liquid ends: one HUD pixel, over the last pixel of the
-        liquid, only when the well is neither empty nor full."""
-        s = BAR_SCALE
-        image = Image.new("RGBA", (s, WELL_HEIGHT * s), (0, 0, 0, 0))
-        ImageDraw.Draw(image).line([(s - 1, 1), (s - 1, WELL_HEIGHT * s - 2)], fill=_rgba(TIP[kind], 200))
-        return self._glyph(f"{kind}_tip", image, 0, self.BAR_TOP[kind] + BAR_FRAME, WELL_HEIGHT)
+        """The thin light line where the colour of a bar ends: on the right half of its last
+        HUD pixel, only when the bar is neither empty nor full."""
+        image = Image.new("RGBA", (BAR_SCALE, BAR_HEIGHT * BAR_SCALE), (0, 0, 0, 0))
+        ImageDraw.Draw(image).line([(BAR_SCALE - 1, 0), (BAR_SCALE - 1, image.height - 1)], fill=(255, 255, 255, BAR_TIP_ALPHA))
+        return self._glyph(f"{kind}_tip", image, 0, self.BAR_TOP[kind], BAR_HEIGHT)
 
-    def bar_glass(self, kind: str) -> Glyph:
-        """What lies over the well, liquid or not: the shadow under the upper trim, the shine
-        of the glass, three marks at the quarters."""
-        s = BAR_SCALE
-        width, rows = WELL_LENGTH * s, WELL_HEIGHT * s
-        image = Image.new("RGBA", (width, rows), (0, 0, 0, 0))
-        draw = ImageDraw.Draw(image)
-        for quarter in (1, 2, 3):
-            x = width * quarter // 4
-            draw.line([(x, 0), (x, rows - 1)], fill=(0, 0, 0, 80))
-            draw.line([(x - 1, 0), (x - 1, rows - 1)], fill=(255, 255, 255, 26))
-        draw.line([(1, 2), (width - 2, 2)], fill=(255, 255, 255, 30))  # the shine
-        draw.line([(0, 0), (width - 1, 0)], fill=(0, 0, 0, 90))  # the shadow under the upper trim
-        return self._glyph(f"{kind}_glass", image, BAR_LEFT + WELL_LEFT, self.BAR_TOP[kind] + BAR_FRAME, WELL_HEIGHT)
+    def bar_frame(self, kind: str) -> Glyph:
+        """The frame of a bar, over its colour and its empty part alike: thin and light, as
+        the frame of a ready square."""
+        image = Image.new("RGBA", (BAR_LENGTH * BAR_SCALE, BAR_HEIGHT * BAR_SCALE), (0, 0, 0, 0))
+        ImageDraw.Draw(image).rectangle((0, 0, image.width - 1, image.height - 1), outline=(255, 255, 255, BAR_FRAME_ALPHA))
+        return self._glyph(f"{kind}_frame", image, BAR_LEFT, self.BAR_TOP[kind], BAR_HEIGHT)
 
     def diamond(self, colour: str | None) -> Glyph:
         """The diamond: see-through with a white frame (None), or full of a colour."""

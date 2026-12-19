@@ -729,23 +729,22 @@ three ability squares is 99 px against their 74, 4/3, and 4/3 of the 60 px the s
 with their gaps is 80 (`BAR_LENGTH`, `landryl/hud.py`). The super's line reaches the bars'
 right end, so the whole HUD ends on one vertical line.
 
-**Decided** by the designer: the bars look better, like Path of Exile's; no numbers on them.
-The look (**Proposed**, drawn by an assistant; `landryl/hud.py`): each bar is a gem in a
-setting of metal at its left end (a diamond as tall as the bar, red for health, blue for
-mana: which bar is which is seen even when both are empty), then a frame of dark metal with
-a gold trim around a well of dark glass. The well starts 8 px from the bar's left end, 1 px
-under its top, and is 71 x 6 px: the liquid has 72 levels (0 empty, 71 full), one HUD pixel
-a step (`weapons.hp` / `weapons.max_hp` and `weapons.mana` / `weapons.mana_max`); a bar
-whose scores are unset or 0 is an empty well, one whose score is above its most a full one,
-and a living player's health is never drawn empty: at 1 health point of any pool the liquid
-is still one pixel. The liquid is light at the top and dark at the bottom (its middle row
-`#C01828` for health, `#2850E0` for mana, each ramp to tune); a bright tip stands on its
-last pixel when the well is neither empty nor full; the glass lies over liquid and empty
-well alike: the shadow under the upper trim, a shine, a mark at each quarter. The textures
-hold 2 texels a HUD pixel, so the detail survives a 1080p screen, where a HUD pixel is 2.9
-screen pixels. A slot whose ability costs more mana than the player has
-(`weapons.mana_short.<slot>` at 1) carries a thin edge in the mana's blue (`#2850E0`, the
-liquid's middle row) on its square, its icon dim: off cooldown the square is see-through
+**Decided** by the designer: the bars carry no icons and no numbers, and their look is plain,
+so that it does not break with the rest of the HUD. The look (**Proposed**, to tune;
+`landryl/hud.py`): a bar is drawn as a square is. Where it is empty it is see-through and
+dark, with a little of its own colour (`BAR_TINT`), so which bar is which is seen when both
+are empty. Its colour fills it from the left end, one HUD pixel a step over its 80 px (81
+levels; `weapons.hp` / `weapons.max_hp` and `weapons.mana` / `weapons.mana_max`): `#C01828`
+for health, a dark blood red deeper than the reds and the oranges of the styles, and
+`#2850E0` for mana, deeper than their blues; a little lighter at the top and darker at the
+bottom (`BAR_LIGHT`, 12%; at 0 the colour is flat, as a square's). A thin light line stands
+where the colour ends when the bar is neither empty nor full, and the thin light frame of a
+ready square lies over colour and empty part alike. A bar whose scores are unset or 0 is
+empty, one whose score is above its most is full, and a living player's health is never
+drawn empty: at 1 health point of any pool the colour is still one pixel. The textures hold
+2 texels a HUD pixel, so the frame is half a HUD pixel, as a square's. A slot whose ability
+costs more mana than the player has (`weapons.mana_short.<slot>` at 1) carries a thin edge
+in the mana's blue on its square, its icon dim: off cooldown the square is see-through
 with its colour risen to the top, so it looks neither ready nor cooling down, and over a
 cooldown the edge lies on the rising colour, so both are seen.
 
@@ -756,8 +755,9 @@ game's hotbar (182 GUI px, centred): on
 scales 2, 3 and 4; on 2560 x 1440 at the automatic scale (6) it ends at 721 px against 732.
 At twice the abilities (bars of 120 px) it would cross the hotbar at GUI scale 4 on
 1920 x 1080: that is why 4/3 was taken. What only the game can tell: how close the HUD and
-the hotbar feel in play, whether the bars read at a glance over a busy scene, and how the
-gem, the gold trim and the glass read at the size of the screen.
+the hotbar feel in play, whether the bars read at a glance over a busy scene, and whether
+the soft light of their colour and their thin frame go with the flat squares at the size of
+the screen.
 
 Size and place as in Destiny 2, whatever the GUI scale: the HUD is 9.6% of the
 screen's height tall, 3.4% of it from the left side and 9.2% from the bottom (measured on a

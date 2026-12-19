@@ -1,5 +1,5 @@
 scoreboard players operation #hud weapons.calc = @s weapons.mana
-scoreboard players set #t weapons.calc 71
+scoreboard players set #t weapons.calc 80
 scoreboard players operation #hud weapons.calc *= #t weapons.calc
 scoreboard players operation #t weapons.calc = @s weapons.mana_max
 scoreboard players operation #hud weapons.calc /= #t weapons.calc

@@ -43,7 +43,7 @@ from landryl.abilities import SPELL_COOLDOWN_LEAST, SPELL_DURATION_LEAST, SPELL_
 from landryl.abilities import LOADOUT, LOADOUT_ABILITY, LOADOUT_EMPTY, LOADOUT_OPEN, LOADOUT_PICKED, LOADOUT_SLOT, LOADOUT_ULTIMATE, ULTIMATE_HOLD, ability_number, loadout_value, slot_objective  # noqa: E402
 from landryl.palette import PALETTES, STYLE_PALETTES  # noqa: E402
 from landryl.abilities import CHARGE_RINGS, CHARGE_SPARK_TICKS, CHARGING  # noqa: E402
-from landryl.hud import BAR_BITS, BAR_LEFT, BAR_LENGTH, FILL_STEPS, HUD_WIDTH, LINE_BITS, LINE_X, READY, SUPER_STEPS, WELL_LEFT, WELL_LENGTH, fill_level, fill_parts, health_level, mana_level, super_level  # noqa: E402
+from landryl.hud import BAR_BITS, BAR_LEFT, BAR_LENGTH, FILL_STEPS, HUD_WIDTH, LINE_BITS, LINE_X, READY, SUPER_STEPS, fill_level, fill_parts, health_level, mana_level, super_level  # noqa: E402
 from landryl.abilities import MANA, MANA_MAX, MANA_UNIT, mana_short_objective  # noqa: E402
 from landryl.combat import ATTACKS, HEALTH_REGEN_EVERY, LIFE_STEAL_EVERY, PROJECTILE_STEP, PROJECTILE_STEPS, SKILL_CAP, SKILL_PASSIVE, SPELL_HOMING_MOST, cooldown_ticks  # noqa: E402
 from landryl.combat import CHEST_DROP, PROJECTILE_MAX_STEPS  # noqa: E402
@@ -1134,17 +1134,17 @@ def hud():
         return [(name, x, READY) for name, x in parts]
 
     def bar_glyphs(health, mana):
-        """The glyphs of the two bars at a fill each (0 to WELL_LENGTH), in order: the back,
-        the segments of the set bits of the liquid each laid after the last, the tip over the
-        liquid's last pixel when the well is neither empty nor full, the glass."""
-        parts = [("health_track", BAR_LEFT)] + fill_parts("health", health, BAR_LEFT + WELL_LEFT, BAR_BITS)
-        if 0 < health < WELL_LENGTH:
-            parts.append(("health_tip", BAR_LEFT + WELL_LEFT + health - 1))
-        parts.append(("health_glass", BAR_LEFT + WELL_LEFT))
-        parts += [("mana_track", BAR_LEFT)] + fill_parts("mana", mana, BAR_LEFT + WELL_LEFT, BAR_BITS)
-        if 0 < mana < WELL_LENGTH:
-            parts.append(("mana_tip", BAR_LEFT + WELL_LEFT + mana - 1))
-        parts.append(("mana_glass", BAR_LEFT + WELL_LEFT))
+        """The glyphs of the two bars at a fill each (0 to BAR_LENGTH), in order: the back,
+        the segments of the set bits of the colour each laid after the last, the tip over the
+        colour's last pixel when the bar is neither empty nor full, the frame."""
+        parts = [("health_track", BAR_LEFT)] + fill_parts("health", health, BAR_LEFT, BAR_BITS)
+        if 0 < health < BAR_LENGTH:
+            parts.append(("health_tip", BAR_LEFT + health - 1))
+        parts.append(("health_frame", BAR_LEFT))
+        parts += [("mana_track", BAR_LEFT)] + fill_parts("mana", mana, BAR_LEFT, BAR_BITS)
+        if 0 < mana < BAR_LENGTH:
+            parts.append(("mana_tip", BAR_LEFT + mana - 1))
+        parts.append(("mana_frame", BAR_LEFT))
         return coloured(parts)
 
     check("hud: the super's line and the two bars end on the HUD's right edge", (LINE_X + SUPER_STEPS, BAR_LEFT + BAR_LENGTH), (HUD_WIDTH, HUD_WIDTH))
@@ -1160,7 +1160,7 @@ def hud():
     glyphs, width = line(game, "weapons:hud/line/acies")
     red = re.search(r'style\("Assassin", "#(\w+)"', (ROOT / "definitions/tree_acies.bolt").read_text(encoding="utf-8")).group(1).lower()
     wanted = coloured([("line_track", LINE_X)] + fill_parts(f"line_{red}", super_level(SUPER_FULL // 2, SUPER_FULL), LINE_X, LINE_BITS) + [("diamond_empty", 0), (f"ultimate_acies_{ultimate}_dim", 6)])
-    wanted += bar_glyphs(WELL_LENGTH, WELL_LENGTH)
+    wanted += bar_glyphs(BAR_LENGTH, BAR_LENGTH)
     wanted += coloured([
         (f"slot_{red}_{fill_level(cooldown // 3, cooldown)}", 32), (f"icon_acies_{keys[0]}_dim", 34),
         (f"slot_{red}_{FILL_STEPS}", 53), (f"icon_acies_{keys[1]}_bright", 55),
@@ -1181,7 +1181,7 @@ def hud():
     for unset in (MANA, MANA_MAX, "weapons.hp"):
         game.world.objective(unset).pop(game.world.key(game.player), None)
     glyphs, width = line(game, "weapons:hud/player")
-    empty_bars = [("health_track", BAR_LEFT), ("health_glass", BAR_LEFT + WELL_LEFT), ("mana_track", BAR_LEFT), ("mana_glass", BAR_LEFT + WELL_LEFT)]
+    empty_bars = [("health_track", BAR_LEFT), ("health_frame", BAR_LEFT), ("mana_track", BAR_LEFT), ("mana_frame", BAR_LEFT)]
     check("hud: no ultimate in use and the scores of the bars unset: the empty line, diamond and bars and three empty slots", ([(name, x) for name, x, _ in glyphs], width),
           ([("line_track", 28), ("diamond_empty", 0)] + empty_bars + [("slot_empty", 32), ("slot_empty", 53), ("slot_empty", 74)], HUD_WIDTH))
 
@@ -1202,18 +1202,18 @@ def hud():
     game.world.set_score(game.player, MANA_MAX, most)
 
     def bar_names(kind, level):
-        """The glyphs of one bar at a fill: the back, the liquid, the tip only when the well
-        is neither empty nor full, the glass."""
+        """The glyphs of one bar at a fill: the back, the colour, the tip only when the bar
+        is neither empty nor full, the frame."""
         names = [f"{kind}_track"] + [name for name, _ in fill_parts(kind, level, 0, BAR_BITS)]
-        if 0 < level < WELL_LENGTH:
+        if 0 < level < BAR_LENGTH:
             names.append(f"{kind}_tip")
-        return names + [f"{kind}_glass"]
+        return names + [f"{kind}_frame"]
 
     fills = []
     glyphs, width = line(game, "weapons:hud/line/acies")
     fills.append(([name for name, _, _ in glyphs if name.startswith("mana_")], width))
-    for level in range(WELL_LENGTH + 1):
-        mana = -(-level * most * MANA_UNIT // WELL_LENGTH)  # the least mana that reaches the level
+    for level in range(BAR_LENGTH + 1):
+        mana = -(-level * most * MANA_UNIT // BAR_LENGTH)  # the least mana that reaches the level
         assert mana_level(mana, most) == level
         game.world.set_score(game.player, MANA, mana)
         glyphs, width = line(game, "weapons:hud/line/acies")
@@ -1222,10 +1222,10 @@ def hud():
     glyphs, width = line(game, "weapons:hud/line/acies")
     fills.append(([name for name, _, _ in glyphs if name.startswith("mana_")], width))
     wanted = [(bar_names("mana", 0), HUD_WIDTH)]
-    for level in range(WELL_LENGTH + 1):
+    for level in range(BAR_LENGTH + 1):
         wanted.append((bar_names("mana", level), HUD_WIDTH))
-    wanted.append((bar_names("mana", WELL_LENGTH), HUD_WIDTH))
-    check("hud: the mana bar at every fill (unset, empty, each pixel, full, more than the most), the tip exactly when the well is neither empty nor full, the line always as wide as the shader expects", fills, wanted)
+    wanted.append((bar_names("mana", BAR_LENGTH), HUD_WIDTH))
+    check("hud: the mana bar at every fill (unset, empty, each pixel, full, more than the most), the tip exactly when the bar is neither empty nor full, the line always as wide as the shader expects", fills, wanted)
 
     # the health bar the same way: weapons.hp out of weapons.max_hp, in points
     game.world.set_score(game.player, "weapons.max_hp", 400)
@@ -1233,8 +1233,8 @@ def hud():
     fills = []
     glyphs, width = line(game, "weapons:hud/line/acies")
     fills.append(([name for name, _, _ in glyphs if name.startswith("health_")], width))
-    for level in range(WELL_LENGTH + 1):
-        hp = -(-level * 400 // WELL_LENGTH)  # the least health that reaches the level
+    for level in range(BAR_LENGTH + 1):
+        hp = -(-level * 400 // BAR_LENGTH)  # the least health that reaches the level
         assert health_level(hp, 400) == level
         game.world.set_score(game.player, "weapons.hp", hp)
         glyphs, width = line(game, "weapons:hud/line/acies")
@@ -1243,16 +1243,16 @@ def hud():
     glyphs, width = line(game, "weapons:hud/line/acies")
     fills.append(([name for name, _, _ in glyphs if name.startswith("health_")], width))
     wanted = [(bar_names("health", 0), HUD_WIDTH)]
-    for level in range(WELL_LENGTH + 1):
+    for level in range(BAR_LENGTH + 1):
         wanted.append((bar_names("health", level), HUD_WIDTH))
-    wanted.append((bar_names("health", WELL_LENGTH), HUD_WIDTH))
-    check("hud: the health bar at every fill (unset, empty, each pixel, full, more than the most), the tip exactly when the well is neither empty nor full, the line always as wide as the shader expects", fills, wanted)
+    wanted.append((bar_names("health", BAR_LENGTH), HUD_WIDTH))
+    check("hud: the health bar at every fill (unset, empty, each pixel, full, more than the most), the tip exactly when the bar is neither empty nor full, the line always as wide as the shader expects", fills, wanted)
 
-    # a living player is never shown an empty well: 1 point of a large pool is still one pixel
+    # a living player is never shown an empty bar: 1 point of a large pool is still one pixel
     assert health_level(1, 400) == 1
     game.world.set_score(game.player, "weapons.hp", 1)
     glyphs, width = line(game, "weapons:hud/line/acies")
-    check("hud: health at 1 point of a large pool still draws one pixel of liquid", ([name for name, _, _ in glyphs if name.startswith("health_")], width), (bar_names("health", 1), HUD_WIDTH))
+    check("hud: health at 1 point of a large pool still draws one pixel of colour", ([name for name, _, _ in glyphs if name.startswith("health_")], width), (bar_names("health", 1), HUD_WIDTH))
 
     # a slot whose ability cannot be paid (weapons.mana_short.<slot> at 1): off cooldown the
     # square see-through with its colour risen to the top, the icon dim and a thin edge in the
