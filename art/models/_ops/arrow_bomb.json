@@ -1,0 +1,207 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "shaft",
+   "from": [
+    7.5,
+    7.5,
+    1
+   ],
+   "to": [
+    8.5,
+    8.5,
+    18
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "bundle",
+   "from": [
+    6,
+    6,
+    1
+   ],
+   "to": [
+    10,
+    10,
+    6
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    36,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "tip",
+   "from": [
+    7.5,
+    7.5,
+    -2
+   ],
+   "to": [
+    8.5,
+    8.5,
+    -0.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    54,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "fuse",
+   "from": [
+    7.6,
+    10,
+    3
+   ],
+   "to": [
+    8.4,
+    13,
+    3.8
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    60,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "fletch_v",
+   "from": [
+    8,
+    5.5,
+    13
+   ],
+   "to": [
+    8,
+    10.5,
+    18
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    18
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "fletch_h",
+   "from": [
+    5.5,
+    8,
+    13
+   ],
+   "to": [
+    10.5,
+    8,
+    18
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    10,
+    18
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "head",
+   "from": [
+    7,
+    7,
+    -0.5
+   ],
+   "to": [
+    9,
+    9,
+    1
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    30,
+    18
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ember",
+   "from": [
+    7.6,
+    12.7,
+    3
+   ],
+   "to": [
+    8.4,
+    13.5,
+    3.8
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    46,
+    18
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "nock",
+   "from": [
+    7.2,
+    7.2,
+    17.2
+   ],
+   "to": [
+    8.8,
+    8.8,
+    18
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    54,
+    18
+   ]
+  },
+  {
+   "op": "add_texture",
+   "name": "arrow_bomb",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAACLklEQVR4nGNkoAKY5KX0f8flNwzbHn9iZKAB+PJ4w39k/sEN81HkvXM34rR3+7pN/7dv28Ywac4MuJqc5Nj/+4+eYbh64zojC8MQAGFWcVQzy9ne4f/1O48ZJMTFQfg/43BNATN6J6DogYHVmzag8FkYhmkKyCguYMSVAoZcAKw6togBXwrYlruRaLP2HjyAEjBMDIMMPDvV9t9Llu8/Mv3p+TUGEAalBBBtaG7OMLVrP5wGqUFWD8LE2sfCMARASnAHCnvO2gqcapDVEgOYGIYAAHkY5mlsnkcWR1Y7bAJg0INJXkrg/McwBAETwwgHTAwjHDAxjHDAxDDCARPDCAdMDCMcMDGMcMCYoic+qOrvOZde0qRLjQswUsOQl4+u/BeX0wGb9d/GBhygr5bNYBCLyoBYcuQI3hEbML1tG5iPPHIDNu//e0gEXYuGmKW9jRFF7lo0XAydD2qggWjQWAUIYBuvYKSG52FseCD8+vD/1YsnDGISMgyMbAJ47SA3AP6/XYI35aY6FhOVwhgZKAAwj8IAyMMggC6GLRBgHgeBh/fvMcgrKsHZIJCeIILXbkbhGLxux5W10QOAhYECAPIYtthGThW4UgDMoyAA8jwyf8iUJf9tbP6DMMjDMDZMDjkQBjX4D3U0KCYx5KBiyB4blu2A/9BkjBxrIDZIDFvADCfASGxShZXwww78B+XdXx/A+Rg9BYDz9q8PKHl72IH/I7wMGAWjYBQwjGgAAKSmVnbLylNqAAAAAElFTkSuQmCC",
+   "width": 64,
+   "height": 32
+  },
+  {
+   "op": "assign_texture",
+   "texture": "arrow_bomb",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

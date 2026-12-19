@@ -1,0 +1,185 @@
+# Sub effects and the keystone of the Shadow style of the Acies skill tree
+# (definitions/tree_acies.bolt, docs/spells/nodes/acies_shadow.md; which are made: landryl/nodes.py).
+# make_shadow() is run by weapons:ability/acies, after its abilities and ultimates are made.
+#   Lurker         in the dark (light LURKER_LIGHT or lower) hits deal 20% more, and the
+#                  enemies near notice the player less far (their follow range is halved)
+#   Echo of Night  an enemy killed by the player's double rises as a shadow that fights for 4 s
+#   One by One     a kill within 3 s of Shadowstep or Vanishing Strike readies Shadowstep again
+#   Dark Pool      where an enemy dies to the blades of shadow, a pool of darkness stays 4 s
+#   Unseen         25% more damage to enemies not targeting the player, 15% less to those that are
+from beet import Predicate
+from weapons:abilities import around, cooldown_objective, counter, dots, hook, kind, node, settle, spawn, thing_hit, timer
+from weapons:vfx import dress, vfx
+from landryl.combat import ATTACKS
+
+LURKER_LIGHT = 7  # from the text: light level 7 or lower
+LURKER_MORE = 1200  # from the text: 20% more damage (thousandths)
+LURKER_RANGE = 48  # blocks around a lurking player whose enemies notice less far (to tune)
+ECHO_TICKS = 80  # from the text: the shadow fights for 4 s
+ECHO_FACTOR = 400  # thousandths of the owner's hit a stab of the shadow deals (to tune)
+ONE_BY_ONE_TICKS = 60  # from the text: a kill within 3 s of the step
+POOL_TICKS = 80  # from the text: the pool stays for 4 s
+POOL_EVERY = 20  # from the text: it bites each second
+POOL_FACTOR = 400  # from the text: 40% damage
+POOL_REACH = 2.5  # blocks from its centre a pool reaches (to tune)
+UNSEEN_MORE = 1250  # from the text: 25% more damage (thousandths)
+UNSEEN_LESS = 850  # from the text: 15% less damage (thousandths)
+
+
+def make_shadow():
+    ATTACK = ATTACKS["acies"]
+    IMAGE_FACTOR = counter("image_factor")  # on an image that fights: thousandths of its owner's hit
+    IMAGE_WAIT = counter("image_wait")  # on an image that fights: ticks before its next stab
+
+    # --- Lurker: in the dark you deal 20% more and enemies notice you from half as far
+    LURKER = node("acies", "lurker")
+    ctx.data["weapons:node/acies/lurker_dark"] = Predicate({"condition": "minecraft:location_check", "predicate": {"light": {"light": {"max": LURKER_LIGHT}}}})
+    hook("payload", "weapons:node/acies/lurker/empower", LURKER)
+    # as the player whose hit was just rolled, with the node: in the dark it is 20% stronger
+    function weapons:node/acies/lurker/empower:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute at @s unless predicate weapons:node/acies/lurker_dark run return 0
+        scoreboard players set #t weapons.calc LURKER_MORE
+        scoreboard players operation #p.damage weapons.calc *= #t weapons.calc
+        scoreboard players operation #p.damage weapons.calc /= #thousand weapons.calc
+        execute at @s positioned ~ ~1.2 ~:
+            dots("shadow", 2, 0.35)
+
+    hook("each_tick", "weapons:node/acies/lurker/tick")
+    # every tick, as the server: the enemies near a player who lurks in the dark notice less
+    # far (their follow range is halved); the others get their senses back. The game has no
+    # per-player sight range: the halving holds for everyone while a lurker is near.
+    function weapons:node/acies/lurker/tick:
+        execute as @a at @s run function weapons:node/acies/lurker/near
+        execute as @e[tag=weapons.lurked_now, tag=!weapons.lurked] run function weapons:node/acies/lurker/dulled
+        execute as @e[tag=weapons.lurked, tag=!weapons.lurked_now] run function weapons:node/acies/lurker/sharpened
+        tag @e[tag=weapons.lurked_now] remove weapons.lurked_now
+    # as a player: the enemies around are marked while the player lurks in the dark
+    function weapons:node/acies/lurker/near:
+        execute unless score @s LURKER matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute unless predicate weapons:node/acies/lurker_dark run return 0
+        tag @e[distance=..(LURKER_RANGE), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing] add weapons.lurked_now
+    # as an enemy that came near a lurking player: it notices half as far
+    function weapons:node/acies/lurker/dulled:
+        attribute @s minecraft:follow_range modifier add weapons:lurker -0.5 add_multiplied_total
+        tag @s add weapons.lurked
+    # as an enemy no lurking player is near any more: its senses come back
+    function weapons:node/acies/lurker/sharpened:
+        attribute @s minecraft:follow_range modifier remove weapons:lurker
+        tag @s remove weapons.lurked
+
+    # --- Echo of Night: an enemy killed by the double rises as a shadow that fights for 4 s
+    ECHO = node("acies", "echo_of_night")
+    ECHO_KIND = kind("acies/echo", tick="weapons:node/acies/echo_of_night/tick", end="weapons:node/acies/echo_of_night/fade", setup="weapons:node/acies/echo_of_night/rise", entity="minecraft:mannequin", lasting=True)
+    hook("slain", "weapons:node/acies/echo_of_night/slain")
+    # as an enemy a hit of the pack killed, at its position: killed by a double (#p.image,
+    # weapons:ability/acies/shadow_double/mark_image), it may rise as a shadow
+    function weapons:node/acies/echo_of_night/slain:
+        execute unless score #p.image weapons.calc matches 1 run return 0
+        execute as @a[tag=weapons.owner, limit=1] run function weapons:node/acies/echo_of_night/raise
+    # as the owner of the double, where the enemy fell, with the node and the weapon in hand
+    function weapons:node/acies/echo_of_night/raise:
+        execute unless score @s ECHO matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        spawn(ECHO_KIND, ECHO_TICKS)
+        execute positioned ~ ~1 ~:
+            vfx("puff", "shadow", size=2.0)
+        playsound minecraft:entity.vex.ambient player @a ~ ~ ~ 0.5 0.7
+    # as the new shadow: an image of its owner that fights like the double
+    # (weapons:ability/acies/shadow_double/fight), its stabs at ECHO_FACTOR; it draws nobody
+    function weapons:node/acies/echo_of_night/rise:
+        function weapons:ability/thing/image
+        scoreboard players set @s IMAGE_FACTOR ECHO_FACTOR
+        scoreboard players set @s IMAGE_WAIT 0
+    # every tick, as the shadow, at its position (its owner tagged weapons.master)
+    function weapons:node/acies/echo_of_night/tick:
+        particle minecraft:smoke ~ ~1 ~ 0.25 0.5 0.25 0.02 3
+        function weapons:ability/acies/shadow_double/fight
+    function weapons:node/acies/echo_of_night/fade:
+        execute positioned ~ ~1 ~:
+            vfx("puff", "shadow", size=1.8)
+
+    # --- One by One: a kill within 3 s of Shadowstep or Vanishing Strike readies Shadowstep
+    ONE_BY_ONE = node("acies", "one_by_one")
+    ONE_BY_ONE_READY = timer("one_by_one")  # ticks the step is fresh: a kill inside them gives it back
+    SHADOWSTEP_COOLDOWN = cooldown_objective("acies", "shadowstep")
+    # as the player, right after Shadowstep or Vanishing Strike took them behind an enemy
+    # (weapons:ability/acies/shadowstep/start, weapons:move/acies/vanish): the timer starts,
+    # with the node bought and an Acies weapon in the hand
+    function weapons:node/acies/one_by_one/stepped:
+        execute unless score @s ONE_BY_ONE matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players set @s ONE_BY_ONE_READY ONE_BY_ONE_TICKS
+    hook("slain", "weapons:node/acies/one_by_one/slain")
+    # as an enemy a hit of the pack has just killed: a kill by the player's own hit may spend
+    # the step; one by the double does not count (its hits carry #p.image)
+    function weapons:node/acies/one_by_one/slain:
+        execute if score #p.image weapons.calc matches 1 run return 0
+        execute as @a[tag=weapons.owner, limit=1] at @s run function weapons:node/acies/one_by_one/kill
+    # as the killer, at them: one kill, one step: the timer is spent and Shadowstep is ready,
+    # with a spark in the shadow palette and a sound on the player
+    function weapons:node/acies/one_by_one/kill:
+        execute unless score @s ONE_BY_ONE_READY matches 1.. run return 0
+        execute unless score @s ONE_BY_ONE matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players set @s ONE_BY_ONE_READY 0
+        scoreboard players set @s SHADOWSTEP_COOLDOWN 0
+        execute positioned ~ ~1.2 ~:
+            vfx("spark", "shadow", size=1.2, ticks=3)
+        playsound minecraft:entity.enderman.teleport player @a ~ ~ ~ 0.5 1.9
+
+    # --- Dark Pool: where an enemy dies to the blades of shadow, a pool stays for 4 s
+    POOL = node("acies", "dark_pool")
+    POOL_KIND = kind("acies/pool", tick="weapons:node/acies/dark_pool/tick", setup="weapons:node/acies/dark_pool/spread", lasting=True)
+    hook("slain", "weapons:node/acies/dark_pool/slain")
+    # as an enemy a hit of the pack killed, at its position: killed by blades of shadow
+    # (#umbral.cut: Umbral Blades of the player or of their double), a pool may stay
+    function weapons:node/acies/dark_pool/slain:
+        execute unless score #umbral.cut weapons.calc matches 1 run return 0
+        execute as @a[tag=weapons.owner, limit=1] run function weapons:node/acies/dark_pool/pool
+    # as the owner, where the enemy fell, with the node and the weapon in hand
+    function weapons:node/acies/dark_pool/pool:
+        execute unless score @s POOL matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        spawn(POOL_KIND, POOL_TICKS)
+        playsound minecraft:block.sculk.spread player @a ~ ~ ~ 0.7 0.8
+    # as the new pool: flat on the ground, a dark circle
+    function weapons:node/acies/dark_pool/spread:
+        settle()
+        dress("circle", "shadow", kind="ground", size=(POOL_REACH * 2.0), frames=(0, 1, 2, 3), ticks=3, hold=True, forever=True, spin=2, offset=(0.0, 0.06, 0.0))
+    # every tick, as the pool: dark dust; each second the enemies in it take POOL_FACTOR of
+    # a hit of its owner
+    function weapons:node/acies/dark_pool/tick:
+        dots("shadow", 2, (POOL_REACH * 0.8), 0.2)
+        scoreboard players operation #t weapons.calc = @s weapons.t.age
+        scoreboard players set #n weapons.calc POOL_EVERY
+        scoreboard players operation #t weapons.calc %= #n weapons.calc
+        execute unless score #t weapons.calc matches 0 run return 0
+        around(POOL_REACH)
+        thing_hit(POOL_FACTOR)
+        execute at @e[tag=weapons.struck] positioned ~ ~1 ~:
+            vfx("spark", "shadow", size=0.8)
+
+    # --- Unseen: 25% more damage to enemies not targeting you, 15% less to those that are
+    UNSEEN = node("acies", "unseen")
+    hook("hit", "weapons:node/acies/unseen/hit")
+    # as an enemy about to take a hit of the pack: its attacker with Unseen deals 25% more
+    # when the enemy is not targeting them (an enemy after the double is not after them), 15%
+    # less when it is
+    function weapons:node/acies/unseen/hit:
+        scoreboard players set #unseen.on weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s UNSEEN matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #unseen.on weapons.calc 1
+        execute unless score #unseen.on weapons.calc matches 1 run return 0
+        scoreboard players set #unseen.watched weapons.calc 0
+        execute on target if entity @s[tag=weapons.owner] run scoreboard players set #unseen.watched weapons.calc 1
+        execute if score #unseen.watched weapons.calc matches 1 run return run function weapons:node/acies/unseen/less
+        function weapons:node/acies/unseen/more
+    function weapons:node/acies/unseen/less:
+        scoreboard players set #t weapons.calc UNSEEN_LESS
+        scoreboard players operation #hit_damage weapons.calc *= #t weapons.calc
+        scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
+    function weapons:node/acies/unseen/more:
+        scoreboard players set #t weapons.calc UNSEEN_MORE
+        scoreboard players operation #hit_damage weapons.calc *= #t weapons.calc
+        scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc

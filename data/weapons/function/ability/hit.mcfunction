@@ -1,0 +1,15 @@
+function weapons:node/acies/killer_instinct/hit
+function weapons:node/acies/perfect_crime/hit
+function weapons:node/acies/gambler_s_luck/hit
+function weapons:node/acies/unseen/hit
+function weapons:node/focus/consecrated_ground/hit
+function weapons:node/focus/benediction/temper
+function weapons:node/gladius/unstoppable_force/calmed
+function weapons:node/hasta/line_them_up/hit
+function weapons:node/hasta/far_shot/hit
+function weapons:node/hasta/soaked/hit
+function weapons:node/telum/high_ground/hit
+function weapons:node/telum/long_shot/hit
+function weapons:node/telum/one_shot/hit
+function weapons:node/telum/pack_leader/arrow
+function weapons:node/telum/pounce/hit

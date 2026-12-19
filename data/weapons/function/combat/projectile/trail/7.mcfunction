@@ -1,0 +1,15 @@
+execute if score @s weapons.p.steps matches 2 run return run particle minecraft:end_rod ^-0.596 ^-0.093 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 3 run return run particle minecraft:end_rod ^-0.553 ^-0.087 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 4 run return run particle minecraft:end_rod ^-0.511 ^-0.08 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 5 run return run particle minecraft:end_rod ^-0.468 ^-0.073 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 6 run return run particle minecraft:end_rod ^-0.426 ^-0.067 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 7 run return run particle minecraft:end_rod ^-0.383 ^-0.06 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 8 run return run particle minecraft:end_rod ^-0.341 ^-0.053 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 9 run return run particle minecraft:end_rod ^-0.298 ^-0.047 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 10 run return run particle minecraft:end_rod ^-0.255 ^-0.04 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 11 run return run particle minecraft:end_rod ^-0.213 ^-0.033 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 12 run return run particle minecraft:end_rod ^-0.17 ^-0.027 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 13 run return run particle minecraft:end_rod ^-0.128 ^-0.02 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 14 run return run particle minecraft:end_rod ^-0.085 ^-0.013 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 15 run return run particle minecraft:end_rod ^-0.043 ^-0.007 ^ 0 0 0 0 1 force
+execute if score @s weapons.p.steps matches 16 run return run particle minecraft:end_rod ^ ^ ^ 0 0 0 0 1 force

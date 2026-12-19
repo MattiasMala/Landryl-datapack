@@ -1,0 +1,13 @@
+execute if score @s weapons.a.riposte matches 1.. run function weapons:ability/acies/riposte/parry
+execute if score @s weapons.a.death_from_above_safe matches 1.. run function weapons:node/acies/death_from_above/soften
+execute if score @s weapons.node.focus.mind_over_matter matches 1.. run function weapons:node/focus/mind_over_matter/hurt
+execute if score @s weapons.a.hallowed matches 1.. run function weapons:ability/gladius/consecration/shelter
+execute if score @s weapons.a.cuts matches 1.. run function weapons:ability/gladius/hundred_cuts/untouched
+execute if score @s weapons.node.gladius.cushion_of_air matches 1.. run function weapons:node/gladius/cushion_of_air/soften
+execute if score @s weapons.a.bracing matches 1.. run function weapons:ability/gravis/brace/block
+execute if score @s weapons.a.defied matches 1.. run function weapons:ability/gravis/challenge/defy
+execute if score @s weapons.a.berserk matches 1.. run function weapons:ability/gravis/berserk/exposed
+execute if score @s weapons.a.unbreakable matches 1.. run function weapons:ability/gravis/unbreakable/endure
+execute if score @s weapons.node.gravis.choke_point matches 1.. run function weapons:node/gravis/choke_point/guard
+execute if score @s weapons.node.gravis.living_fortress matches 1.. run function weapons:node/gravis/living_fortress/endure
+execute if score @s weapons.node.gravis.spiked_armour matches 1.. run function weapons:node/gravis/spiked_armour/spike

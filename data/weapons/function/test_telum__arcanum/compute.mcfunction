@@ -1,0 +1,25 @@
+data modify storage weapons:tmp effective set value {}
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[0]
+execute if data storage weapons:tmp current{key: "light_damage"} run function weapons:test_telum__arcanum/stat/light_damage/value
+execute if data storage weapons:tmp current{key: "light_damage_raw"} run function weapons:test_telum__arcanum/stat/light_damage_raw/value
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[1]
+execute if data storage weapons:tmp current{key: "light_damage"} run function weapons:test_telum__arcanum/stat/light_damage/value
+execute if data storage weapons:tmp current{key: "light_damage_raw"} run function weapons:test_telum__arcanum/stat/light_damage_raw/value
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[2]
+execute if data storage weapons:tmp current{key: "light_damage"} run function weapons:test_telum__arcanum/stat/light_damage/value
+execute if data storage weapons:tmp current{key: "light_damage_raw"} run function weapons:test_telum__arcanum/stat/light_damage_raw/value
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[3]
+execute if data storage weapons:tmp current{key: "light_damage"} run function weapons:test_telum__arcanum/stat/light_damage/value
+execute if data storage weapons:tmp current{key: "light_damage_raw"} run function weapons:test_telum__arcanum/stat/light_damage_raw/value
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[4]
+execute if data storage weapons:tmp current{key: "light_damage"} run function weapons:test_telum__arcanum/stat/light_damage/value
+execute if data storage weapons:tmp current{key: "light_damage_raw"} run function weapons:test_telum__arcanum/stat/light_damage_raw/value
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[5]
+execute if data storage weapons:tmp current{key: "light_damage"} run function weapons:test_telum__arcanum/stat/light_damage/value
+execute if data storage weapons:tmp current{key: "light_damage_raw"} run function weapons:test_telum__arcanum/stat/light_damage_raw/value

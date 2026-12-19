@@ -1,0 +1,340 @@
+# Sub effects, keystone and passives of the Outlaw style of the Acies skill tree
+# (definitions/tree_acies.bolt, docs/spells; which of them are made: landryl/nodes.py).
+# make_outlaw() is run by weapons:ability/acies, after its abilities and ultimates are made.
+#   Scavenger         an enemy killed drops a blade for 8 s; walking over it makes the next
+#                     ability free: no cooldown, and no mana (hook mana)
+#   Return to Sender  while the parry of Riposte is up, the game's projectiles coming from the
+#                     front are sent back: their motion turned around, their owner the player
+#   Footwork          +5% damage per level while the player is moving
+#   Back to the Wall  a solid block right behind: +20% damage, and knockback resistance 1
+#   Ricochet          a knife of Fan of Knives that would stop in a wall or a floor turns its
+#                     flight around the face it hit, once, and flies on with what it carries
+#   Lucky Coin        5% chance per level that an ability's cooldown is set back to 0 when it starts
+#   Gambler's Luck    every hit deals between 60% and 160% of its damage, at random
+# The numbers the texts do not give are choices to tune.
+from weapons:abilities import hook, node, counter, kind, spawn, settle, finish, dots, cooldown_objective
+from weapons:vfx import vfx, dress
+from landryl.abilities import ABILITIES, ability_number
+from landryl.combat import ATTACKS
+
+SCAVENGER_TICKS = 160  # 8 s, from the text
+SCAVENGER_PICKUP = 1.2  # blocks: walking this close to the blade picks it up
+FOOTWORK_PER_LEVEL = 50  # thousandths: +5% per level, from the text
+WALL_MORE = 200  # thousandths: +20%, from the text
+RETURN_REACH = 6  # blocks around the player a projectile is sent back from
+LUCKY_PER_LEVEL = 5  # percent per level, from the text
+GAMBLE_LOW = 600  # thousandths: 60%, from the text
+GAMBLE_HIGH = 1600  # thousandths: 160%, from the text
+
+
+def make_outlaw():
+    ATTACK = ATTACKS["acies"]
+
+    # as a player when an ability of theirs begins, after its cooldown started
+    # (weapons:ability/begin/<n>, #cast.number): that cooldown is over again
+    def forgive_cooldown():
+        for forgiven_key in ABILITIES["acies"]:
+            FORGIVEN_NUMBER = ability_number("acies", forgiven_key)
+            FORGIVEN_COOLDOWN = cooldown_objective("acies", forgiven_key)
+            execute if score #cast.number weapons.calc matches (FORGIVEN_NUMBER) run scoreboard players set @s FORGIVEN_COOLDOWN 0
+
+    # -------------------------------------------------------------- Scavenger
+    SCAVENGER = node("acies", "scavenger")
+    SCAVENGED = counter("scavenger_ready")  # on a player: 1 while their next ability is free
+
+    BLADE = kind("acies/scavenger", tick="weapons:node/acies/scavenger/tick", setup="weapons:node/acies/scavenger/setup")
+
+    # as a player whose ability's mana cost was just worked out, with a picked blade: free
+    hook("mana", "weapons:node/acies/scavenger/mana", SCAVENGED)
+
+    function weapons:node/acies/scavenger/mana:
+        execute unless score @s SCAVENGER matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players set #mana_cost weapons.calc 0
+
+    # as an enemy a hit of the pack just killed, at its position, the attacker tagged weapons.owner
+    hook("slain", "weapons:node/acies/scavenger/drop")
+
+    function weapons:node/acies/scavenger/drop:
+        scoreboard players set #scavenger.on weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s SCAVENGER matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #scavenger.on weapons.calc 1
+        execute unless score #scavenger.on weapons.calc matches 1 run return 0
+        execute as @a[tag=weapons.owner, limit=1] run function weapons:node/acies/scavenger/leave
+
+    # as the killer, at the dead enemy: the blade is left there for 8 s
+    function weapons:node/acies/scavenger/leave:
+        spawn(BLADE, SCAVENGER_TICKS)
+        playsound minecraft:entity.item.pickup player @a ~ ~ ~ 0.5 0.8
+
+    # as the new blade: down to the ground, shown as a knife
+    function weapons:node/acies/scavenger/setup:
+        settle()
+        dress("knife", "gold", kind="board", size=0.8, forever=True, offset=(0.0, 0.4, 0.0))
+
+    # as the blade, at its position, every tick, its owner tagged weapons.master: a glint, and
+    # the owner walking over it picks it up
+    function weapons:node/acies/scavenger/tick:
+        dots("gold", 1, 0.2, 0.5, size=0.6)
+        execute if entity @a[tag=weapons.master, distance=..(SCAVENGER_PICKUP)] run function weapons:node/acies/scavenger/picked
+
+    # as the blade: its owner's next ability is free, and the blade is gone
+    function weapons:node/acies/scavenger/picked:
+        scoreboard players set @a[tag=weapons.master, limit=1] SCAVENGED 1
+        playsound minecraft:entity.item.pickup player @a ~ ~ ~ 0.8 1.6
+        execute positioned ~ ~0.5 ~:
+            vfx("spark", "gold", size=1.0)
+        finish()
+
+    # as a player whose ability just began while they carry a picked blade: its cooldown is
+    # over at once (the mana half of "free" is the hook mana above: the cast cost nothing)
+    hook("begun", "weapons:node/acies/scavenger/spend", SCAVENGED)
+
+    function weapons:node/acies/scavenger/spend:
+        execute unless score @s SCAVENGER matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute if score #cast.ultimate weapons.calc matches 1 run return 0
+        execute unless score #cast_real weapons.calc matches 1 run return 0
+        scoreboard players set @s SCAVENGED 0
+        forgive_cooldown()
+        playsound minecraft:entity.experience_orb.pickup player @a ~ ~ ~ 0.7 1.6
+        execute positioned ~ ~1 ~:
+            vfx("spark", "gold", size=1.2)
+
+    # -------------------------------------------------------------- Return to Sender
+    RETURN_TO_SENDER = node("acies", "return_to_sender")
+    RIPOSTE_UP = counter("riposte")  # the timer of Riposte (weapons:ability/acies/riposte), read only
+
+    # every tick, as the server: the players whose parry is up send projectiles back
+    hook("each_tick", "weapons:node/acies/return_to_sender/tick")
+
+    function weapons:node/acies/return_to_sender/tick:
+        execute as @a if score @s RETURN_TO_SENDER matches 1.. if score @s weapons.attack matches (ATTACK) if score @s RIPOSTE_UP matches 1.. at @s run function weapons:node/acies/return_to_sender/watch
+
+    # as the player with the parry up, at them: the game's projectiles within reach, in the
+    # front half, not shot by a player and not sent back already, are sent back
+    function weapons:node/acies/return_to_sender/watch:
+        tag @e[type=#minecraft:impact_projectiles, distance=..(RETURN_REACH), tag=!weapons.return_to_sender] add weapons.return_to_sender.near
+        execute as @e[tag=weapons.return_to_sender.near] if function weapons:node/acies/return_to_sender/friendly run tag @s remove weapons.return_to_sender.near
+        execute rotated ~ 0 positioned ^ ^ ^1000 as @e[tag=weapons.return_to_sender.near, distance=..1000] run tag @s add weapons.return_to_sender.back
+        tag @s add weapons.return_to_sender.me
+        execute as @e[tag=weapons.return_to_sender.back] at @s run function weapons:node/acies/return_to_sender/back
+        tag @s remove weapons.return_to_sender.me
+        tag @e[tag=weapons.return_to_sender.near] remove weapons.return_to_sender.near
+        tag @e[tag=weapons.return_to_sender.back] remove weapons.return_to_sender.back
+
+    # as a projectile: 1 when a player shot it (it is not sent back)
+    # (inside a def, a bare return line is bolt's Python return: the command form is used)
+    function weapons:node/acies/return_to_sender/friendly:
+        execute on origin if entity @s[type=minecraft:player] run return 1
+        execute run return 0
+
+    # as a projectile, at it: its motion turned around, its owner now the parrying player
+    # (so that it hurts who shot it), once
+    function weapons:node/acies/return_to_sender/back:
+        tag @s add weapons.return_to_sender
+        execute store result score #return.m weapons.calc run data get entity @s Motion[0] -1000
+        execute store result entity @s Motion[0] double 0.001 run scoreboard players get #return.m weapons.calc
+        execute store result score #return.m weapons.calc run data get entity @s Motion[1] -1000
+        execute store result entity @s Motion[1] double 0.001 run scoreboard players get #return.m weapons.calc
+        execute store result score #return.m weapons.calc run data get entity @s Motion[2] -1000
+        execute store result entity @s Motion[2] double 0.001 run scoreboard players get #return.m weapons.calc
+        data modify entity @s Owner set from entity @a[tag=weapons.return_to_sender.me, limit=1] UUID
+        vfx("spark", "gold", size=0.8)
+        playsound minecraft:item.shield.block player @a ~ ~ ~ 0.6 1.8
+
+    # -------------------------------------------------------------- Footwork
+    FOOTWORK = node("acies", "footwork")
+    FOOTWORK_X = counter("footwork_x")  # on a player: where they stood last tick (hundredths)
+    FOOTWORK_Z = counter("footwork_z")
+    FOOTWORK_MOVING = counter("footwork_moving")  # 1 while they moved since last tick
+
+    # every tick, as the server: whether each player with the node moved
+    hook("each_tick", "weapons:node/acies/footwork/tick")
+
+    function weapons:node/acies/footwork/tick:
+        execute as @a if score @s FOOTWORK matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/acies/footwork/track
+
+    # as the player: moving is standing somewhere else than one tick ago
+    function weapons:node/acies/footwork/track:
+        scoreboard players operation #footwork.x weapons.calc = @s FOOTWORK_X
+        scoreboard players operation #footwork.z weapons.calc = @s FOOTWORK_Z
+        execute store result score @s FOOTWORK_X run data get entity @s Pos[0] 100
+        execute store result score @s FOOTWORK_Z run data get entity @s Pos[2] 100
+        scoreboard players set @s FOOTWORK_MOVING 0
+        execute unless score @s FOOTWORK_X = #footwork.x weapons.calc run scoreboard players set @s FOOTWORK_MOVING 1
+        execute unless score @s FOOTWORK_Z = #footwork.z weapons.calc run scoreboard players set @s FOOTWORK_MOVING 1
+
+    # as a player whose hit was just rolled: +5% per level while moving
+    hook("payload", "weapons:node/acies/footwork/empower", FOOTWORK)
+
+    function weapons:node/acies/footwork/empower:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute unless score @s FOOTWORK_MOVING matches 1 run return 0
+        scoreboard players operation #footwork.bonus weapons.calc = @s FOOTWORK
+        scoreboard players set #footwork.t weapons.calc FOOTWORK_PER_LEVEL
+        scoreboard players operation #footwork.bonus weapons.calc *= #footwork.t weapons.calc
+        scoreboard players operation #footwork.bonus weapons.calc *= #p.damage weapons.calc
+        scoreboard players operation #footwork.bonus weapons.calc /= #thousand weapons.calc
+        scoreboard players operation #p.damage weapons.calc += #footwork.bonus weapons.calc
+
+    # -------------------------------------------------------------- Back to the Wall
+    BACK_TO_THE_WALL = node("acies", "back_to_the_wall")
+    WALL_ON = counter("back_to_the_wall_on")  # on a player: 1 while the wall is right behind
+
+    # every tick, as the server: whether a wall is right behind each player with the node;
+    # with one there, the player cannot be pushed (knockback resistance 1)
+    hook("each_tick", "weapons:node/acies/back_to_the_wall/tick")
+
+    function weapons:node/acies/back_to_the_wall/tick:
+        execute as @a if score @s BACK_TO_THE_WALL matches 1.. if score @s weapons.attack matches (ATTACK) at @s run function weapons:node/acies/back_to_the_wall/feel
+
+    # as the player, at them: a solid block one block behind, at the feet or at the head
+    function weapons:node/acies/back_to_the_wall/wall:
+        execute rotated ~ 0 positioned ^ ^0.5 ^-1 unless block ~ ~ ~ #weapons:passable run return 1
+        execute rotated ~ 0 positioned ^ ^1.5 ^-1 unless block ~ ~ ~ #weapons:passable run return 1
+        execute run return 0
+
+    function weapons:node/acies/back_to_the_wall/feel:
+        scoreboard players set #wall.here weapons.calc 0
+        execute if function weapons:node/acies/back_to_the_wall/wall run scoreboard players set #wall.here weapons.calc 1
+        execute if score #wall.here weapons.calc matches 1 unless score @s WALL_ON matches 1 run function weapons:node/acies/back_to_the_wall/brace
+        execute if score #wall.here weapons.calc matches 0 if score @s WALL_ON matches 1 run function weapons:node/acies/back_to_the_wall/loose
+
+    # as the player, at them: the back is covered
+    function weapons:node/acies/back_to_the_wall/brace:
+        scoreboard players set @s WALL_ON 1
+        attribute @s minecraft:knockback_resistance modifier add weapons:back_to_the_wall 1 add_value
+        execute rotated ~ 0 positioned ^ ^1.2 ^-0.6:
+            vfx("shield", "gold", kind="wall", size=0.9, frames=(0,), ticks=3, level=True)
+
+    function weapons:node/acies/back_to_the_wall/loose:
+        scoreboard players set @s WALL_ON 0
+        attribute @s minecraft:knockback_resistance modifier remove weapons:back_to_the_wall
+
+    # as a player whose held item changed: the wall bonus does not linger
+    hook("cancel", "weapons:node/acies/back_to_the_wall/cancel", WALL_ON)
+
+    function weapons:node/acies/back_to_the_wall/cancel:
+        function weapons:node/acies/back_to_the_wall/loose
+
+    # as a player whose hit was just rolled: +20% with the wall right behind
+    hook("payload", "weapons:node/acies/back_to_the_wall/empower", WALL_ON)
+
+    function weapons:node/acies/back_to_the_wall/empower:
+        execute unless score @s BACK_TO_THE_WALL matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players operation #wall.bonus weapons.calc = #p.damage weapons.calc
+        scoreboard players set #wall.t weapons.calc WALL_MORE
+        scoreboard players operation #wall.bonus weapons.calc *= #wall.t weapons.calc
+        scoreboard players operation #wall.bonus weapons.calc /= #thousand weapons.calc
+        scoreboard players operation #p.damage weapons.calc += #wall.bonus weapons.calc
+
+    # -------------------------------------------------------------- Ricochet
+    RICOCHET = node("acies", "ricochet")
+    RICOCHET_DONE = counter("ricochet_done")  # on a knife: 1 once it has bounced
+
+    # as a thrown knife of Fan of Knives inside a solid block (weapons:combat/projectile/hit_block):
+    # 1 when it bounced off the face it came through instead of stopping. Acies projectiles are
+    # the knives: item displays whose owner holds an Acies weapon with the node.
+    function weapons:node/acies/ricochet/deflect:
+        execute if score @s RICOCHET_DONE matches 1.. run return 0
+        execute unless entity @s[type=minecraft:item_display] run return 0
+        scoreboard players operation #ricochet.owner weapons.calc = @s weapons.p.owner
+        scoreboard players set #ricochet.on weapons.calc 0
+        execute as @a if score @s weapons.pid = #ricochet.owner weapons.calc if score @s RICOCHET matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #ricochet.on weapons.calc 1
+        execute unless score #ricochet.on weapons.calc matches 1 run return 0
+        execute store result score #ricochet.yaw weapons.calc run data get entity @s Rotation[0] 1000
+        execute store result score #ricochet.pitch weapons.calc run data get entity @s Rotation[1] 1000
+        scoreboard players set #ricochet.minus weapons.calc -1
+        scoreboard players operation #ricochet.yabs weapons.calc = #ricochet.yaw weapons.calc
+        execute if score #ricochet.yabs weapons.calc matches ..-1 run scoreboard players operation #ricochet.yabs weapons.calc *= #ricochet.minus weapons.calc
+        scoreboard players operation #ricochet.pabs weapons.calc = #ricochet.pitch weapons.calc
+        execute if score #ricochet.pabs weapons.calc matches ..-1 run scoreboard players operation #ricochet.pabs weapons.calc *= #ricochet.minus weapons.calc
+        execute unless function weapons:node/acies/ricochet/reflect run return 0
+        scoreboard players set @s RICOCHET_DONE 1
+        vfx("spark", "gold", size=0.7)
+        playsound minecraft:block.anvil.land player @a ~ ~ ~ 0.3 1.9
+        execute run return 1
+
+    # the face the knife came through, the steepest direction of its flight first
+    # (rotation in thousandths of a degree: yaw 0 is +z, 90 is -x; pitch 90 is straight down)
+    function weapons:node/acies/ricochet/reflect:
+        execute if score #ricochet.pabs weapons.calc matches 45000.. if function weapons:node/acies/ricochet/floor run return 1
+        execute if score #ricochet.yabs weapons.calc matches 45000..135000 if function weapons:node/acies/ricochet/side run return 1
+        execute if function weapons:node/acies/ricochet/face run return 1
+        execute if function weapons:node/acies/ricochet/side run return 1
+        execute if function weapons:node/acies/ricochet/floor run return 1
+        execute run return 0
+
+    # a floor or a ceiling (a face of the y axis): the pitch is turned around
+    function weapons:node/acies/ricochet/floor:
+        scoreboard players set #ricochet.hit weapons.calc 0
+        execute if score #ricochet.pitch weapons.calc matches 1.. if block ~ ~1 ~ #weapons:passable run scoreboard players set #ricochet.hit weapons.calc 1
+        execute if score #ricochet.pitch weapons.calc matches ..-1 if block ~ ~-1 ~ #weapons:passable run scoreboard players set #ricochet.hit weapons.calc 1
+        execute unless score #ricochet.hit weapons.calc matches 1 run return 0
+        scoreboard players operation #ricochet.pitch weapons.calc *= #ricochet.minus weapons.calc
+        execute run return run function weapons:node/acies/ricochet/turn
+
+    # a wall facing the x axis: the yaw is mirrored
+    function weapons:node/acies/ricochet/side:
+        scoreboard players set #ricochet.hit weapons.calc 0
+        execute if score #ricochet.yaw weapons.calc matches 1.. if block ~1 ~ ~ #weapons:passable run scoreboard players set #ricochet.hit weapons.calc 1
+        execute if score #ricochet.yaw weapons.calc matches ..-1 if block ~-1 ~ ~ #weapons:passable run scoreboard players set #ricochet.hit weapons.calc 1
+        execute unless score #ricochet.hit weapons.calc matches 1 run return 0
+        scoreboard players operation #ricochet.yaw weapons.calc *= #ricochet.minus weapons.calc
+        execute run return run function weapons:node/acies/ricochet/turn
+
+    # a wall facing the z axis: the yaw is mirrored around 180
+    function weapons:node/acies/ricochet/face:
+        scoreboard players set #ricochet.hit weapons.calc 0
+        execute if score #ricochet.yabs weapons.calc matches ..89999 if block ~ ~ ~-1 #weapons:passable run scoreboard players set #ricochet.hit weapons.calc 1
+        execute if score #ricochet.yabs weapons.calc matches 90001.. if block ~ ~ ~1 #weapons:passable run scoreboard players set #ricochet.hit weapons.calc 1
+        execute unless score #ricochet.hit weapons.calc matches 1 run return 0
+        scoreboard players operation #ricochet.yaw weapons.calc *= #ricochet.minus weapons.calc
+        scoreboard players add #ricochet.yaw weapons.calc 180000
+        execute run return run function weapons:node/acies/ricochet/turn
+
+    # as the knife: back to the open, half a block behind the face, turned the new way
+    function weapons:node/acies/ricochet/turn:
+        execute store result storage weapons:tmp ricochet.yaw double 0.001 run scoreboard players get #ricochet.yaw weapons.calc
+        execute store result storage weapons:tmp ricochet.pitch double 0.001 run scoreboard players get #ricochet.pitch weapons.calc
+        execute positioned ^ ^ ^-0.5 run function weapons:node/acies/ricochet/spin with storage weapons:tmp ricochet
+        execute run return 1
+
+    function weapons:node/acies/ricochet/spin:
+        $tp @s ~ ~ ~ $(yaw) $(pitch)
+
+    # -------------------------------------------------------------- Lucky Coin
+    LUCKY_COIN = node("acies", "lucky_coin")
+
+    # as a player when an ability of theirs begins, after its cooldown started
+    # (weapons:ability/begin/<n>): 5% chance per level that the cooldown is over at once
+    hook("begun", "weapons:node/acies/lucky_coin/begun", LUCKY_COIN)
+
+    function weapons:node/acies/lucky_coin/begun:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute if score #cast.ultimate weapons.calc matches 1 run return 0
+        execute store result score #lucky.roll weapons.calc run random value 1..100
+        scoreboard players operation #lucky.chance weapons.calc = @s LUCKY_COIN
+        scoreboard players set #lucky.t weapons.calc LUCKY_PER_LEVEL
+        scoreboard players operation #lucky.chance weapons.calc *= #lucky.t weapons.calc
+        execute if score #lucky.roll weapons.calc > #lucky.chance weapons.calc run return 0
+        forgive_cooldown()
+        playsound minecraft:block.amethyst_block.chime player @a ~ ~ ~ 0.8 1.8
+        execute positioned ~ ~1.2 ~:
+            vfx("spark", "gold", size=1.0)
+
+    # -------------------------------------------------------------- Gambler's Luck
+    GAMBLERS_LUCK = node("acies", "gambler_s_luck")
+
+    # as an enemy (a training dummy too) about to take a hit of the pack, its attacker tagged
+    # weapons.owner: the hit deals between 60% and 160% of its damage, at random
+    hook("hit", "weapons:node/acies/gambler_s_luck/hit")
+
+    function weapons:node/acies/gambler_s_luck/hit:
+        scoreboard players set #gamble.on weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s GAMBLERS_LUCK matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #gamble.on weapons.calc 1
+        execute unless score #gamble.on weapons.calc matches 1 run return 0
+        execute store result score #gamble.roll weapons.calc run random value (GAMBLE_LOW)..(GAMBLE_HIGH)
+        scoreboard players operation #hit_damage weapons.calc *= #gamble.roll weapons.calc
+        scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc

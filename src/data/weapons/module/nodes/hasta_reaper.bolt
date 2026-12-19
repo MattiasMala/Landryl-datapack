@@ -1,0 +1,189 @@
+# Sub effects of the Reaper style of the Hasta skill tree (definitions/tree_hasta.bolt,
+# docs/spells/nodes/hasta_reaper.md; which of them are made: landryl/nodes.py).
+# make_reaper() is run by weapons:ability/hasta, after its abilities and ultimates are made.
+# What each node does:
+#   Corpse Explosion   the body of an enemy a Reaper's hit kills bursts a second later:
+#                      120% damage to the enemies within 3 blocks
+#   Soul Lantern       a soul gained past the cap stays where it fell for 10 s; its owner
+#                      walking over it takes it, once they can carry it again
+#   Unhallowed Ground  where a shade of Army of the Dead or a soul lantern fades, the ground
+#                      stays dark for 5 s: enemies on it take 40% damage each second
+#   Night Harvest      at night, or anywhere with no sky above, a kill gives 2 souls
+#   Blood Pact         with the node and a Hasta weapon in the hand, an ability's mana (after
+#                      every change of its cost) is paid in health instead: 1% of the max
+#                      health for every 2 mana. It cannot be cast when the player has no more
+#                      health than it costs (weapons:ability/mana/need, mana/spend read
+#                      weapons:node/hasta/blood_pact/active)
+# The numbers the texts do not give are choices to tune.
+from beet import Predicate
+from weapons:abilities import around, hook, kind, node, settle, spawn, thing_hit
+from weapons:ability/hasta import SOULS, SOULS_MOST
+from weapons:vfx import dress, vfx
+from weapons:impact import impact
+from landryl.combat import ATTACKS
+
+# the numbers the texts give
+CORPSE_WAIT = 20  # the body bursts a second later
+CORPSE_FACTOR = 1200  # 120% damage
+CORPSE_REACH = 3  # blocks around the burst
+LANTERN_TICKS = 200  # a soul past the cap stays for 10 s
+UNHALLOWED_TICKS = 100  # the ground stays dark for 5 s
+UNHALLOWED_FACTOR = 400  # 40% damage each second to the enemies on it
+NIGHT_SOULS = 2  # what a kill gives at night or under a roof
+# the numbers the texts do not give (to tune)
+LANTERN_TAKE = 1.2  # blocks within which the owner walks over a soul
+UNHALLOWED_REACH = 1.5  # blocks around the dark ground that count as on it
+NIGHT_FROM = 13000  # the first tick of the day that is night (the game's dusk)
+NIGHT_TO = 22999  # the last one (the game's dawn)
+
+
+def make_reaper():
+    ATTACK = ATTACKS["hasta"]
+
+    # -------------------------------------------------------------- Blood Pact
+    BLOOD_PACT = node("hasta", "blood_pact")
+
+    # as a player about to pay an ability's mana (weapons:ability/mana/need, mana/spend):
+    # #blood_pact, 1 when the pact holds and a Hasta weapon is in the hand (the cost is then
+    # paid in health: weapons:ability/mana/toll)
+    function weapons:node/hasta/blood_pact/active:
+        scoreboard players set #blood_pact weapons.calc 0
+        execute unless score @s BLOOD_PACT matches 1.. run return 0
+        execute if score @s weapons.attack matches (ATTACK) run scoreboard players set #blood_pact weapons.calc 1
+
+    # -------------------------------------------------------------- Corpse Explosion
+    # The killing blow cannot strike again while it is still being dealt: a thing waits a
+    # second on the body, then bursts (weapons:abilities kind).
+    CORPSE = node("hasta", "corpse_explosion")
+    CORPSE_KIND = kind("hasta/corpse", end="weapons:node/hasta/corpse_explosion/burst", setup="weapons:node/hasta/corpse_explosion/swell")
+
+    hook("slain", "weapons:node/hasta/corpse_explosion/slain")
+
+    # as an enemy a hit of the pack killed, at its position: a Reaper's kill primes the body
+    function weapons:node/hasta/corpse_explosion/slain:
+        execute as @a[tag=weapons.owner, limit=1] if score @s CORPSE matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/hasta/corpse_explosion/prime
+
+    # as the killer, at the body
+    function weapons:node/hasta/corpse_explosion/prime:
+        spawn(CORPSE_KIND, CORPSE_WAIT)
+        playsound minecraft:entity.creeper.primed player @a ~ ~ ~ 0.4 0.6
+
+    # as the new thing on the body: the swelling soul is seen while it waits
+    function weapons:node/hasta/corpse_explosion/swell:
+        dress("orb", "shadow", kind="board", size=0.9, forever=True, offset=(0.0, 0.6, 0.0))
+
+    # as the thing, a second later: 120% to the enemies within 3 blocks
+    function weapons:node/hasta/corpse_explosion/burst:
+        around(CORPSE_REACH)
+        execute positioned ~ ~1 ~:
+            vfx("burst", "shadow", size=3.0)
+        impact("dark", 1)
+        execute unless entity @e[tag=weapons.target] run return 0
+        thing_hit(CORPSE_FACTOR)
+
+    # -------------------------------------------------------------- Soul Lantern
+    SOUL_LANTERN = node("hasta", "soul_lantern")
+    LANTERN = kind("hasta/soul", tick="weapons:node/hasta/soul_lantern/wait", end="weapons:node/hasta/soul_lantern/fade", setup="weapons:node/hasta/soul_lantern/lit", lasting=True)
+
+    # as a player whose souls ran past the cap, where the soul fell (a line of
+    # weapons:ability/hasta/reap/sweep and weapons:node/hasta/night_harvest/gather run it
+    # there, before the cap cuts the count back)
+    function weapons:node/hasta/soul_lantern/spill:
+        execute unless score @s SOUL_LANTERN matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute unless score @s SOULS matches (SOULS_MOST + 1).. run return 0
+        function weapons:node/hasta/soul_lantern/drop
+
+    # one lantern for each soul past the cap, all at this place
+    function weapons:node/hasta/soul_lantern/drop:
+        spawn(LANTERN, LANTERN_TICKS)
+        scoreboard players remove @s SOULS 1
+        execute if score @s SOULS matches (SOULS_MOST + 1).. run function weapons:node/hasta/soul_lantern/drop
+
+    # as the new lantern: down to the ground, its look for its whole life
+    function weapons:node/hasta/soul_lantern/lit:
+        settle()
+        dress("orb", "shadow", kind="board", size=0.5, forever=True, offset=(0.0, 0.4, 0.0))
+        playsound minecraft:particle.soul_escape player @a ~ ~ ~ 0.8 0.7
+
+    # every tick, as the lantern at its position: its owner walking over it takes it, once
+    # they can carry a soul again
+    function weapons:node/hasta/soul_lantern/wait:
+        particle minecraft:soul ~ ~0.4 ~ 0.1 0.15 0.1 0.004 1
+        execute unless entity @a[tag=weapons.master, distance=..(LANTERN_TAKE)] run return 0
+        execute as @a[tag=weapons.master, limit=1] unless score @s SOULS matches ..(SOULS_MOST - 1) run return 0
+        execute as @a[tag=weapons.master, limit=1] run function weapons:node/hasta/soul_lantern/take
+        vfx("puff", "shadow", size=0.8)
+        playsound minecraft:particle.soul_escape player @a ~ ~ ~ 1 1.2
+        function weapons:ability/thing/remove
+
+    # as the owner who walked over it: the soul is carried, and shown over them
+    function weapons:node/hasta/soul_lantern/take:
+        scoreboard players add @s SOULS 1
+        execute at @s run function weapons:ability/hasta/reap/souls
+
+    # as a lantern nobody took, at its position: the soul fades
+    function weapons:node/hasta/soul_lantern/fade:
+        vfx("puff", "shadow", size=1.0)
+        function weapons:node/hasta/unhallowed_ground/fade
+
+    # -------------------------------------------------------------- Unhallowed Ground
+    UNHALLOWED = node("hasta", "unhallowed_ground")
+    DARK_GROUND = kind("hasta/unhallowed", tick="weapons:node/hasta/unhallowed_ground/seethe", setup="weapons:node/hasta/unhallowed_ground/darken", lasting=True)
+
+    # as a thing of a player whose life ends this tick (a shade of Army of the Dead: a line
+    # of weapons:ability/hasta/army_of_the_dead/haunt; a soul lantern nobody took), at its
+    # position, its owner tagged weapons.master
+    function weapons:node/hasta/unhallowed_ground/fade:
+        execute as @a[tag=weapons.master, limit=1] unless score @s UNHALLOWED matches 1.. run return 0
+        execute as @a[tag=weapons.master, limit=1] unless score @s weapons.attack matches (ATTACK) run return 0
+        execute as @a[tag=weapons.master, limit=1] run function weapons:node/hasta/unhallowed_ground/stain
+
+    # as the owner, where the thing faded: the dark ground
+    function weapons:node/hasta/unhallowed_ground/stain:
+        spawn(DARK_GROUND, UNHALLOWED_TICKS)
+
+    # as the new ground: down to the floor, dark for its whole life
+    function weapons:node/hasta/unhallowed_ground/darken:
+        settle()
+        dress("circle", "shadow", kind="ground", size=(UNHALLOWED_REACH * 2.0), ticks=4, hold=True, forever=True, offset=(0.0, 0.06, 0.0))
+
+    # every tick, as the ground: wisps; each second the enemies on it take the hit
+    function weapons:node/hasta/unhallowed_ground/seethe:
+        particle minecraft:smoke ~ ~0.2 ~ 0.7 0.1 0.7 0.005 2
+        scoreboard players operation #t weapons.calc = @s weapons.t.age
+        scoreboard players set #n weapons.calc 20
+        scoreboard players operation #t weapons.calc %= #n weapons.calc
+        execute unless score #t weapons.calc matches 0 run return 0
+        around(UNHALLOWED_REACH)
+        execute unless entity @e[tag=weapons.target] run return 0
+        thing_hit(UNHALLOWED_FACTOR, away=False)
+        execute at @e[tag=weapons.struck] positioned ~ ~1 ~:
+            vfx("spark", "shadow", size=1.0)
+        playsound minecraft:entity.wither.ambient player @a ~ ~ ~ 0.2 1.6
+
+    # -------------------------------------------------------------- Night Harvest
+    NIGHT_HARVEST = node("hasta", "night_harvest")
+    # night, or no open sky above the place of the command
+    NIGHT_OR_ROOFED = {"condition": "minecraft:any_of", "terms": [
+        {"condition": "minecraft:time_check", "clock": "minecraft:overworld", "period": 24000, "value": {"min": NIGHT_FROM, "max": NIGHT_TO}},
+        {"condition": "minecraft:location_check", "predicate": {"can_see_sky": False}},
+    ]}
+    ctx.data["weapons:node/hasta/night_harvest"] = Predicate(NIGHT_OR_ROOFED)
+
+    hook("slain", "weapons:node/hasta/night_harvest/slain")
+
+    # as an enemy a hit of the pack killed, at its position: at night, or with no sky above
+    # the body, a Reaper's kill gives souls
+    function weapons:node/hasta/night_harvest/slain:
+        execute unless predicate weapons:node/hasta/night_harvest run return 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s NIGHT_HARVEST matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/hasta/night_harvest/gather
+
+    # as the killer, where the enemy died: 2 souls, the ones past the cap left to Soul Lantern
+    function weapons:node/hasta/night_harvest/gather:
+        scoreboard players add @s SOULS NIGHT_SOULS
+        function weapons:node/hasta/soul_lantern/spill
+        execute if score @s SOULS matches (SOULS_MOST + 1).. run scoreboard players set @s SOULS SOULS_MOST
+        execute at @s run function weapons:ability/hasta/reap/souls
+        particle minecraft:soul ~ ~0.8 ~ 0.2 0.3 0.2 0.03 4
+        playsound minecraft:particle.soul_escape player @a ~ ~ ~ 1 0.8

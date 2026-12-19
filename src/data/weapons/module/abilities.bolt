@@ -1,0 +1,1295 @@
+# Abilities of the skill trees (docs/spells; numbers shared with the checks: landryl/abilities.py).
+# What each ability does is in src/data/weapons/function/ability/<category>.mcfunction; this
+# module gives those files their parts (the attacks of weapons:move/<category>/attack use some
+# too: what a projectile does where it lands, a thing left in the world, the end of an effect),
+# and make_abilities(), run by weapons:load once they are all compiled, generates what joins them:
+#   weapons:ability/<category>/<key>        as a player: casts the ability (needs the node)
+#   weapons:ability/<category>/<key>/test   the same without the node (the test panel)
+#   weapons:ability/start                   starts the ability #ability
+#   weapons:ability/timers                  the timers of the players, every tick
+#   weapons:ability/mark/tick, mark/hit, mark/after    the marks left on enemies
+#   weapons:ability/thing/tick, thing/expire, thing/make/<kind>   the things left in the world
+#   weapons:ability/channel/tick            the abilities kept up with the attack button
+#   weapons:ability/landed, weapons:ability/arrow      what a projectile does where it lands
+#   weapons:ability/hurt, empower, cancel, hit, after, heal, payload, begun...   the hooks of
+#                                           the abilities and of the other nodes in the rest of the pack
+#   weapons:ability/mana/*                  the mana of the players: costs, spending, regen, Mana Steal
+#   weapons:ability/charge/*                the charge of the ultimate, shown while Shift is held
+#   enchantment weapons:motion              the pushes (landryl/abilities.py IMPULSES)
+# The parts (each is described where it is defined):
+#   ability, begin, panel                   an ability, its start, the test panel of a category
+#   timer, counter                          a count on a player that runs down / that is kept
+#   mark, mark_here, brand, icon, unicon    a count on an enemy, with an icon over it
+#   kind, spawn, finish, own, cap, seek     a thing left in the world, with a life of its own
+#   settle, advance                         where a thing stands
+#   channel, hold                           an ability that goes on until it is let go
+#   node                                    a sub effect, a keystone or a passive of a tree that is made
+#   landing, shot, shot_function            a projectile that is seen, and what it does where it lands
+#   hook, make_crit, scale_hit              a function the rest of the pack calls; what it changes of a hit
+#   hit, thing_hit, around, reach, look     a hit, targets, aim
+#   nearest, enemy_near                     the enemy nearest to a place, whether one is near
+#   launch, shove, pull                     pushes
+#   heal_share, allies, eid                 heals, allies, the number of an enemy
+#   arc, dots, clear                        a line of dots, dots, the end of an effect that followed a player
+from beet import Enchantment, ErrorMessage, Predicate
+from landryl.abilities import ABILITIES, ABILITY_OBJECTIVES, CAST_BUFFER, CHANNEL_DEBOUNCE, CHANNEL_RELEASE, CHANNEL_REPEAT, MOTION_ENCHANTMENT, SELF_IS_ALLY, WET_PREDICATE, impulse_number, motion_enchantment
+from landryl.nodes import MADE
+from landryl.abilities import SLOT_KEYS, SUPER_FULL, SUPER_PER_HIT, SUPER_PER_TICK, ULTIMATES, ability_cooldown, ability_number, panel_text, slot_objective
+from landryl.abilities import MANA, MANA_ABILITIES, MANA_MAX, MANA_REGEN, MANA_REGEN_TICKS, MANA_STEAL_TICKS, MANA_UNIT, SPELL_COST_LEAST, ability_mana, mana_short_objective
+from landryl.abilities import CHARGE_CIRCLE, CHARGE_ORB, CHARGE_RING, CHARGE_RINGS, CHARGE_SOUNDS, CHARGE_SPARK, CHARGE_SPARK_TICKS, CHARGING, SPELL_COOLDOWN_LEAST, ULTIMATE_HOLD, charge_places
+from landryl.abilities import SPELL_DURATION_LEAST, SPELL_EFFICIENCY_LEAST, SPELL_EFFICIENCY_MOST, SPELL_RANGE_LEAST, SPELL_RANGE_MOST
+from landryl.palette import PALETTES, STYLE_PALETTES, dust_colour
+from landryl.combat import ATTACKS, RIGHT_CLICK_ITEM
+from landryl.combat import SKILL_PASSIVE, SPELL_HOMING_MOST
+from landryl.moves import ANIMATIONS, TRAIL_START, lowered, move_id
+from landryl.tree import node_objective, ultimate_objective
+from weapons:tree import load_trees
+from weapons:vfx import effect_number, vfx
+
+CAST = []  # (category, key) of each ability and ultimate made: its number is its place + 1
+RECASTS = {}  # (category, key): the scoreboard that lets the ability skip its cooldown
+CHARGES = {}  # (category, key) of an ultimate: the palette of its charge
+TIMERS = []  # (objective, function run every tick it counts, function run when it ends)
+MARKS = []  # (objective, function run every tick it counts, function run when it ends)
+KINDS = []  # things: (name, tick function, end function, setup function, entity type, whether it lasts)
+DEXTERITY_PER_POINT = SKILL_PASSIVE["dexterity"]  # thousandths of the cooldown of an ability, per point
+INTELLIGENCE_PER_POINT = SKILL_PASSIVE["intelligence"]  # thousandths of the mana regen, per point
+MANA_TICK_SHARE = MANA_UNIT // MANA_REGEN_TICKS  # thousandths of a point the regen gives a tick, per point of regen
+COOLDOWN_LEAST = SPELL_COOLDOWN_LEAST * 10  # thousandths
+CHANNELS = []  # (each function, release function, ticks it lasts at most, what keeps it up)
+LANDINGS = []  # functions run where a projectile lands (weapons.p.event = place + 1)
+SHOTS = []  # numbers of the effects projectiles are dressed with
+# the hooks (hook() says when each runs): a function for each, weapons:ability/<name with / for _>
+HOOKS = {
+    "hurt": [],
+    "empower": [],
+    "cancel": [],
+    "mark_hit": [],
+    "mark_after": [],
+    "arrow": [],
+    "stab": [],
+    "swing": [],
+    "slain": [],
+    "each_tick": [],
+    "hit": [],
+    "after": [],
+    "heal": [],
+    "payload": [],
+    "begun": [],
+    "cooldown": [],
+    "mana": [],
+}
+NODES = []  # (category, key) of the sub effects, keystones and passives a function reads (node())
+OBJECTIVES = []  # scoreboards the abilities asked for
+ARCS = []  # palettes of the lines of dots in use
+ICONS = []  # names of the icons over enemies: each has a place of its own
+
+
+def tree_entry(category_name, node_key):
+    for entry in load_trees()[category_name].entries:
+        if entry.key == node_key:
+            return entry
+    raise ErrorMessage(f"The {category_name} skill tree has no node {node_key!r} (weapons:ability/{category_name}).")
+
+
+def cooldown_objective(category_name, node_key):
+    """The cooldown of an ability on a player, in ticks."""
+    return f"weapons.cd.{category_name}.{node_key}"
+
+
+def made(category_name, node_key, kind, listed):
+    if node_key not in listed[category_name]:
+        raise ErrorMessage(f"{kind.capitalize()} {node_key!r} of {category_name} is made: add it to landryl/abilities.py.")
+    if tree_entry(category_name, node_key).node.kind != kind:
+        raise ErrorMessage(f"Node {node_key!r} of {category_name} is not an {kind}.")
+    if (category_name, node_key) in CAST:
+        raise ErrorMessage(f"{kind.capitalize()} {node_key!r} of {category_name} is made twice.")
+    CAST.append((category_name, node_key))
+    return len(CAST)
+
+
+def ability(category_name, node_key, recast=None):
+    """An ability: the caller defines weapons:ability/<category>/<key>/start, which runs as
+    the player, at their position, with a weapon of the category in the hand. `recast`: a
+    scoreboard of the player; while it is 1 or more the ability does not wait for its cooldown."""
+    OBJECTIVES.append(cooldown_objective(category_name, node_key))
+    if recast:
+        RECASTS[(category_name, node_key)] = recast
+    return made(category_name, node_key, "ability", ABILITIES)
+
+
+def ultimate(category_name, node_key):
+    """An ultimate, made as an ability (its .../start); cast with its node it needs to be the
+    ultimate in use and a full super, which it empties. Its charge, shown around the player
+    while Shift is held to cast it (weapons:ability/charge/*), is in the palette of its style
+    (landryl/palette.py STYLE_PALETTES)."""
+    style_name = load_trees()[category_name].styles[tree_entry(category_name, node_key).style].name
+    if style_name not in STYLE_PALETTES:
+        raise ErrorMessage(f"Style {style_name!r} of {category_name} has no palette: add it to landryl/palette.py STYLE_PALETTES.")
+    CHARGES[(category_name, node_key)] = STYLE_PALETTES[style_name]
+    return made(category_name, node_key, "ultimate", ULTIMATES)
+
+
+def refund():
+    """In the start of an ability or an ultimate that finds nothing to act on: its cooldown is
+    over again, or the super it spent is back (weapons:ability/refund)."""
+    function weapons:ability/refund
+
+
+def begin(move_name):
+    """Starts the move of an ability (landryl/moves.py): its animation, and its functions at
+    their ticks. No cooldown of the weapon starts with it."""
+    function weapons:move/defaults
+    scoreboard players set #cool weapons.calc 0
+    function f"weapons:move/start/{move_name}"
+
+
+def objective(name):
+    """A scoreboard of the abilities: weapons.a.<name>."""
+    full = f"weapons.a.{name}"
+    if full not in OBJECTIVES:
+        OBJECTIVES.append(full)
+    return full
+
+
+def counter(name):
+    """A count kept on a player (souls, charges)."""
+    return objective(name)
+
+
+def timer(name, each=None, end=None):
+    """A count on a player that goes down by one every tick. `each`: a function run as the
+    player, at their position, every tick it counts (its last tick too); `end`: on its last tick."""
+    full = objective(name)
+    TIMERS.append((full, each, end))
+    return full
+
+
+def mark(name, each=None, end=None):
+    """A count on an enemy that goes down by one every tick, and who left it (weapons.pid, in
+    the scoreboard <mark>.by). `each`, `end`: functions run as the enemy, at its position."""
+    full = objective(name)
+    objective(f"{name}.by")
+    MARKS.append((full, each, end))
+    return full
+
+
+def mark_here(mark_objective, ticks):
+    """As an enemy: gets the mark for `ticks`, left by the player #mark.by (weapons.pid)."""
+    scoreboard players set @s mark_objective ticks
+    scoreboard players operation @s f"{mark_objective}.by" = #mark.by weapons.calc
+    tag @s add weapons.marked
+
+
+def icon(sprite, palette, ticks, name, frames=(0,)):
+    """As an enemy, at its position: an icon rides it for `ticks` (0: until unicon() removes
+    it or the enemy is gone). One of each name at a time; each name has a place of its own
+    over the enemy, so two icons do not cover each other."""
+    LABEL = f"weapons.icon.{name}"
+    if name not in ICONS:
+        ICONS.append(name)
+    PLACE = ICONS.index(name)
+    ICON_OFFSET = (0.55 * (PLACE // 3 % 3 - 1), 0.45 + 0.5 * (PLACE % 3), 0.0)
+    execute on passengers run kill @s[tag=LABEL]
+    if ticks:
+        vfx(sprite, palette, kind="board", size=0.6, frames=frames, life=ticks, follow="ride", offset=ICON_OFFSET, label=LABEL)
+    else:
+        vfx(sprite, palette, kind="board", size=0.6, frames=frames, forever=True, follow="ride", offset=ICON_OFFSET, label=LABEL)
+
+
+def unicon(name):
+    """As an enemy: the icon of a name is removed."""
+    LABEL = f"weapons.icon.{name}"
+    execute on passengers run kill @s[tag=LABEL]
+
+
+def kind(name, tick=None, end=None, setup=None, entity="minecraft:item_display", lasting=False):
+    """A kind of thing an ability leaves in the world. `tick`: run as the thing, at its
+    position, every tick, its owner tagged weapons.master; `end`: when its life is over;
+    `setup`: when it is made. `lasting`: its life is how long something an ability leaves
+    stays (a wall, a ground, a totem, a pet, an image, a machine), longer with the Spell
+    Duration of its player; not for a life that is a flight, a fall, a wait or a fuse.
+    Returns its number, for spawn()."""
+    KINDS.append((name, tick, end, setup, entity, lasting))
+    return len(KINDS)
+
+
+def spawn(kind_number, life):
+    """As a player: a thing of theirs, at the position and with the rotation of the command.
+    It is removed after `life` ticks (more with the Spell Duration of the player, when its
+    kind lasts), when its owner leaves, or puts the weapon away."""
+    scoreboard players set #t.kind weapons.calc kind_number
+    scoreboard players set #t.life weapons.calc life
+    if KINDS[kind_number - 1][5]:
+        function weapons:ability/duration/life
+    scoreboard players operation #t.owner weapons.calc = @s weapons.pid
+    ENTITY = KINDS[kind_number - 1][4]
+    execute summon ENTITY run function f"weapons:ability/thing/make/{kind_number}"
+
+
+def finish():
+    """As a thing: its life is over at the end of this tick."""
+    scoreboard players operation @s weapons.t.age = @s weapons.t.life
+
+
+def channel(each, release, limit, keep="key"):
+    """An ability that goes on once it is cast. `each`: run as the player every tick it goes
+    on; `release`: when it is let go or after `limit` ticks. `keep`: what lets it go before
+    its limit (weapons:ability/channel/*, landryl/abilities.py CHANNEL_*):
+      "key"   the key that cast it. Shift (an ultimate): it goes on while Shift stays held.
+              Left click, Q or F: the game says when one is pressed, not that it is held, so
+              it goes on by itself, and its key pressed again lets it go; Q and F held down
+              repeat like any key, and then letting them go lets it go
+      "time"  nothing: it lasts `limit` ticks
+    Returns its number, for hold()."""
+    if keep not in ("key", "time"):
+        raise ErrorMessage(f"A channel is kept by its key or by its time, not by {keep!r}.")
+    CHANNELS.append((each, release, limit, keep))
+    return len(CHANNELS)
+
+
+def hold(channel_number):
+    """As a player, in the start of an ability: it goes on as a channel, kept up by the key
+    that cast it (#cast.key, weapons:ability/begin/<n>)."""
+    scoreboard players set @s weapons.channel channel_number
+    scoreboard players set @s weapons.channel_t 0
+    scoreboard players operation @s weapons.channel_key = #cast.key weapons.calc
+    scoreboard players set @s weapons.channel_gap 0
+    scoreboard players set @s weapons.channel_tap 0
+    scoreboard players set @s weapons.channel_held 0
+
+
+def node(category_name, node_key):
+    """A sub effect, a keystone or a passive of a skill tree that is made (landryl/nodes.py MADE):
+    returns the scoreboard of the node on a player (its level, 0 when it is not bought). A
+    node acts only while a weapon of its tree is in the hand of its player (weapons.attack),
+    as the passives do: the function that reads it checks that too."""
+    entry = tree_entry(category_name, node_key)
+    if entry.node.kind not in ("effect", "keystone", "passive"):
+        raise ErrorMessage(f"Node {node_key!r} of {category_name} is {entry.node.kind}: node() is for sub effects, keystones and passives.")
+    style_name = load_trees()[category_name].styles[entry.style].name
+    if node_key not in MADE.get((category_name, style_name), ()):
+        raise ErrorMessage(f"Node {node_key!r} of {category_name} is read: add it to landryl/nodes.py MADE[({category_name!r}, {style_name!r})].")
+    if (category_name, node_key) not in NODES:
+        NODES.append((category_name, node_key))
+    return node_objective(category_name, node_key)
+
+
+def landing(function_name):
+    """What a projectile does where it lands: the function runs as the projectile, at that
+    point, its owner tagged weapons.owner; #landed 1: it hit the entities tagged
+    weapons.target, 2: it stopped on a block, 3: its life was over. Returns the value of
+    #p.event that asks for it."""
+    LANDINGS.append(function_name)
+    return len(LANDINGS)
+
+
+def hook(name, function_name, score=None):
+    """A function the rest of the pack calls, only for who has `score` at 1 or more:
+    hurt        as a player about to lose #damage health (weapons:health/hurt)
+    empower     as a player whose attack is about to hit (weapons:move/strike; #s.factor)
+    cancel      as a player whose held item changed (weapons:move/cancel)
+    mark_hit    as an enemy with a mark, about to take #hit_damage (weapons:combat/hit)
+    mark_after  as that enemy, after it took #dealt
+    arrow       as an arrow of a Telum weapon where it hit the entities tagged weapons.target
+    stab        as a player, after a stab of an Acies attack (weapons:move/acies/attack)
+    swing       as a player, after a melee hit of an attack (weapons:move/strike; the
+                enemies hit tagged weapons.struck, #s.count of them)
+    slain       as an enemy a hit of the pack has just killed, at its position (weapons:combat/hurt;
+                #dealt, the damage of that hit; its attacker tagged weapons.owner)
+    each_tick   every tick, as the server (weapons:ability/tick)
+    hit         as an enemy (a training dummy too) about to take #hit_damage from a hit of the
+                pack (weapons:combat/hit, after the marks): its attacker tagged weapons.owner
+                (nobody when they left), #hit_crit 1 a critical hit, #p.<name> what the hit
+                carries. The function may change #hit_damage (scale_hit) and #hit_crit (make_crit)
+    after       as that enemy after it took #dealt (0: nothing), alive or not
+    heal        as a player about to heal #heal health (weapons:health/mend, before their
+                Healing Efficiency): the function may change #heal
+    payload     as a player whose hit was just rolled (weapons:combat/payload): #p.<name> may be changed
+    begun       as a player, at their position, when an ability or an ultimate of theirs
+                starts (weapons:ability/begin/<n>), after its cooldown started and before it
+                acts: #cast.number its number (CAST), #cast.ultimate 1 for an ultimate,
+                #cast_real 1 when cast with its node, #cast.key the key (0: none, 1-3 the slots, 4 Shift)
+    cooldown    as a player whose ability's cooldown was just worked out (#cooldown, ticks,
+                after the sub effects; weapons:ability/cooldown/start): may change #cooldown
+    mana        as a player whose ability's mana cost was just worked out (#mana_cost, points,
+                after Spell Cost; #mana.ability the ability's number in CAST;
+                weapons:ability/mana/cost): may change #mana_cost"""
+    HOOKS[name].append((function_name, score))
+
+
+def hit(factor, push=0, away=False):
+    """As a player: the entities tagged weapons.target take the hit of the held weapon ×
+    factor (thousandths), with `push` more levels of Knockback; `away`: pushed away from the
+    position of the command (weapons:combat/strike). #s.add (damage added) is set by the caller."""
+    scoreboard players set #s.factor weapons.calc factor
+    scoreboard players set #s.push weapons.calc push
+    if away:
+        scoreboard players set #s.away weapons.calc 1
+    function weapons:combat/strike
+
+
+def thing_hit(factor, push=0, away=True):
+    """As a thing: the hit() of its owner, around the thing."""
+    scoreboard players set #s.factor weapons.calc factor
+    scoreboard players set #s.push weapons.calc push
+    if away:
+        scoreboard players set #s.away weapons.calc 1
+    execute as @a[tag=weapons.master, limit=1] run function weapons:combat/strike
+
+
+def around(blocks, label="weapons.target"):
+    """The enemies within `blocks` of the position of the command get the tag weapons.target,
+    or `label` (walls do not stop it). Further with the Spell Range of who casts: the player
+    running the command, or the owner of the thing or of the hit running it
+    (weapons:ability/range/caster)."""
+    function weapons:ability/range/caster
+    execute if score #range weapons.calc matches 100 run tag @e[distance=..(blocks), type=!#weapons:not_target, type=!player, tag=!weapons.thing] add label
+    REACH = round(blocks * 1000)
+    RANGED = {"to": label}
+    execute unless score #range weapons.calc matches 100:
+        scoreboard players set #reach weapons.calc REACH
+        data modify storage weapons:tmp ranged set value RANGED
+        function weapons:ability/around/far
+
+
+def reach(area_name):
+    """As a player: the entities in a hit area in front of the eyes get the tag weapons.target
+    (landryl/moves.py AREAS, weapons:move/area/<name>)."""
+    execute anchored eyes positioned ^ ^ ^ anchored feet run function f"weapons:move/area/{area_name}"
+
+
+def look(blocks, enemies=True):
+    """As a player: follows their view up to `blocks`. The first enemy on it gets the tag
+    weapons.aim; a marker tagged weapons.point is left at that enemy, or where the view stops
+    (a solid block, the range). `enemies` False: the view goes through the enemies.
+    The caller ends with weapons:ability/look/done. Further with the Spell Range of the player."""
+    HALF_BLOCKS = blocks * 2
+    THROUGH = 1 - int(enemies)
+    scoreboard players set #look weapons.calc HALF_BLOCKS
+    function weapons:ability/range/aim
+    scoreboard players set #look.through weapons.calc THROUGH
+    function weapons:ability/look
+
+
+def launch(preset):
+    """As a player, in a function of a tick: pushed by a preset of landryl/abilities.py PRESETS
+    (a level one, ending in @: its variant for the player's pitch). The push comes on the next
+    tick, after a lift on this one (weapons:ability/launch)."""
+    PRESET = impulse_number(preset)
+    scoreboard players set #launch weapons.calc PRESET
+    if preset.endswith("@"):
+        function weapons:ability/launch/band
+    function weapons:ability/launch
+
+
+def shove(speed, lift=0, efficient=False):
+    """As an enemy: pushed along the rotation of the command at `speed` blocks a tick, and up
+    at `lift` (weapons:ability/shove). `efficient`: a push of an ability, harder with the
+    Spell Efficiency of its player, which efficiency() loaded just before."""
+    SPEED = round(speed * 1000)
+    LIFT = round(lift * 1000)
+    scoreboard players set #shove weapons.calc SPEED
+    scoreboard players set #lift weapons.calc LIFT
+    if efficient:
+        function weapons:ability/efficiency/shove
+    function weapons:ability/shove
+
+
+def efficiency(of=None):
+    """Loads #efficiency, 100 + the Spell Efficiency of the player whose ability heals, pushes
+    or drags, for the heal_share(), shove() and pull() with `efficient` that follow in the same
+    function: the player running the command, or with `of` the player who carries that tag
+    (weapons.master in the tick of a thing; 100 when they are gone). allies() runs it."""
+    OF = of
+    if of:
+        scoreboard players set #efficiency weapons.calc 100
+        execute as @a[tag=OF, limit=1] run function weapons:ability/efficiency
+    else:
+        function weapons:ability/efficiency
+
+
+def heal_share(percent, efficient=False):
+    """As a player: heals `percent` of their max health (weapons:health/heal). `efficient`: a
+    heal an ability gives, more with the Spell Efficiency of the player who gives it, which
+    efficiency() (or allies()) loaded just before."""
+    DELTA = percent * 20
+    scoreboard players set #delta weapons.calc DELTA
+    if efficient:
+        function weapons:ability/efficiency/delta
+    function weapons:health/heal
+
+
+def allies(blocks):
+    """As a player: their allies within `blocks` of the position of the command get the tag
+    weapons.ally: the other players, the pets, summons and images of any player (tag
+    weapons.companion: the wolf, the doubles of Shadow Double, the images of Blink), and the
+    player too when SELF_IS_ALLY (landryl/abilities.py). The caller removes the tag. The Spell
+    Efficiency of the player is loaded for the heals that follow (efficiency())."""
+    function weapons:ability/efficiency
+    tag @s add weapons.self
+    tag @a[distance=..(blocks), gamemode=!spectator, tag=!weapons.self] add weapons.ally
+    tag @e[distance=..(blocks), tag=weapons.companion] add weapons.ally
+    if SELF_IS_ALLY:
+        tag @s[distance=..(blocks)] add weapons.ally
+    tag @s remove weapons.self
+
+
+def eid():
+    """As an entity: it has a number of its own (weapons.eid), by which a projectile seeks it
+    and a thing remembers it."""
+    execute unless score @s weapons.eid matches 1.. run function weapons:move/new_eid
+
+
+def seek(blocks=48):
+    """As a thing: the enemy it remembers (weapons.t.target), when it is within `blocks`, gets
+    the tag weapons.sought. The caller removes the tag."""
+    scoreboard players operation #seek weapons.calc = @s weapons.t.target
+    execute as @e[distance=..(blocks), type=!#weapons:not_target, type=!player] if score @s weapons.eid = #seek weapons.calc run tag @s add weapons.sought
+
+
+def own(label, found="weapons.own"):
+    """As a player: their things tagged `label` get the tag `found`. The caller removes it."""
+    scoreboard players operation #owner weapons.calc = @s weapons.pid
+    execute as @e[tag=weapons.thing, tag=label] if score @s weapons.t.owner = #owner weapons.calc run tag @s add found
+
+
+def cap(label, most):
+    """As a player about to leave a thing tagged `label`: when they already have `most` of
+    them, the oldest goes."""
+    own(label, "weapons.counted")
+    execute store result score #count weapons.calc if entity @e[tag=weapons.counted]
+    scoreboard players set #most weapons.calc -1
+    execute as @e[tag=weapons.counted] run scoreboard players operation #most weapons.calc > @s weapons.t.age
+    execute if score #count weapons.calc matches (most).. as @e[tag=weapons.counted] if score @s weapons.t.age = #most weapons.calc run tag @s add weapons.oldest
+    execute as @e[tag=weapons.oldest, limit=1] run function weapons:ability/thing/remove
+    tag @e[tag=weapons.oldest] remove weapons.oldest
+    tag @e[tag=weapons.counted] remove weapons.counted
+
+
+def settle():
+    """As a thing: level, and down to the ground under it (6 blocks at most)."""
+    execute at @s run tp @s ~ ~ ~ ~ 0
+    scoreboard players set #drop weapons.calc 12
+    execute at @s run function weapons:ability/look/drop
+
+
+def advance(blocks):
+    """As a new thing, in its setup: `blocks` in front of where it was made when that place
+    is free, then down to the ground."""
+    execute rotated ~ 0 positioned ^ ^0.5 ^blocks if block ~ ~ ~ #weapons:passable run tp @s ~ ~ ~
+    settle()
+
+
+def pull(share=140, lift=0.42, efficient=False):
+    """As an enemy: thrown towards the position of the command, `share` thousandths of the way
+    a tick at first (140: it lands about there), and up at `lift` blocks a tick
+    (weapons:ability/pull). `efficient`: a drag of an ability that goes on (a whirlpool, an
+    orb), harder with the Spell Efficiency of its player, which efficiency() loaded just
+    before; never for a throw that must land on a point."""
+    LIFT = round(lift * 1000)
+    scoreboard players set #pull weapons.calc share
+    scoreboard players set #lift weapons.calc LIFT
+    if efficient:
+        function weapons:ability/efficiency/pull
+    function weapons:ability/pull
+
+
+def brand(mark_objective, ticks, label="weapons.struck"):
+    """As a player: the entities tagged `label` (weapons.struck: the ones their last hit
+    struck) get a mark of theirs for `ticks`."""
+    scoreboard players set @e[tag=label] mark_objective ticks
+    scoreboard players operation @e[tag=label] f"{mark_objective}.by" = @s weapons.pid
+    tag @e[tag=label] add weapons.marked
+
+
+def make_crit():
+    """In a mark_hit hook: the hit becomes a critical hit, when it is not one already."""
+    execute if score #hit_crit weapons.calc matches 0 run function weapons:ability/crit
+
+
+def scale_hit(thousandths):
+    """In a mark_hit hook: the hit deals `thousandths` of its damage."""
+    scoreboard players set #t weapons.calc thousandths
+    scoreboard players operation #hit_damage weapons.calc *= #t weapons.calc
+    scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
+
+
+def nearest(blocks, label, without="weapons.nothing"):
+    """The enemy nearest to the position of the command, within `blocks`, gets the tag
+    `label`: never an armour stand that is not a training dummy, never one tagged `without`."""
+    tag @e[distance=..(blocks), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!without] add weapons.near
+    tag @e[type=minecraft:armor_stand, tag=weapons.near, tag=!weapons.dummy] remove weapons.near
+    tag @e[tag=weapons.near, sort=nearest, limit=1] add label
+    tag @e[tag=weapons.near] remove weapons.near
+
+
+def enemy_near(blocks):
+    """#near: 1 when an enemy (or a training dummy) is within `blocks` of the position of the
+    command."""
+    scoreboard players set #near weapons.calc 0
+    execute if entity @e[distance=..(blocks), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing] run scoreboard players set #near weapons.calc 1
+    execute if entity @e[distance=..(blocks), type=minecraft:armor_stand, tag=weapons.dummy] run scoreboard players set #near weapons.calc 1
+
+
+def dots(palette, count=4, spread=0.3, up=0.0, size=1.0, high=0.2):
+    """Dots in the colour of a palette within `spread` blocks of the position of the command
+    (`high` blocks in height), `up` blocks above it."""
+    DOT_COLOUR = dust_colour(palette)
+    DOT_SIZE = size
+    particle minecraft:dust{color: DOT_COLOUR, scale: DOT_SIZE} ~ ~up ~ spread high spread 0 count force
+
+
+def clear(label):
+    """As a player: the effects of theirs with a label (follow="owner" or "turn") are removed."""
+    scoreboard players operation #owner weapons.calc = @s weapons.pid
+    execute as @e[type=minecraft:item_display, tag=label] if score @s weapons.vfx.owner = #owner weapons.calc run kill @s
+
+
+def arc(palette):
+    """A line of dots in the colour of a palette, from one block above the position of the
+    command to one block above the entity tagged weapons.arc_end (24 blocks at most). The
+    caller removes the tag."""
+    if palette not in ARCS:
+        ARCS.append(palette)
+    scoreboard players set #arc weapons.calc 48
+    execute facing entity @e[tag=weapons.arc_end, limit=1] feet positioned ~ ~1 ~ run function f"weapons:ability/arc/{palette}"
+
+
+def shot_function(sprite, palette, options):
+    """The function a new item display runs to be a projectile that shows an effect (the
+    options are the fields of landryl.vfx.Effect): for a projectile that does not leave from the
+    eyes of a player (`execute ... summon minecraft:item_display run function <it>`, with the
+    values in #p.<name>, at the place and with the rotation it leaves with)."""
+    NUMBER = effect_number(sprite, palette, options)
+    if NUMBER not in SHOTS:
+        SHOTS.append(NUMBER)
+        function f"weapons:ability/shot/{NUMBER}":
+            function weapons:combat/projectile/new
+            function f"weapons:vfx/set/{NUMBER}"
+    return f"weapons:ability/shot/{NUMBER}"
+
+
+def shot(yaw=0, pitch=0, sprite=None, palette=None, towards=None, homing=True, **options):
+    """As a player: a projectile from the eyes with the values in #p.<name>, turned from the
+    view, or aimed at the entity tagged `towards`. With a sprite it is an item display that
+    shows it (an effect, weapons:vfx). It flies longer with the Spell Range of the player, and
+    curves to the enemy nearest to its way with their Spell Homing; `homing` False: never
+    (what is thrown to lie where it lands: a trap, a mine)."""
+    ENTITY = "minecraft:marker"
+    NEW = "weapons:combat/projectile/new"
+    if sprite is not None:
+        ENTITY = "minecraft:item_display"
+        NEW = shot_function(sprite, palette, options)
+    function weapons:ability/range/flight
+    if homing:
+        function weapons:ability/homing
+    if towards:
+        execute anchored eyes positioned ^ ^ ^TRAIL_START anchored feet facing entity @e[tag=towards, limit=1] feet summon ENTITY run function NEW
+    else:
+        execute anchored eyes positioned ^ ^ ^TRAIL_START rotated ~yaw ~pitch summon ENTITY run function NEW
+
+
+def panel(category_name):
+    """The test panel of a category: its abilities and ultimates, each cast by a click, without
+    the node."""
+    tree = load_trees()[category_name]
+    for entry in tree.entries:
+        if entry.node.kind in ("ability", "ultimate") and (category_name, entry.key) not in CAST:
+            raise ErrorMessage(f"The {entry.node.kind} {entry.node.name} of {category_name} is not made (weapons:ability/{category_name}).")
+    for panel_line in panel_text(tree):
+        tellraw @s panel_line
+
+
+def ability_objectives():
+    return [*ABILITY_OBJECTIVES, *OBJECTIVES]
+
+
+def make_abilities():
+    # what the last cast took, for a refund (weapons:ability/mana/spend, mana/refund)
+    MANA_SPENT = objective("mana_spent")  # thousandths of a point of mana
+    TOLL_SPENT = objective("toll_spent")  # health Blood Pact took instead
+    # every ability and ultimate of every tree is made, and listed in landryl/abilities.py
+    for listed in (ABILITIES, ULTIMATES):
+        for category_name, node_keys in listed.items():
+            for node_key in node_keys:
+                if (category_name, node_key) not in CAST:
+                    raise ErrorMessage(f"{node_key!r} of {category_name} is in landryl/abilities.py but weapons:ability/{category_name} does not make it.")
+
+    # --- casting: with the node (what a key will run), and from the test panel (/test: no node,
+    # no wait for the cooldown, no super). Both ask for it (weapons:ability/cast); it starts on
+    # the next tick (weapons:ability/begin/<n>): the cooldown of an ability starts, the super an
+    # ultimate cast with its node spends is gone
+    for cast_index, cast_made in enumerate(CAST):
+        CAST_NUMBER = cast_index + 1
+        CATEGORY = cast_made[0]
+        KEY = cast_made[1]
+        CAST_ENTRY = tree_entry(CATEGORY, KEY)
+        IS_ULTIMATE = CAST_ENTRY.node.kind == "ultimate"
+        ATTACK = ATTACKS[CATEGORY]
+        NODE = node_objective(CATEGORY, KEY)
+        NAME = CAST_ENTRY.node.name
+        TREE_NAME = CATEGORY.capitalize()
+        LOCKED = {"text": f"{NAME} is not unlocked in your {TREE_NAME} skill tree.", "color": "red"}
+        WRONG = {"text": f"Hold a weapon of the {TREE_NAME} category to cast {NAME}.", "color": "red"}
+        MANA_COST = 0
+        if not IS_ULTIMATE:
+            MANA_COST = ability_mana(CATEGORY, KEY, CAST_ENTRY.node.cost)
+        function f"weapons:ability/{CATEGORY}/{KEY}":
+            execute unless score @s NODE matches 1.. run return run title @s actionbar LOCKED
+            execute unless score @s weapons.attack matches (ATTACK) run return run title @s actionbar WRONG
+            # asked for again while it goes on: an event of its key (weapons:ability/channel/key)
+            execute if score @s weapons.channel matches 1.. if score @s weapons.casting matches (CAST_NUMBER) run return run function weapons:ability/channel/key
+            if IS_ULTIMATE:
+                IN_USE = ultimate_objective(CATEGORY)
+                CAST_STYLE = CAST_ENTRY.style + 1
+                NOT_IN_USE = {"text": f"{NAME} is not the ultimate in use: choose it with G.", "color": "red"}
+                NOT_FULL = {"text": f"Your super is not full: {NAME} has to wait.", "color": "red"}
+                execute unless score @s IN_USE matches (CAST_STYLE) run return run title @s actionbar NOT_IN_USE
+                execute unless score @s weapons.super matches (SUPER_FULL).. unless entity @s[gamemode=creative] run return run title @s actionbar NOT_FULL
+            else:
+                COOLING = cooldown_objective(CATEGORY, KEY)
+                NOT_READY = {"text": f"{NAME} is not ready yet.", "color": "red"}
+                RECAST = RECASTS.get((CATEGORY, KEY))
+                # in creative the cooldown and the super are shown and spent alike, but nothing waits for them
+                if RECAST:
+                    execute if score @s COOLING matches 1.. unless score @s RECAST matches 1.. unless entity @s[gamemode=creative] run return run title @s actionbar NOT_READY
+                else:
+                    execute if score @s COOLING matches 1.. unless entity @s[gamemode=creative] run return run title @s actionbar NOT_READY
+                if MANA_COST:
+                    # the mana (weapons:ability/mana/*): checked here, spent where the cooldown
+                    # starts; in creative (and from the test panel) nothing waits for it
+                    NOT_MANA = {"text": f"Not enough mana for {NAME}.", "color": "red"}
+                    NOT_HEALTH = {"text": f"Not enough health for {NAME}.", "color": "red"}
+                    scoreboard players set #mana_need weapons.calc 0
+                    execute unless entity @s[gamemode=creative] run function f"weapons:ability/mana/need/{CAST_NUMBER}"
+                    execute if score #mana_need weapons.calc matches 1 run return run title @s actionbar NOT_MANA
+                    execute if score #mana_need weapons.calc matches 2 run return run title @s actionbar NOT_HEALTH
+            scoreboard players set #cast_real weapons.calc 1
+            scoreboard players set #ability weapons.calc CAST_NUMBER
+            return run function weapons:ability/cast
+        function f"weapons:ability/{CATEGORY}/{KEY}/test":
+            execute unless score @s weapons.attack matches (ATTACK) run return run title @s actionbar WRONG
+            execute if score @s weapons.channel matches 1.. if score @s weapons.casting matches (CAST_NUMBER) run return run function weapons:ability/channel/key
+            scoreboard players set #cast_real weapons.calc 0
+            scoreboard players set #ability weapons.calc CAST_NUMBER
+            return run function weapons:ability/cast
+        function f"weapons:ability/begin/{CAST_NUMBER}":
+            scoreboard players set @s weapons.casting CAST_NUMBER
+            if IS_ULTIMATE:
+                execute if score #cast_real weapons.calc matches 1 run scoreboard players set @s weapons.super 0
+            else:
+                BEGIN_COOLDOWN = cooldown_objective(CATEGORY, KEY)
+                COOLDOWN_TICKS = ability_cooldown(CATEGORY, KEY, CAST_ENTRY.node.cost)
+                scoreboard players set #cooldown weapons.calc COOLDOWN_TICKS
+                function weapons:ability/cooldown/start
+                scoreboard players operation @s BEGIN_COOLDOWN = #cooldown weapons.calc
+                if MANA_COST:
+                    # the mana is spent with the cooldown; what was spent is kept for a refund
+                    scoreboard players set @s MANA_SPENT 0
+                    scoreboard players set @s TOLL_SPENT 0
+                    execute if score #cast_real weapons.calc matches 1 run function f"weapons:ability/mana/cost/{CAST_NUMBER}"
+                    execute if score #cast_real weapons.calc matches 1 run function weapons:ability/mana/spend
+            BEGUN_ULTIMATE = int(IS_ULTIMATE)
+            scoreboard players set #cast.number weapons.calc CAST_NUMBER
+            scoreboard players set #cast.ultimate weapons.calc BEGUN_ULTIMATE
+            function weapons:ability/begun
+            function f"weapons:ability/{CATEGORY}/{KEY}/start"
+        if MANA_COST:
+            # as the player about to pay or shown the slot (weapons:ability/mana/short): what
+            # this ability costs them now (#mana_cost, points), and whether they can pay it
+            function f"weapons:ability/mana/cost/{CAST_NUMBER}":
+                scoreboard players set #mana.ability weapons.calc CAST_NUMBER
+                scoreboard players set #mana_cost weapons.calc MANA_COST
+                function weapons:ability/mana/cost
+            function f"weapons:ability/mana/need/{CAST_NUMBER}":
+                function f"weapons:ability/mana/cost/{CAST_NUMBER}"
+                function weapons:ability/mana/need
+
+    # as a player whose ability starts: its cooldown (#cooldown, ticks) × (100 + their Spell
+    # Cooldown)%: the sub effect of their gear and of their skill tree (negative is good) and
+    # the passive of their Dexterity (landryl/combat.py SKILL_PASSIVE), one pool, in thousandths;
+    # SPELL_COOLDOWN_LEAST percent of the cooldown are left at least
+    function weapons:ability/cooldown/start:
+        scoreboard players set #t weapons.calc 10
+        scoreboard players operation #t weapons.calc *= @s weapons.id.spellCooldown
+        scoreboard players set #u weapons.calc DEXTERITY_PER_POINT
+        scoreboard players operation #u weapons.calc *= @s weapons.skill.dexterity
+        scoreboard players operation #t weapons.calc += #u weapons.calc
+        scoreboard players add #t weapons.calc 1000
+        execute if score #t weapons.calc matches ..(COOLDOWN_LEAST - 1) run scoreboard players set #t weapons.calc COOLDOWN_LEAST
+        scoreboard players operation #cooldown weapons.calc *= #t weapons.calc
+        scoreboard players operation #cooldown weapons.calc /= #thousand weapons.calc
+        # then what the nodes change of it (hook cooldown: Cold Blood)
+        function weapons:ability/cooldown
+
+    function weapons:ability/start:
+        for start_index in range(len(CAST)):
+            START_NUMBER = start_index + 1
+            execute if score #ability weapons.calc matches (START_NUMBER) run return run function f"weapons:ability/begin/{START_NUMBER}"
+
+    # --- an ability that found nothing to act on gives back what it cost: its cooldown, the
+    # super of an ultimate, and the mana (or the health of Blood Pact) it spent
+    for back_index, back_made in enumerate(CAST):
+        if tree_entry(back_made[0], back_made[1]).node.kind != "ultimate" and ability_mana(back_made[0], back_made[1], tree_entry(back_made[0], back_made[1]).node.cost):
+            BACK_NUMBER = back_index + 1
+            BACK_COOLDOWN = cooldown_objective(back_made[0], back_made[1])
+            function f"weapons:ability/mana/back/{BACK_NUMBER}":
+                scoreboard players set @s BACK_COOLDOWN 0
+                function weapons:ability/mana/refund
+    function weapons:ability/refund:
+        for refund_index, refund_made in enumerate(CAST):
+            REFUND_NUMBER = refund_index + 1
+            if tree_entry(refund_made[0], refund_made[1]).node.kind == "ultimate":
+                execute if score @s weapons.casting matches (REFUND_NUMBER) if score @s weapons.cast_real matches 1 run return run scoreboard players set @s weapons.super SUPER_FULL
+            elif ability_mana(refund_made[0], refund_made[1], tree_entry(refund_made[0], refund_made[1]).node.cost):
+                execute if score @s weapons.casting matches (REFUND_NUMBER) run return run function f"weapons:ability/mana/back/{REFUND_NUMBER}"
+            else:
+                REFUND_COOLDOWN = cooldown_objective(refund_made[0], refund_made[1])
+                execute if score @s weapons.casting matches (REFUND_NUMBER) run return run scoreboard players set @s REFUND_COOLDOWN 0
+
+    # --- mana (landryl/abilities.py, docs/spells "Mana"): a pool on every player (weapons.mana,
+    # thousandths of a point; the most of it, weapons.mana_max, in points, is set by
+    # weapons:player/passives: the base of the player level plus the sub effect Max Mana). An
+    # ability of MANA_ABILITIES costs mana by the cost of its node and keeps three quarters of
+    # its cooldown (landryl/abilities.py ability_mana, ability_cooldown); the cost is checked
+    # where the cooldown is and spent where the cooldown starts.
+    # as a player whose ability costs #mana_cost points: × (100 + their Spell Cost)%, never
+    # below SPELL_COST_LEAST percent of what is written, then what the nodes change (hook
+    # mana: Arcane Surge, Rainmaker, Scavenger; #mana.ability names the ability)
+    function weapons:ability/mana/cost:
+        scoreboard players operation #mana.least weapons.calc = #mana_cost weapons.calc
+        scoreboard players set #t weapons.calc SPELL_COST_LEAST
+        scoreboard players operation #mana.least weapons.calc *= #t weapons.calc
+        scoreboard players operation #mana.least weapons.calc /= #hundred weapons.calc
+        scoreboard players set #t weapons.calc 100
+        scoreboard players operation #t weapons.calc += @s weapons.id.spellCost
+        scoreboard players operation #mana_cost weapons.calc *= #t weapons.calc
+        scoreboard players operation #mana_cost weapons.calc /= #hundred weapons.calc
+        execute if score #mana_cost weapons.calc < #mana.least weapons.calc run scoreboard players operation #mana_cost weapons.calc = #mana.least weapons.calc
+        function weapons:ability/mana
+
+    # as that player: #mana_need, 0 when the cost can be paid, 1 not enough mana, 2 not enough
+    # health (Blood Pact, weapons:node/hasta/blood_pact: the cost is paid in health instead,
+    # and may not take the last of it)
+    function weapons:ability/mana/need:
+        scoreboard players set #mana_need weapons.calc 0
+        execute if score #mana_cost weapons.calc matches ..0 run return 0
+        function weapons:node/hasta/blood_pact/active
+        execute if score #blood_pact weapons.calc matches 1 run return run function weapons:ability/mana/need/health
+        scoreboard players operation #t weapons.calc = #mana_cost weapons.calc
+        scoreboard players operation #t weapons.calc *= #thousand weapons.calc
+        execute if score @s MANA < #t weapons.calc run scoreboard players set #mana_need weapons.calc 1
+    function weapons:ability/mana/need/health:
+        function weapons:ability/mana/toll
+        execute unless score @s weapons.hp > #mana.toll weapons.calc run scoreboard players set #mana_need weapons.calc 2
+
+    # as that player with Blood Pact: #mana.toll, the health the cost asks for (1% of the max
+    # health for every 2 mana: max health × cost / 200)
+    function weapons:ability/mana/toll:
+        scoreboard players operation #mana.toll weapons.calc = @s weapons.max_hp
+        scoreboard players operation #mana.toll weapons.calc *= #mana_cost weapons.calc
+        scoreboard players set #t weapons.calc 200
+        scoreboard players operation #mana.toll weapons.calc /= #t weapons.calc
+
+    # as a player whose ability starts for real (weapons:ability/begin/<n>): #mana_cost is
+    # paid, in mana or in health (Blood Pact); in creative what there is is spent all the same
+    function weapons:ability/mana/spend:
+        execute if score #mana_cost weapons.calc matches ..0 run return 0
+        function weapons:node/hasta/blood_pact/active
+        execute if score #blood_pact weapons.calc matches 1 run return run function weapons:ability/mana/spend/health
+        scoreboard players operation #t weapons.calc = #mana_cost weapons.calc
+        scoreboard players operation #t weapons.calc *= #thousand weapons.calc
+        scoreboard players operation @s MANA_SPENT = #t weapons.calc
+        scoreboard players operation @s MANA -= #t weapons.calc
+        execute if score @s MANA matches ..-1 run scoreboard players set @s MANA 0
+    function weapons:ability/mana/spend/health:
+        function weapons:ability/mana/toll
+        scoreboard players operation @s TOLL_SPENT = #mana.toll weapons.calc
+        scoreboard players operation @s weapons.hp -= #mana.toll weapons.calc
+        execute if score @s weapons.hp matches ..0 run scoreboard players set @s weapons.hp 1
+
+    # as a player whose ability gives back what it cost (weapons:ability/mana/back/<n>)
+    function weapons:ability/mana/refund:
+        scoreboard players operation @s MANA += @s MANA_SPENT
+        scoreboard players set @s MANA_SPENT 0
+        function weapons:ability/mana/cap
+        scoreboard players operation @s weapons.hp += @s TOLL_SPENT
+        scoreboard players set @s TOLL_SPENT 0
+        execute if score @s weapons.hp > @s weapons.max_hp run scoreboard players operation @s weapons.hp = @s weapons.max_hp
+
+    # as a player: #gain thousandths of a point of mana more (Leyline, the regen, Mana Steal)
+    function weapons:ability/mana/give:
+        scoreboard players operation @s MANA += #gain weapons.calc
+        execute if score @s MANA matches ..-1 run scoreboard players set @s MANA 0
+        function weapons:ability/mana/cap
+    # as a player: their mana never holds more than the most
+    function weapons:ability/mana/cap:
+        scoreboard players operation #t weapons.calc = @s MANA_MAX
+        scoreboard players operation #t weapons.calc *= #thousand weapons.calc
+        execute if score @s MANA > #t weapons.calc run scoreboard players operation @s MANA = #t weapons.calc
+    # as a player: their mana is full (a new player, [ready everything])
+    function weapons:ability/mana/fill:
+        scoreboard players operation @s MANA = @s MANA_MAX
+        scoreboard players operation @s MANA *= #thousand weapons.calc
+
+    # as a player with Mana Steal whose hit dealt damage (weapons:combat/hit, beside Life
+    # Steal): that much mana, and not again for MANA_STEAL_TICKS (weapons.msteal_t)
+    function weapons:ability/mana/steal:
+        scoreboard players set @s weapons.msteal_t MANA_STEAL_TICKS
+        scoreboard players operation #gain weapons.calc = @s weapons.id.manaSteal
+        scoreboard players operation #gain weapons.calc *= #thousand weapons.calc
+        function weapons:ability/mana/give
+
+    # as a player, at them, every tick (weapons:ability/tick): the wait of Mana Steal runs
+    # down, the regen gives its share, and the slots that cannot be paid are marked
+    function weapons:ability/mana/tick:
+        execute if score @s weapons.msteal_t matches 1.. run scoreboard players remove @s weapons.msteal_t 1
+        execute unless score @s MANA_MAX matches 1.. run return 0
+        function weapons:ability/mana/regen
+        function weapons:ability/mana/short
+
+    # as a player: MANA_REGEN points plus their Mana Regen every MANA_REGEN_TICKS (never below
+    # nothing), × (100% + the Intelligence passive: SKILL_PASSIVE, +50% at most with the skill
+    # cap), given a share every tick so the line of the HUD rises smoothly
+    function weapons:ability/mana/regen:
+        scoreboard players set #gain weapons.calc MANA_REGEN
+        scoreboard players operation #gain weapons.calc += @s weapons.id.manaRegen
+        execute if score #gain weapons.calc matches ..0 run return 0
+        scoreboard players set #t weapons.calc MANA_TICK_SHARE
+        scoreboard players operation #gain weapons.calc *= #t weapons.calc
+        scoreboard players set #t weapons.calc INTELLIGENCE_PER_POINT
+        scoreboard players operation #t weapons.calc *= @s weapons.skill.intelligence
+        scoreboard players add #t weapons.calc 1000
+        scoreboard players operation #gain weapons.calc *= #t weapons.calc
+        scoreboard players operation #gain weapons.calc /= #thousand weapons.calc
+        function weapons:ability/mana/give
+
+    # --- the slots whose ability cannot be paid (weapons.mana_short.<slot>, read by the HUD):
+    # 1 while the ability in the slot, for the weapon in the hand, costs more mana than the
+    # player has (or more health than Blood Pact may take), with the same cost a cast uses;
+    # 0 when it can be paid, costs none, or the slot is empty
+    mana_categories = []
+    for mana_category in MANA_ABILITIES:
+        if MANA_ABILITIES[mana_category]:
+            mana_categories.append(mana_category)
+    function weapons:ability/mana/short:
+        for short_slot in range(1, 4):
+            SHORT = mana_short_objective(short_slot)
+            scoreboard players set @s SHORT 0
+        for short_category in mana_categories:
+            SHORT_ATTACK = ATTACKS[short_category]
+            execute if score @s weapons.attack matches (SHORT_ATTACK) run return run function f"weapons:ability/mana/short/{short_category}"
+    for checked_category in mana_categories:
+        function f"weapons:ability/mana/short/{checked_category}":
+            for checked_slot in range(1, 4):
+                CHECKED_SHORT = mana_short_objective(checked_slot)
+                CHECKED_HOLDS = slot_objective(checked_category, checked_slot)
+                for checked_key in MANA_ABILITIES[checked_category]:
+                    CHECKED_NUMBER = ability_number(checked_category, checked_key)
+                    CHECKED_CAST = CAST.index((checked_category, checked_key)) + 1
+                    execute if score @s CHECKED_HOLDS matches (CHECKED_NUMBER) run function f"weapons:ability/mana/need/{CHECKED_CAST}"
+                    execute if score @s CHECKED_HOLDS matches (CHECKED_NUMBER) if score #mana_need weapons.calc matches 1.. run scoreboard players set @s CHECKED_SHORT 1
+
+    # --- what the keys run (weapons:ability/key/*): slots 1 to 3 cast the abilities the player
+    # put into the loadout of the held weapon's category (G, weapons:loadout/*), slot 4 its
+    # ultimate in use
+    for slot_number in range(1, 4):
+        SLOT = slot_number
+        EMPTY_SLOT = {"text": f"Nothing in the slot of {SLOT_KEYS[slot_number - 1]}: press G to choose its ability.", "color": "gray"}
+        function f"weapons:ability/slot/{SLOT}":
+            scoreboard players set #key weapons.calc SLOT
+            for slot_category, slot_attack in ATTACKS.items():
+                SLOT_ATTACK = slot_attack
+                SLOT_HOLDS = slot_objective(slot_category, slot_number)
+                for slot_key in ABILITIES[slot_category]:
+                    SLOT_NUMBER = ability_number(slot_category, slot_key)
+                    execute if score @s weapons.attack matches (SLOT_ATTACK) if score @s SLOT_HOLDS matches (SLOT_NUMBER) run return run function f"weapons:ability/{slot_category}/{slot_key}"
+            title @s actionbar EMPTY_SLOT
+    NO_ULTIMATE = {"text": "No ultimate in use: press G to choose one.", "color": "gray"}
+    function weapons:ability/slot/4:
+        scoreboard players set #key weapons.calc 4
+        for ultimate_category, ultimate_attack in ATTACKS.items():
+            ULTIMATE_ATTACK = ultimate_attack
+            ULTIMATE_IN_USE = ultimate_objective(ultimate_category)
+            for ultimate_style in range(3):
+                ULTIMATE_STYLE = ultimate_style + 1
+                ULTIMATE_KEY = ULTIMATES[ultimate_category][ultimate_style]
+                execute if score @s weapons.attack matches (ULTIMATE_ATTACK) if score @s ULTIMATE_IN_USE matches (ULTIMATE_STYLE) run return run function f"weapons:ability/{ultimate_category}/{ULTIMATE_KEY}"
+        title @s actionbar NO_ULTIMATE
+
+    # --- the charge of the ultimate (weapons:ability/key; what it is made of: landryl/abilities.py
+    # CHARGE_*). As a player, at them, on the first tick Shift is held with a weapon: when
+    # the ultimate in use could be cast, its charge starts
+    charge_palettes = []
+    for charged_key in CHARGES:
+        if CHARGES[charged_key] not in charge_palettes:
+            charge_palettes.append(CHARGES[charged_key])
+    function weapons:ability/charge/begin:
+        execute if entity @s[gamemode=spectator] run return 0
+        execute unless score @s weapons.super matches (SUPER_FULL).. unless entity @s[gamemode=creative] run return 0
+        execute if score @s weapons.channel matches 1.. run return 0
+        for charge_category, charge_attack in ATTACKS.items():
+            CHARGE_ATTACK = charge_attack
+            CHARGE_IN_USE = ultimate_objective(charge_category)
+            for charge_style in range(3):
+                CHARGE_STYLE = charge_style + 1
+                CHARGE_KEY = ULTIMATES[charge_category][charge_style]
+                CHARGE_NODE = node_objective(charge_category, CHARGE_KEY)
+                CHARGE_PALETTE = CHARGES[(charge_category, CHARGE_KEY)]
+                execute if score @s weapons.attack matches (CHARGE_ATTACK) if score @s CHARGE_IN_USE matches (CHARGE_STYLE) if score @s CHARGE_NODE matches 1.. run return run function f"weapons:ability/charge/start/{CHARGE_PALETTE}"
+    # as a player whose charge is shown, at them, every tick: it goes on while Shift is held,
+    # and ends when the ultimate is cast (weapons.sneak_t at ULTIMATE_HOLD) or the hold is over
+    function weapons:ability/charge/held:
+        execute unless score @s weapons.sneak_t matches 1..(ULTIMATE_HOLD - 1) run return run function weapons:ability/charge/over
+        function weapons:ability/charge/weapon
+        for held_index, held_palette in enumerate(charge_palettes):
+            execute if score @s weapons.charging matches (held_index + 1) run return run function f"weapons:ability/charge/step/{held_palette}"
+    function weapons:ability/charge/over:
+        execute unless score @s weapons.sneak_t matches (ULTIMATE_HOLD) run function weapons:ability/charge/let_go
+        function weapons:ability/charge/stop
+    RING_SOUND = f"minecraft:{CHARGE_SOUNDS['ring'][0]}"
+    RING_VOLUME = CHARGE_SOUNDS["ring"][1]
+    START_SOUND = f"minecraft:{CHARGE_SOUNDS['start'][0]}"
+    START_VOLUME = CHARGE_SOUNDS["start"][1]
+    START_PITCH = CHARGE_SOUNDS["start"][2]
+    LET_GO_SOUND = f"minecraft:{CHARGE_SOUNDS['let_go'][0]}"
+    LET_GO_VOLUME = CHARGE_SOUNDS["let_go"][1]
+    LET_GO_PITCH = CHARGE_SOUNDS["let_go"][2]
+    # Shift let go, or the attack button pressed, before the ultimate was cast: the weapon,
+    # when it is still raised, goes back to where an attack leaves it
+    function weapons:ability/charge/let_go:
+        stopsound @a[distance=..48] player RING_SOUND
+        stopsound @a[distance=..48] player START_SOUND
+        playsound LET_GO_SOUND player @a ~ ~ ~ LET_GO_VOLUME LET_GO_PITCH
+        for lower_category in ATTACKS:
+            LOWER_MOVE = move_id(f"{lower_category}_ultimate")
+            execute if score @s weapons.move matches (LOWER_MOVE) run function f"weapons:ability/charge/lower/{lower_category}"
+    # The weapon during the charge: its display shows it raised, in the move <category>_ultimate
+    # (landryl/moves.py), which nothing waits for. As a player whose charge is shown, every tick:
+    # the move starts when nothing else moves the weapon: an attack or an ability still at work
+    # (weapons.busy) goes on to its end first, and one cast during the hold takes the display
+    # for as long as it is at work
+    function weapons:ability/charge/weapon:
+        execute if score @s weapons.busy matches 1.. run return 0
+        for raise_category, raise_attack in ATTACKS.items():
+            RAISE_ATTACK = raise_attack
+            RAISE_MOVE = move_id(f"{raise_category}_ultimate")
+            execute if score @s weapons.attack matches (RAISE_ATTACK) unless score @s weapons.move matches (RAISE_MOVE) run return run function f"weapons:ability/charge/raise/{raise_category}"
+    for raised_category in ATTACKS:
+        RAISED_NAME = f"{raised_category}_ultimate"
+        LOWERED_DATA = lowered(RAISED_NAME)
+        RAISED_STAGES = ANIMATIONS[RAISED_NAME].stages()
+        function f"weapons:ability/charge/raise/{raised_category}":
+            begin(RAISED_NAME)
+        # the display goes back to the first pose of the move, then the move is over: the
+        # weapon is in the hand again a moment later (weapons:move/linger). The body lets go
+        # of the pose it held the weapon raised in: the weapon in the hand stays hidden, and
+        # says no animation any more (landryl/body.py)
+        function f"weapons:ability/charge/lower/{raised_category}":
+            item modify entity @s weapon.mainhand weapons:move/hide
+            function weapons:move/display/mine
+            data merge entity @e[type=minecraft:item_display, tag=weapons.mine, limit=1] LOWERED_DATA
+            if RAISED_STAGES:
+                item modify entity @e[type=minecraft:item_display, tag=weapons.mine, limit=1] contents f"weapons:move/stage_{RAISED_STAGES[0][1]}"
+            tag @e[type=minecraft:item_display, tag=weapons.mine] remove weapons.mine
+            function weapons:move/finish
+    function weapons:ability/charge/stop:
+        scoreboard players set @s weapons.charging 0
+        scoreboard players operation #owner weapons.calc = @s weapons.pid
+        execute as @e[type=minecraft:item_display, tag=CHARGING] if score @s weapons.vfx.owner = #owner weapons.calc run kill @s
+    spark_places = charge_places()
+    for palette_index, palette_name in enumerate(charge_palettes):
+        PALETTE_NUMBER = palette_index + 1
+        function f"weapons:ability/charge/start/{palette_name}":
+            scoreboard players set @s weapons.charging PALETTE_NUMBER
+            vfx("circle", palette_name, kind="ground", size=CHARGE_CIRCLE, grow=0.4, ticks=5, hold=True, life=ULTIMATE_HOLD, spin=6, follow="owner", label=CHARGING, offset=(0.0, 0.06, 0.0))
+            vfx("orb", palette_name, size=CHARGE_ORB[0], grow=0.15, life=ULTIMATE_HOLD, follow="owner", label=CHARGING, offset=(0.0, CHARGE_ORB[1], 0.0))
+            playsound START_SOUND player @a ~ ~ ~ START_VOLUME START_PITCH
+        function f"weapons:ability/charge/ring/{palette_name}":
+            vfx("ring", palette_name, kind="ground", size=CHARGE_RING, frames=(5, 4, 3, 2, 1, 0), ticks=1, follow="owner", label=CHARGING, offset=(0.0, 0.08, 0.0))
+        for spark_index, spark_place in enumerate(spark_places):
+            function f"weapons:ability/charge/spark/{palette_name}/{spark_index}":
+                vfx("spark", palette_name, size=CHARGE_SPARK[0], ticks=2, follow="owner", label=CHARGING, offset=(spark_place[0], CHARGE_SPARK[2], spark_place[1]), drift=(0.0, CHARGE_SPARK[3], 0.0))
+        function f"weapons:ability/charge/step/{palette_name}":
+            for charge_ring in CHARGE_RINGS:
+                RING_TICK = charge_ring[0]
+                RING_PITCH = charge_ring[1]
+                execute if score @s weapons.sneak_t matches (RING_TICK) run function f"weapons:ability/charge/ring/{palette_name}"
+                execute if score @s weapons.sneak_t matches (RING_TICK) run playsound RING_SOUND player @a ~ ~ ~ RING_VOLUME RING_PITCH
+            for spark_count, spark_tick in enumerate(CHARGE_SPARK_TICKS):
+                SPARK_TICK = spark_tick
+                SPARK_PLACE = spark_count % len(spark_places)
+                execute if score @s weapons.sneak_t matches (SPARK_TICK) run function f"weapons:ability/charge/spark/{palette_name}/{SPARK_PLACE}"
+
+    # --- the test panel's button: every cooldown over, the super and the mana full
+    function weapons:ability/ready:
+        for ready_made in CAST:
+            if tree_entry(ready_made[0], ready_made[1]).node.kind == "ability":
+                READY_COOLDOWN = cooldown_objective(ready_made[0], ready_made[1])
+                scoreboard players set @s READY_COOLDOWN 0
+        scoreboard players set @s weapons.super SUPER_FULL
+        function weapons:ability/mana/fill
+        tellraw @s {"text": "Every ability is ready, the super and the mana are full.", "color": "aqua"}
+
+    # --- the cooldowns and the super of the players, every tick (a timer of Arcane Surge
+    # runs weapons:ability/cooldowns/hasten: the cooldowns go down more)
+    function weapons:ability/cooldowns:
+        for cooling_made in CAST:
+            if tree_entry(cooling_made[0], cooling_made[1]).node.kind == "ability":
+                COOLING_TICKS = cooldown_objective(cooling_made[0], cooling_made[1])
+                execute as @a if score @s COOLING_TICKS matches 1.. run scoreboard players remove @s COOLING_TICKS 1
+        execute as @a unless score @s weapons.super matches -2147483648.. run scoreboard players set @s weapons.super 0
+        execute as @a if score @s weapons.super matches ..(SUPER_FULL - 1) run scoreboard players add @s weapons.super SUPER_PER_TICK
+        execute as @a if score @s weapons.super matches (SUPER_FULL + 1).. run scoreboard players set @s weapons.super SUPER_FULL
+    function weapons:ability/cooldowns/hasten:
+        for hasten_made in CAST:
+            if tree_entry(hasten_made[0], hasten_made[1]).node.kind == "ability":
+                HASTENED = cooldown_objective(hasten_made[0], hasten_made[1])
+                execute if score @s HASTENED matches 1.. run scoreboard players remove @s HASTENED 2
+                execute if score @s HASTENED matches ..-1 run scoreboard players set @s HASTENED 0
+
+    # --- as the owner of a hit that hurt an enemy (weapons:combat/hit): the super fills by the
+    # factor of the hit (#p.factor, thousandths)
+    function weapons:ability/super/hit:
+        scoreboard players operation #gain weapons.calc = #p.factor weapons.calc
+        scoreboard players set #t weapons.calc SUPER_PER_HIT
+        scoreboard players operation #gain weapons.calc *= #t weapons.calc
+        scoreboard players operation #gain weapons.calc /= #thousand weapons.calc
+        scoreboard players operation @s weapons.super += #gain weapons.calc
+        execute if score @s weapons.super matches (SUPER_FULL + 1).. run scoreboard players set @s weapons.super SUPER_FULL
+
+    # --- timers of the players: the functions of a timer run before it goes down, so `end`
+    # runs on its last tick
+    function weapons:ability/timers:
+        function weapons:ability/cooldowns
+        for timed in TIMERS:
+            TIMED = timed[0]
+            TIMED_EACH = timed[1]
+            TIMED_LAST = timed[2]
+            if TIMED_EACH:
+                execute as @a if score @s TIMED matches 1.. at @s run function TIMED_EACH
+            if TIMED_LAST:
+                execute as @a if score @s TIMED matches 1 at @s run function TIMED_LAST
+            execute as @a if score @s TIMED matches 1.. run scoreboard players remove @s TIMED 1
+
+    # --- marks on enemies
+    function weapons:ability/mark/tick:
+        scoreboard players set #marked weapons.calc 0
+        for listed in MARKS:
+            LISTED = listed[0]
+            execute if score @s LISTED matches 1.. run function f"weapons:ability/mark/run/{LISTED}"
+        execute if score #marked weapons.calc matches 0 run tag @s remove weapons.marked
+    for marked in MARKS:
+        MARKED = marked[0]
+        MARKED_EACH = marked[1]
+        MARKED_LAST = marked[2]
+        function f"weapons:ability/mark/run/{MARKED}":
+            if MARKED_EACH:
+                function MARKED_EACH
+            if MARKED_LAST:
+                execute if score @s MARKED matches 1 run function MARKED_LAST
+            scoreboard players remove @s MARKED 1
+            execute if score @s MARKED matches 1.. run scoreboard players set #marked weapons.calc 1
+
+    # --- things left in the world
+    for make_index, make_made in enumerate(KINDS):
+        MAKE_KIND = make_index + 1
+        SETUP = make_made[3]
+        function f"weapons:ability/thing/make/{MAKE_KIND}":
+            function weapons:ability/thing/new
+            if SETUP:
+                function SETUP
+    function weapons:ability/thing/tick:
+        scoreboard players add @s weapons.t.age 1
+        scoreboard players operation #owner weapons.calc = @s weapons.t.owner
+        execute as @a if score @s weapons.pid = #owner weapons.calc run tag @s add weapons.master
+        execute unless entity @a[tag=weapons.master] run return run function weapons:ability/thing/remove
+        for tick_index, tick_made in enumerate(KINDS):
+            TICK_KIND = tick_index + 1
+            KIND_EACH = tick_made[1]
+            if KIND_EACH:
+                execute if score @s weapons.t.kind matches (TICK_KIND) run function KIND_EACH
+        execute if score @s weapons.t.age >= @s weapons.t.life run function weapons:ability/thing/expire
+        tag @a[tag=weapons.master] remove weapons.master
+    function weapons:ability/thing/expire:
+        for end_index, end_made in enumerate(KINDS):
+            END_KIND = end_index + 1
+            KIND_LAST = end_made[2]
+            if KIND_LAST:
+                execute if score @s weapons.t.kind matches (END_KIND) run function KIND_LAST
+        function weapons:ability/thing/remove
+
+    # --- abilities that go on until they are let go (channel(); what lets one go: the key that
+    # cast it, weapons.channel_key). The game tells the server each press of the left click, of
+    # Q and of F, never that one is held; a key of the keyboard held down repeats, an event
+    # every tick or two after a wait. So, for those keys: weapons.channel_gap counts the ticks
+    # since the last event of the key; an event within CHANNEL_REPEAT ticks of the one before
+    # is a key held down (weapons.channel_held), which lets go when CHANNEL_RELEASE ticks pass
+    # without one; an event alone is a new press (weapons.channel_tap counts from it), which
+    # lets go once no other has followed it in time
+    function weapons:ability/channel/tick:
+        scoreboard players add @s weapons.channel_t 1
+        scoreboard players add @s weapons.channel_gap 1
+        execute if score @s weapons.channel_tap matches 1.. run scoreboard players add @s weapons.channel_tap 1
+        for channel_index in range(len(CHANNELS)):
+            CHANNEL = channel_index + 1
+            execute if score @s weapons.channel matches (CHANNEL) run return run function f"weapons:ability/channel/run/{CHANNEL}"
+    # as a player whose ability that goes on is asked for again (weapons:ability/<category>/<key>):
+    # an event of its key. Nothing in its first ticks (a double click); Shift is read, not counted
+    function weapons:ability/channel/key:
+        execute if score @s weapons.channel_key matches 4 run return 0
+        execute if score @s weapons.channel_t matches ..(CHANNEL_DEBOUNCE) run return 0
+        execute if score @s weapons.channel_gap matches ..(CHANNEL_REPEAT) run return run function weapons:ability/channel/repeat
+        scoreboard players set @s weapons.channel_gap 0
+        execute unless score @s weapons.channel_held matches 1 run scoreboard players set @s weapons.channel_tap 1
+    function weapons:ability/channel/repeat:
+        scoreboard players set @s weapons.channel_gap 0
+        scoreboard players set @s weapons.channel_held 1
+        scoreboard players set @s weapons.channel_tap 0
+    for held_index, held in enumerate(CHANNELS):
+        HELD = held_index + 1
+        HELD_EACH = held[0]
+        HELD_LAST = held[1]
+        LIMIT = held[2]
+        function f"weapons:ability/channel/run/{HELD}":
+            if held[3] == "key":
+                execute if score @s weapons.channel_tap matches (CHANNEL_REPEAT + 2).. run return run function f"weapons:ability/channel/end/{HELD}"
+                execute if score @s weapons.channel_held matches 1 if score @s weapons.channel_gap matches (CHANNEL_RELEASE).. run return run function f"weapons:ability/channel/end/{HELD}"
+                execute if score @s weapons.channel_key matches 4 unless predicate weapons:sneaking run return run function f"weapons:ability/channel/end/{HELD}"
+            execute if score @s weapons.channel_t matches (LIMIT).. run return run function f"weapons:ability/channel/end/{HELD}"
+            function HELD_EACH
+        function f"weapons:ability/channel/end/{HELD}":
+            scoreboard players set @s weapons.channel 0
+            function HELD_LAST
+
+    # --- Spell Range, Spell Duration and Spell Homing (sub effects of the gear and of the
+    # skill tree, in percent; weapons.range_more: what a node adds to the range of a player
+    # for a while). Spell Range: how far the projectiles of an ability fly (shot()), how far
+    # it is aimed (look()) and how far around a point it reaches (around()). Spell Duration:
+    # how long the things an ability leaves stay (kind(), lasting). Spell Homing: how much
+    # the projectiles of an ability curve to the enemy nearest to their way (shot())
+    # as a player: #range, the percent of their reach (100: as written)
+    function weapons:ability/range:
+        scoreboard players set #range weapons.calc 100
+        scoreboard players operation #range weapons.calc += @s weapons.id.spellRange
+        scoreboard players operation #range weapons.calc += @s weapons.range_more
+        execute if score #range weapons.calc matches ..(SPELL_RANGE_LEAST - 1) run scoreboard players set #range weapons.calc SPELL_RANGE_LEAST
+        execute if score #range weapons.calc matches (SPELL_RANGE_MOST + 1).. run scoreboard players set #range weapons.calc SPELL_RANGE_MOST
+    # as who casts: a player, a thing (its owner is tagged weapons.master) or what a hit runs
+    # as (its owner is tagged weapons.owner): #range of that player, 100 without one
+    function weapons:ability/range/caster:
+        scoreboard players set #range weapons.calc 100
+        execute if entity @s[type=minecraft:player] run return run function weapons:ability/range
+        execute if entity @a[tag=weapons.master, limit=1] run return run execute as @a[tag=weapons.master, limit=1] run function weapons:ability/range
+        execute as @a[tag=weapons.owner, limit=1] run function weapons:ability/range
+    # as a player about to shoot a projectile of an ability: its flight (#p.life, ticks)
+    function weapons:ability/range/flight:
+        function weapons:ability/range
+        execute if score #range weapons.calc matches 100 run return 0
+        scoreboard players operation #p.life weapons.calc *= #range weapons.calc
+        scoreboard players operation #p.life weapons.calc /= #hundred weapons.calc
+    # as a player about to shoot a projectile of an ability: how much it curves to the enemy
+    # nearest to its way (#p.curve, percent: their Spell Homing, SPELL_HOMING_MOST at most);
+    # one that seeks an enemy (#p.home) needs none
+    function weapons:ability/homing:
+        execute if score #p.home weapons.calc matches 1.. run return 0
+        scoreboard players operation #p.curve weapons.calc = @s weapons.id.spellHoming
+        execute if score #p.curve weapons.calc matches ..-1 run scoreboard players set #p.curve weapons.calc 0
+        execute if score #p.curve weapons.calc matches (SPELL_HOMING_MOST + 1).. run scoreboard players set #p.curve weapons.calc SPELL_HOMING_MOST
+    # as a player who aims an ability: how far (#look, half blocks)
+    function weapons:ability/range/aim:
+        function weapons:ability/range
+        execute if score #range weapons.calc matches 100 run return 0
+        scoreboard players operation #look weapons.calc *= #range weapons.calc
+        scoreboard players operation #look weapons.calc /= #hundred weapons.calc
+    # the enemies within #reach thousandths of a block × #range percent of the position of the
+    # command get the tag written in storage weapons:tmp ranged.to
+    function weapons:ability/around/far:
+        scoreboard players operation #reach weapons.calc *= #range weapons.calc
+        scoreboard players operation #reach weapons.calc /= #hundred weapons.calc
+        execute store result storage weapons:tmp ranged.far double 0.001 run scoreboard players get #reach weapons.calc
+        function weapons:ability/around/tag with storage weapons:tmp ranged
+    function weapons:ability/around/tag:
+        $tag @e[distance=..$(far), type=!#weapons:not_target, type=!player, tag=!weapons.thing] add $(to)
+    # as a player who leaves a thing that lasts: its life (#t.life, ticks) × (100 + their Spell Duration)%
+    function weapons:ability/duration/life:
+        scoreboard players set #t weapons.calc 100
+        scoreboard players operation #t weapons.calc += @s weapons.id.spellDuration
+        execute if score #t weapons.calc matches ..(SPELL_DURATION_LEAST - 1) run scoreboard players set #t weapons.calc SPELL_DURATION_LEAST
+        scoreboard players operation #t.life weapons.calc *= #t weapons.calc
+        scoreboard players operation #t.life weapons.calc /= #hundred weapons.calc
+
+    # --- Spell Efficiency (a sub effect of the gear and of the skill tree, in percent): what
+    # an ability heals, and how hard it pushes or drags the enemies, by the efficiency of
+    # the player who cast it
+    # as that player: #efficiency, 100 + their Spell Efficiency
+    function weapons:ability/efficiency:
+        scoreboard players set #efficiency weapons.calc 100
+        scoreboard players operation #efficiency weapons.calc += @s weapons.id.spellEfficiency
+        execute if score #efficiency weapons.calc matches ..(SPELL_EFFICIENCY_LEAST - 1) run scoreboard players set #efficiency weapons.calc SPELL_EFFICIENCY_LEAST
+        execute if score #efficiency weapons.calc matches (SPELL_EFFICIENCY_MOST + 1).. run scoreboard players set #efficiency weapons.calc SPELL_EFFICIENCY_MOST
+    # a heal of a share of the max health (#delta) or of an amount of health (#heal), a push
+    # (#shove, #lift) and a drag (#pull) × #efficiency percent
+    function weapons:ability/efficiency/delta:
+        scoreboard players operation #delta weapons.calc *= #efficiency weapons.calc
+        scoreboard players operation #delta weapons.calc /= #hundred weapons.calc
+    function weapons:ability/efficiency/heal:
+        scoreboard players operation #heal weapons.calc *= #efficiency weapons.calc
+        scoreboard players operation #heal weapons.calc /= #hundred weapons.calc
+    function weapons:ability/efficiency/shove:
+        scoreboard players operation #shove weapons.calc *= #efficiency weapons.calc
+        scoreboard players operation #shove weapons.calc /= #hundred weapons.calc
+        scoreboard players operation #lift weapons.calc *= #efficiency weapons.calc
+        scoreboard players operation #lift weapons.calc /= #hundred weapons.calc
+    function weapons:ability/efficiency/pull:
+        scoreboard players operation #pull weapons.calc *= #efficiency weapons.calc
+        scoreboard players operation #pull weapons.calc /= #hundred weapons.calc
+    # as a player an ability of theirs heals: that heal with their own Spell Efficiency
+    function weapons:ability/efficiency/own/delta:
+        function weapons:ability/efficiency
+        function weapons:ability/efficiency/delta
+    function weapons:ability/efficiency/own/heal:
+        function weapons:ability/efficiency
+        function weapons:ability/efficiency/heal
+
+    # --- projectiles
+    function weapons:ability/landed:
+        for landing_index, landing_function in enumerate(LANDINGS):
+            EVENT = landing_index + 1
+            execute if score #p.event weapons.calc matches (EVENT) run function landing_function
+
+    # --- hooks; a change of the held item also ends what is common to every ability
+    # (weapons:ability/reset) and every timer
+    for hook_name, hooked in HOOKS.items():
+        function f"weapons:ability/{hook_name.replace('_', '/')}":
+            if hook_name == "cancel":
+                function weapons:ability/reset
+                for stopped in TIMERS:
+                    STOPPED = stopped[0]
+                    scoreboard players set @s STOPPED 0
+            for hooked_entry in hooked:
+                HOOKED = hooked_entry[0]
+                NEEDS = hooked_entry[1]
+                if NEEDS:
+                    execute if score @s NEEDS matches 1.. run function HOOKED
+                else:
+                    function HOOKED
+
+    # --- lines of dots
+    for arc_palette in ARCS:
+        ARC_COLOUR = dust_colour(arc_palette)
+        function f"weapons:ability/arc/{arc_palette}":
+            particle minecraft:dust{color: ARC_COLOUR, scale: 1.3} ~ ~ ~ 0.04 0.04 0.04 0 2 force
+            scoreboard players remove #arc weapons.calc 1
+            execute if score #arc weapons.calc matches 1.. positioned ^ ^ ^0.5 positioned ~ ~-1 ~ unless entity @e[tag=weapons.arc_end, distance=..0.6] positioned ~ ~1 ~ run function f"weapons:ability/arc/{arc_palette}"
+
+    # --- every sub effect, keystone and passive that landryl/nodes.py says is made is read by a function
+    for made_style, made_keys in MADE.items():
+        for made_key in made_keys:
+            if (made_style[0], made_key) not in NODES:
+                raise ErrorMessage(f"{made_key!r} of {made_style[0]} is in landryl/nodes.py MADE, but no function reads it (node()).")
+
+    ctx.data[MOTION_ENCHANTMENT] = Enchantment(motion_enchantment(f"minecraft:{RIGHT_CLICK_ITEM}"))
+    ctx.data["weapons:wet"] = Predicate(WET_PREDICATE)
+    ctx.data["weapons:on_ground"] = Predicate({"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"flags": {"is_on_ground": True}}})

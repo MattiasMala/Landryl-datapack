@@ -1,0 +1,1 @@
+$execute unless items entity @s weapon.mainhand *[minecraft:item_model="weapons:$(id)", minecraft:enchantments~[{enchantments: "weapons:motion"}], minecraft:piercing_weapon] run item modify entity @s weapon.mainhand weapons:$(id)/style

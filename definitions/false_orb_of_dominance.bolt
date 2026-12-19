@@ -1,0 +1,61 @@
+# One weapon(...) call per weapon; a file may contain more than one.
+# The name becomes the command: False Orb of Dominance → /function weapons:give/false_orb_of_dominance
+# After every change: build.bat, then /reload in game.
+from weapons:forge import weapon
+
+weapon(
+    name="False Orb of Dominance",
+    tier="solis",           # cinis | viridis | aether | arcanum | solis | apex: colours, emblem
+                            # frame and substat slots (3, 4, 5, 6, 7; apex: its fixed substats)
+    # acies (fists, claws, daggers, short swords) | gladius (longswords, katanas, sabres) |
+    # gravis (greatswords, axes, hammers) | hasta (spears, halberds, scythes) |
+    # telum (bows, crossbows, throwing) | focus (staffs, wands, grimoires, relics):
+    # banner, emblem icon, allowed speeds, base damage, attack: every weapon attacks with right
+    # click (held = automatic): focus a straight projectile, telum an arcing one, the others a
+    # melee area in front (acies one target, gladius and gravis a cone, hasta a longer line)
+    category="focus",
+    # the base item is always carrot_on_a_stick (right click); the look comes from model
+    # Item model of the resource pack, shown in the hotbar and drawn inside the emblem
+    # (without it: the base item, and the category icon in the emblem). NewDefault names its
+    # weapons after the item: assets/minecraft/models/item/cit/<name>.json
+    model="minecraft:item/cit/false_orb_of_dominance",
+    # shiny=True,           # "<style>_shiny" background
+    # emblem_shape=0,       # 0 diamond, 1 square, 2 hexagon, 3 shield, 4 crest, 5 cog
+
+    # Attack speed and base damage of a new copy (the admin panel can change them per copy);
+    # the DPS in the tooltip is computed from them, and the icons under the name are the
+    # damage types of the base damage.
+    # speed: Super Slow | Very Slow | Slow | Normal | Fast | Very Fast | Super Fast, within the
+    # category's (acies Very Fast-Super Fast, gladius Normal-Fast, gravis Super Slow-Slow,
+    # hasta Slow-Normal, telum Slow-Fast, focus Normal-Fast); default: the category's
+    # reference speed; another speed keeps the category's DPS
+    speed="Normal",
+    # base damage per hit: the elements only, to take the category's damage for the tier and
+    # speed (split evenly between them), or explicit ranges like {"fire": "300-375"} (Apex).
+    # earth | thunder | water | fire | air, or light alone, darkness alone, elemental alone;
+    # all five base elements together become elemental
+    damage="fire",
+
+    # Substats the player can place in the substat slots. Each one is rolled in its range
+    # when placed and shows up green if positive, red if negative (the opposite for Spell
+    # Cost and Spell Cooldown); min and max must have the same sign.
+    # To force the color: ("Max Mana", "+14", "+60", "red")
+    # Apex weapons give one fixed value instead: ("Fire Damage", "+30%")
+    # Per item: one element Damage % (any element), one raw Damage per element; the others
+    # can repeat in several slots.
+    # Every sub effect, with its unit: docs/sub-effects/current-catalog.md (the build rejects others).
+    # Ranges: the Solis starting values of docs/sub-effects (raw: 8-12% of the base damage).
+    stats=[
+        ("Fire Damage", "+5%", "+30%"),
+        ("Air Damage", "+5%", "+30%"),
+        ("Fire Damage", "+27", "+40"),
+        ("Air Damage", "+27", "+40"),
+        ("Critical Rate", "+2%", "+5%"),
+        ("Critical Damage Bonus", "+5%", "+15%"),
+        ("Spell Cost", "-3%", "-10%"),
+        ("Spell Cooldown", "-3%", "-10%"),
+    ],
+    major_id=("Self-sufficient", "Powder Specials can no longer be charged manually, but accumulate 8% charge every second."),
+
+    # drop=("hostile mobs and Loot Chests", 116, 124),
+)

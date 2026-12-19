@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "weapons:skill_trees",
+      "required": false
+    }
+  ]
+}

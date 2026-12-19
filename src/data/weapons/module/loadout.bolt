@@ -1,0 +1,412 @@
+# The loadout (docs/spells): which abilities the keys cast and which ultimate is in use, for
+# each category. G (the Quick Actions key of the game) opens the registry dialog
+# weapons:loadout (dialog tag minecraft:quick_actions, read when the world is opened): the
+# game opens it by itself, without the server, so its buttons are the six categories (and the
+# held weapon's). Each opens the loadout of its category (landryl/loadout.py): the four slots on
+# top, under them the ultimates and the abilities of each style. A first click chooses a slot,
+# an ability or an ultimate; the second says where it goes (weapons.picked holds the first).
+# Every click sets the trigger weapons.loadout: the category's number × 1000 + a code
+# (landryl/abilities.py LOADOUT_*); a code alone (category 0) is for the held weapon.
+# make_loadout(), run by weapons:load after make_abilities(), generates
+#   weapons:loadout/trigger                 as a player who clicked: what the value asks for
+#   weapons:loadout/held                    the loadout of the held weapon's category
+#   weapons:loadout/weapon                  as a player whose held item changed: a weapon of
+#                                           another category than the last one starts all its
+#                                           abilities anew (their whole cooldowns)
+#   weapons:loadout/<cat>/show              sends the loadout, built for the player
+#   weapons:loadout/<cat>/open              the same with nothing chosen
+#   weapons:loadout/<cat>/slot/<1-4>        a click on a slot (4: the ultimate's)
+#   weapons:loadout/<cat>/ability/<n>       a click on ability n (landryl/abilities.py ability_number)
+#   weapons:loadout/<cat>/ultimate/<style>  a click on the ultimate of a style
+#   weapons:loadout/<cat>/empty             the Empty button: the slot chosen (or the slot of
+#                                           the ability chosen) holds nothing
+#   weapons:loadout/<cat>/put/<slot>/<n>    ability n into a slot: one that was in another slot
+#                                           swaps with what this one had and keeps its energy,
+#                                           a new one starts with none (its whole cooldown)
+#   weapons:loadout/<cat>/swap/<a>/<b>      two slots swap what they hold
+#   weapons:loadout/<cat>/use/<style>       the ultimate of a style in use; one that takes the
+#                                           place of another starts the super from empty (also
+#                                           the skill tree's click on an ultimate)
+#   weapons:loadout/<cat>/fill/<n>          ability n, just bought in the skill tree, into the
+#                                           first empty slot, if it is in none
+# The dialogs are sent inline (weapons:loadout/send), built per player in storage
+# weapons:tmp loadout. previews/loadout.png: the loadout of Acies of a player with a few
+# abilities bought, one ability chosen.
+from beet import Dialog, DialogTag
+from landryl.abilities import ABILITIES, LOADOUT, LOADOUT_ABILITY, LOADOUT_CATEGORY, LOADOUT_EMPTY, LOADOUT_OPEN, LOADOUT_PICKED, LOADOUT_SLOT, LOADOUT_ULTIMATE, SLOT_KEYS, ULTIMATES
+from landryl.abilities import ability_cooldown, ability_number, loadout_value, slot_objective
+from landryl.combat import ATTACKS
+from landryl.loadout import Piece, body_width, compose, layout, slot_states
+from landryl.preview import draw_text
+from landryl.tree import BUTTON_WIDTH, LIST_VALUE, LIST_WIDTH, TRIGGER, node_objective, open_value, ultimate_objective
+from landryl.weapon import CATEGORIES
+from weapons:forge import METRICS, PREVIEWS
+from weapons:tree import load_trees
+
+LOADOUT_DIALOG = "weapons:loadout"
+BUTTON = 100
+KEYS = [*SLOT_KEYS, "Shift"]
+PICKED = LOADOUT_PICKED
+PIECES = "loadout.body[1].contents.extra"  # in storage weapons:tmp: the pieces of the text
+HINT = "Click a slot, then an ability or an ultimate to put there, or the other way round. Two slots swap what they hold."
+
+
+def button(label, code, tooltip=None, width=BUTTON):
+    made = {"label": label, "width": width, "action": {"type": "minecraft:run_command", "command": f"trigger {LOADOUT} set {code}"}}
+    if tooltip is not None:
+        made["tooltip"] = tooltip
+    return made
+
+
+def loadout_objectives():
+    """The slots of every category (weapons.slot.<category>.<1-3>), what a first click chose,
+    the category of the last weapon held."""
+    made = [PICKED, LOADOUT_CATEGORY]
+    for objective_category in ABILITIES:
+        for objective_slot in range(1, 4):
+            made.append(slot_objective(objective_category, objective_slot))
+    return made
+
+
+def make_loadout():
+    trees = load_trees()
+    codes = []  # (weapons.loadout value, function)
+
+    # --- G: the dialog of the Quick Actions key (registry: read when the world is opened), laid
+    # out as the list of skill trees (landryl/tree.py launcher). The game shows it without the
+    # server: a button for each category, then Equipped weapon (the held weapon's) and Skill
+    # tree (the list of trees). The loadouts have it inline behind their button Weapons
+    category_buttons = []
+    for g_category in trees:  # in the order of the list of skill trees
+        category_buttons.append(button(trees[g_category].name, loadout_value(ATTACKS[g_category], LOADOUT_OPEN), CATEGORIES[g_category]["weapons"].capitalize(), BUTTON_WIDTH))
+    category_buttons.append(button("Equipped weapon", 1, "The abilities and the ultimate of the weapon in your hand", BUTTON_WIDTH))
+    category_buttons.append({"label": "Skill tree", "width": BUTTON_WIDTH, "tooltip": "The skill trees",
+                             "action": {"type": "minecraft:run_command", "command": f"trigger {TRIGGER} set {LIST_VALUE}"}})
+    G_DIALOG = {
+        "type": "minecraft:multi_action", "title": "Abilities", "pause": False, "after_action": "none", "columns": 3,
+        "body": {"type": "minecraft:plain_message", "width": LIST_WIDTH, "contents": {"text": "", "color": "gray", "extra": [
+            {"text": "Every weapon category has its own abilities and ultimate: Left click, Q, F, and Shift held."},
+            {"text": "\nEsc closes.", "color": "dark_gray"},
+        ]}},
+        "actions": category_buttons,
+    }
+    ctx.data[LOADOUT_DIALOG] = Dialog(G_DIALOG)
+    ctx.data["minecraft:quick_actions"] = DialogTag({"values": [{"id": LOADOUT_DIALOG, "required": False}]})
+
+    for category_name, attack in ATTACKS.items():
+        tree = trees[category_name]
+        IN_USE = ultimate_objective(category_name)
+        PREFIX = f"weapons:loadout/{category_name}"
+        SHOW = f"{PREFIX}/show"
+        entries = {}
+        for tree_entry in tree.entries:
+            entries[tree_entry.key] = tree_entry
+        styles = []
+        for style_entry in tree.styles:
+            styles.append((style_entry.name, style_entry.colour))
+        numbered = []
+        for numbered_key in ABILITIES[category_name]:
+            numbered.append(entries[numbered_key])
+        ultimates = []
+        for ultimate_style in range(3):
+            ultimates.append(entries[ULTIMATES[category_name][ultimate_style]])
+        ability_columns = []
+        for column_style in range(len(tree.styles)):
+            column_entries = []
+            for column_entry in numbered:
+                if column_entry.style == column_style:
+                    column_entries.append(column_entry)
+            ability_columns.append(column_entries)
+        click_values = {}
+        for value_slot in range(1, 5):
+            click_values[("slot", value_slot)] = loadout_value(attack, LOADOUT_SLOT + value_slot)
+        for value_entry in numbered:
+            click_values[("ability", value_entry.key)] = loadout_value(attack, LOADOUT_ABILITY + ability_number(category_name, value_entry.key))
+        for value_entry in ultimates:
+            click_values[("ultimate", value_entry.key)] = loadout_value(attack, LOADOUT_ULTIMATE + value_entry.style + 1)
+        built = layout(METRICS, category_name, styles, ultimates, ability_columns, numbered, KEYS, click_values)
+
+        if category_name == "acies":
+            preview_states = {("slot", 1): "1", ("slot", 2): "5", ("slot", 4): "1*", ("key", 4): "*"}
+            for preview_column in ability_columns:
+                for preview_row, preview_entry in enumerate(preview_column):
+                    if preview_row < 2:
+                        preview_states[("ability", preview_entry.key)] = "free"
+            preview_states[("ability", numbered[0].key)] = "on1"
+            preview_states[("ability", numbered[4].key)] = "on2"
+            preview_states[("ultimate", ultimates[0].key)] = "in_use"
+            preview_states[("ultimate", ultimates[1].key)] = "free"
+            draw_text(METRICS, compose(built, preview_states)).save(PREVIEWS / "loadout.png")
+
+        # --- the dialog: a short help, the text of the loadout appended by the commands, and
+        # the buttons Empty, Weapons (back to G) and Skill tree
+        DIALOG = {"type": "minecraft:multi_action", "title": f"{tree.name}: abilities", "pause": False, "after_action": "none", "columns": 3,
+                  "body": [
+                      {"type": "minecraft:plain_message", "width": body_width(built), "contents": {"text": HINT, "color": "gray"}},
+                      {"type": "minecraft:plain_message", "width": body_width(built), "contents": {"text": "", "shadow_color": 0, "extra": []}},
+                  ],
+                  "actions": [
+                      button({"text": "Empty", "color": "gray"}, loadout_value(attack, LOADOUT_EMPTY), "The slot chosen (or the slot of the ability chosen) holds nothing"),
+                      {"label": "Weapons", "width": BUTTON, "action": {"type": "minecraft:show_dialog", "dialog": G_DIALOG}},
+                      {"label": "Skill tree", "width": BUTTON, "action": {"type": "minecraft:run_command", "command": f"trigger {TRIGGER} set {open_value(tree)}"}},
+                  ]}
+        function SHOW:
+            data modify storage weapons:tmp loadout set value DIALOG
+            for piece in built.pieces:
+                if not isinstance(piece, Piece):
+                    STATIC = piece
+                    data modify storage weapons:tmp PIECES append value STATIC
+                elif piece.ref[0] in ("slot", "key"):
+                    SHOWN_SLOT = piece.ref[1]
+                    HOLDS = IN_USE
+                    if SHOWN_SLOT < 4:
+                        HOLDS = slot_objective(category_name, SHOWN_SLOT)
+                    if piece.ref[0] == "key":
+                        HELD_STATES = ["*"]
+                    else:
+                        HELD_STATES = slot_states(SHOWN_SLOT, len(numbered))
+                    CHOOSE = click_values[("slot", SHOWN_SLOT)]
+                    for shown_state in HELD_STATES:
+                        LOOK = piece.looks[shown_state]
+                        if piece.ref[0] == "key":
+                            KEY_LOOK = piece.looks[""]
+                            execute if score @s PICKED matches (CHOOSE) run data modify storage weapons:tmp PIECES append value LOOK
+                            execute unless score @s PICKED matches (CHOOSE) run data modify storage weapons:tmp PIECES append value KEY_LOOK
+                        else:
+                            HELD = int(shown_state.rstrip("*"))
+                            if HELD == 0 and shown_state.endswith("*"):
+                                execute unless score @s HOLDS matches 1.. if score @s PICKED matches (CHOOSE) run data modify storage weapons:tmp PIECES append value LOOK
+                            elif HELD == 0:
+                                execute unless score @s HOLDS matches 1.. unless score @s PICKED matches (CHOOSE) run data modify storage weapons:tmp PIECES append value LOOK
+                            elif shown_state.endswith("*"):
+                                execute if score @s HOLDS matches (HELD) if score @s PICKED matches (CHOOSE) run data modify storage weapons:tmp PIECES append value LOOK
+                            else:
+                                execute if score @s HOLDS matches (HELD) unless score @s PICKED matches (CHOOSE) run data modify storage weapons:tmp PIECES append value LOOK
+                elif piece.ref[0] == "ability":
+                    NODE = node_objective(category_name, piece.ref[1])
+                    NUMBER = ability_number(category_name, piece.ref[1])
+                    CHOOSE = click_values[("ability", piece.ref[1])]
+                    SLOT_1 = slot_objective(category_name, 1)
+                    SLOT_2 = slot_objective(category_name, 2)
+                    SLOT_3 = slot_objective(category_name, 3)
+                    LOCKED_LOOK = piece.looks["locked"]
+                    FREE_LOOK = piece.looks["free"]
+                    CHOSEN_LOOK = piece.looks["chosen"]
+                    execute unless score @s NODE matches 1.. run data modify storage weapons:tmp PIECES append value LOCKED_LOOK
+                    execute if score @s NODE matches 1.. if score @s PICKED matches (CHOOSE) run data modify storage weapons:tmp PIECES append value CHOSEN_LOOK
+                    for on_slot in range(1, 4):
+                        ON_SLOT = slot_objective(category_name, on_slot)
+                        ON_LOOK = piece.looks[f"on{on_slot}"]
+                        execute if score @s NODE matches 1.. unless score @s PICKED matches (CHOOSE) if score @s ON_SLOT matches (NUMBER) run data modify storage weapons:tmp PIECES append value ON_LOOK
+                    execute if score @s NODE matches 1.. unless score @s PICKED matches (CHOOSE) unless score @s SLOT_1 matches (NUMBER) unless score @s SLOT_2 matches (NUMBER) unless score @s SLOT_3 matches (NUMBER) run data modify storage weapons:tmp PIECES append value FREE_LOOK
+                else:
+                    NODE = node_objective(category_name, piece.ref[1])
+                    STYLE = entries[piece.ref[1]].style + 1
+                    CHOOSE = click_values[("ultimate", piece.ref[1])]
+                    LOCKED_LOOK = piece.looks["locked"]
+                    FREE_LOOK = piece.looks["free"]
+                    CHOSEN_LOOK = piece.looks["chosen"]
+                    USED_LOOK = piece.looks["in_use"]
+                    execute unless score @s NODE matches 1.. run data modify storage weapons:tmp PIECES append value LOCKED_LOOK
+                    execute if score @s NODE matches 1.. if score @s PICKED matches (CHOOSE) run data modify storage weapons:tmp PIECES append value CHOSEN_LOOK
+                    execute if score @s NODE matches 1.. unless score @s PICKED matches (CHOOSE) if score @s IN_USE matches (STYLE) run data modify storage weapons:tmp PIECES append value USED_LOOK
+                    execute if score @s NODE matches 1.. unless score @s PICKED matches (CHOOSE) unless score @s IN_USE matches (STYLE) run data modify storage weapons:tmp PIECES append value FREE_LOOK
+            function weapons:loadout/send
+
+        OPEN = f"{PREFIX}/open"
+        codes.append((loadout_value(attack, LOADOUT_OPEN), OPEN))
+        function OPEN:
+            scoreboard players set @s PICKED 0
+            function SHOW
+
+        # --- what a second click does
+        for put_slot in range(1, 4):
+            PUT_SLOT = slot_objective(category_name, put_slot)
+            for put_entry in numbered:
+                PUT = f"{PREFIX}/put/{put_slot}/{ability_number(category_name, put_entry.key)}"
+                PUT_NUMBER = ability_number(category_name, put_entry.key)
+                PUT_NODE = node_objective(category_name, put_entry.key)
+                PUT_COOLING = f"weapons.cd.{category_name}.{put_entry.key}"
+                PUT_COOLDOWN = ability_cooldown(category_name, put_entry.key, put_entry.node.cost)
+                function PUT:
+                    scoreboard players set @s PICKED 0
+                    execute unless score @s PUT_NODE matches 1.. run return 0
+                    execute if score @s PUT_SLOT matches (PUT_NUMBER) run return 0
+                    scoreboard players set #fresh weapons.calc 1
+                    for other_slot in range(1, 4):
+                        if other_slot != put_slot:
+                            OTHER_SLOT = slot_objective(category_name, other_slot)
+                            execute if score @s OTHER_SLOT matches (PUT_NUMBER) run scoreboard players set #fresh weapons.calc 0
+                            execute if score @s OTHER_SLOT matches (PUT_NUMBER) run scoreboard players operation @s OTHER_SLOT = @s PUT_SLOT
+                    scoreboard players set @s PUT_SLOT PUT_NUMBER
+                    execute if score #fresh weapons.calc matches 1 run scoreboard players set @s PUT_COOLING PUT_COOLDOWN
+                    playsound minecraft:item.armor.equip_generic master @s ~ ~ ~ 1 1.2
+        for first_slot in range(1, 4):
+            for second_slot in range(first_slot + 1, 4):
+                SWAP = f"{PREFIX}/swap/{first_slot}/{second_slot}"
+                FIRST_SLOT = slot_objective(category_name, first_slot)
+                SECOND_SLOT = slot_objective(category_name, second_slot)
+                function SWAP:
+                    scoreboard players set @s PICKED 0
+                    scoreboard players add @s FIRST_SLOT 0
+                    scoreboard players add @s SECOND_SLOT 0
+                    scoreboard players operation @s FIRST_SLOT >< @s SECOND_SLOT
+                    playsound minecraft:item.armor.equip_generic master @s ~ ~ ~ 1 1.2
+        for use_entry in ultimates:
+            USE_STYLE = use_entry.style + 1
+            USE = f"{PREFIX}/use/{USE_STYLE}"
+            USE_NODE = node_objective(category_name, use_entry.key)
+            function USE:
+                execute unless score @s USE_NODE matches 1.. run return 0
+                execute if score @s IN_USE matches (USE_STYLE) run return 0
+                execute if score @s IN_USE matches 1.. run scoreboard players set @s weapons.super 0
+                scoreboard players set @s IN_USE USE_STYLE
+                playsound minecraft:block.beacon.activate master @s ~ ~ ~ 1 1.4
+            function f"{PREFIX}/use/{USE_STYLE}/chosen":
+                scoreboard players set @s PICKED 0
+                function USE
+
+        # --- the clicks: a slot
+        for click_slot in range(1, 5):
+            CLICK = f"{PREFIX}/slot/{click_slot}"
+            OWN = click_values[("slot", click_slot)]
+            codes.append((OWN, CLICK))
+            function CLICK:
+                execute function f"{PREFIX}/slot/{click_slot}/act":
+                    execute if score @s PICKED matches (OWN) run return run scoreboard players set @s PICKED 0
+                    if click_slot < 4:
+                        for with_slot in range(1, 4):
+                            if with_slot != click_slot:
+                                WITH = click_values[("slot", with_slot)]
+                                SWAPPED = f"{PREFIX}/swap/{min(click_slot, with_slot)}/{max(click_slot, with_slot)}"
+                                execute if score @s PICKED matches (WITH) run return run function SWAPPED
+                        for with_entry in numbered:
+                            WITH = click_values[("ability", with_entry.key)]
+                            PUT_THERE = f"{PREFIX}/put/{click_slot}/{ability_number(category_name, with_entry.key)}"
+                            execute if score @s PICKED matches (WITH) run return run function PUT_THERE
+                    else:
+                        for with_entry in ultimates:
+                            WITH = click_values[("ultimate", with_entry.key)]
+                            USE_THERE = f"{PREFIX}/use/{with_entry.style + 1}/chosen"
+                            execute if score @s PICKED matches (WITH) run return run function USE_THERE
+                    scoreboard players set @s PICKED OWN
+                function SHOW
+
+        # --- an ability
+        for click_entry in numbered:
+            CLICK_NUMBER = ability_number(category_name, click_entry.key)
+            CLICK = f"{PREFIX}/ability/{CLICK_NUMBER}"
+            CLICK_NODE = node_objective(category_name, click_entry.key)
+            OWN = click_values[("ability", click_entry.key)]
+            codes.append((OWN, CLICK))
+            function CLICK:
+                execute function f"{PREFIX}/ability/{CLICK_NUMBER}/act":
+                    execute unless score @s CLICK_NODE matches 1.. run return 0
+                    execute if score @s PICKED matches (OWN) run return run scoreboard players set @s PICKED 0
+                    for onto_slot in range(1, 4):
+                        ONTO = click_values[("slot", onto_slot)]
+                        PUT_ONTO = f"{PREFIX}/put/{onto_slot}/{CLICK_NUMBER}"
+                        execute if score @s PICKED matches (ONTO) run return run function PUT_ONTO
+                    scoreboard players set @s PICKED OWN
+                function SHOW
+
+        # --- an ultimate
+        for click_entry in ultimates:
+            CLICK_STYLE = click_entry.style + 1
+            CLICK = f"{PREFIX}/ultimate/{CLICK_STYLE}"
+            CLICK_NODE = node_objective(category_name, click_entry.key)
+            OWN = click_values[("ultimate", click_entry.key)]
+            ONTO = click_values[("slot", 4)]
+            USE_ONTO = f"{PREFIX}/use/{CLICK_STYLE}/chosen"
+            codes.append((OWN, CLICK))
+            function CLICK:
+                execute function f"{PREFIX}/ultimate/{CLICK_STYLE}/act":
+                    execute unless score @s CLICK_NODE matches 1.. run return 0
+                    execute if score @s PICKED matches (OWN) run return run scoreboard players set @s PICKED 0
+                    execute if score @s PICKED matches (ONTO) run return run function USE_ONTO
+                    scoreboard players set @s PICKED OWN
+                function SHOW
+
+        # --- Empty: the slot chosen, or the slot of the ability chosen
+        EMPTY = f"{PREFIX}/empty"
+        codes.append((loadout_value(attack, LOADOUT_EMPTY), EMPTY))
+        NOTHING_CHOSEN = {"text": "Choose a slot (or an ability in one) first, then Empty.", "color": "gray"}
+        function EMPTY:
+            execute function f"{PREFIX}/empty/act":
+                for empty_slot in range(1, 4):
+                    EMPTIED = slot_objective(category_name, empty_slot)
+                    CHOSEN_SLOT = click_values[("slot", empty_slot)]
+                    execute if score @s PICKED matches (CHOSEN_SLOT) run return run scoreboard players set @s EMPTIED 0
+                for empty_entry in numbered:
+                    CHOSEN_ABILITY = click_values[("ability", empty_entry.key)]
+                    TAKE = f"{PREFIX}/take/{ability_number(category_name, empty_entry.key)}"
+                    execute if score @s PICKED matches (CHOSEN_ABILITY) run return run function TAKE
+                    function TAKE:
+                        for take_slot in range(1, 4):
+                            TAKEN = slot_objective(category_name, take_slot)
+                            TAKEN_NUMBER = ability_number(category_name, empty_entry.key)
+                            execute if score @s TAKEN matches (TAKEN_NUMBER) run scoreboard players set @s TAKEN 0
+                title @s actionbar NOTHING_CHOSEN
+            scoreboard players set @s PICKED 0
+            function SHOW
+
+        # --- a weapon of this category in the hand after one of another: every ability anew
+        function f"{PREFIX}/restart":
+            for restart_entry in numbered:
+                RESTART_COOLING = f"weapons.cd.{category_name}.{restart_entry.key}"
+                RESTART_COOLDOWN = ability_cooldown(category_name, restart_entry.key, restart_entry.node.cost)
+                scoreboard players set @s RESTART_COOLING RESTART_COOLDOWN
+
+        # --- an ability just bought in the skill tree, into the first empty slot
+        for fill_entry in numbered:
+            FILL_NUMBER = ability_number(category_name, fill_entry.key)
+            function f"{PREFIX}/fill/{FILL_NUMBER}":
+                for held_slot in range(1, 4):
+                    HELD_SLOT = slot_objective(category_name, held_slot)
+                    execute if score @s HELD_SLOT matches (FILL_NUMBER) run return 0
+                for free_slot in range(1, 4):
+                    FREE_SLOT = slot_objective(category_name, free_slot)
+                    FILL_PUT = f"{PREFIX}/put/{free_slot}/{FILL_NUMBER}"
+                    execute unless score @s FREE_SLOT matches 1.. run return run function FILL_PUT
+
+    # --- a weapon of another category in the hand: its abilities start anew
+    function weapons:loadout/weapon:
+        execute unless score @s weapons.attack matches 1.. run return 0
+        execute if score @s LOADOUT_CATEGORY = @s weapons.attack run return 0
+        for restart_category, restart_attack in ATTACKS.items():
+            RESTART_ATTACK = restart_attack
+            RESTART = f"weapons:loadout/{restart_category}/restart"
+            execute if score @s LOADOUT_CATEGORY matches 1.. if score @s weapons.attack matches (RESTART_ATTACK) run function RESTART
+        scoreboard players operation @s LOADOUT_CATEGORY = @s weapons.attack
+
+    # --- the clicks
+    NO_WEAPON = {"text": "Hold a weapon of the pack to choose its abilities.", "color": "red"}
+    function weapons:loadout/held:
+        for held_category, held_attack in ATTACKS.items():
+            HELD_ATTACK = held_attack
+            HELD_OPEN = f"weapons:loadout/{held_category}/open"
+            execute if score @s weapons.attack matches (HELD_ATTACK) run return run function HELD_OPEN
+        tellraw @s NO_WEAPON
+    function weapons:loadout/trigger:
+        scoreboard players operation #loadout weapons.calc = @s LOADOUT
+        scoreboard players set @s LOADOUT 0
+        execute if score #loadout weapons.calc matches 1 run return run function weapons:loadout/held
+        # a code alone (category 0): the held weapon's
+        execute if score #loadout weapons.calc matches ..999 unless score @s weapons.attack matches 1.. run return run tellraw @s NO_WEAPON
+        execute if score #loadout weapons.calc matches ..999:
+            scoreboard players operation #t weapons.calc = @s weapons.attack
+            scoreboard players operation #t weapons.calc *= #thousand weapons.calc
+            scoreboard players operation #loadout weapons.calc += #t weapons.calc
+        for code_entry in codes:
+            CODE_VALUE = code_entry[0]
+            CODE_FUNCTION = code_entry[1]
+            execute if score #loadout weapons.calc matches (CODE_VALUE) run return run function CODE_FUNCTION
+
+
+# As a player: the dialog built in storage weapons:tmp loadout
+function weapons:loadout/send:
+    data modify storage weapons:tmp loadout_show.dialog set from storage weapons:tmp loadout
+    function weapons:loadout/show with storage weapons:tmp loadout_show
+
+function weapons:loadout/show:
+    $dialog show @s $(dialog)

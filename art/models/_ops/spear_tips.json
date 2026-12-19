@@ -1,0 +1,647 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "a0",
+   "from": [
+    7.0,
+    0,
+    7.4
+   ],
+   "to": [
+    9.0,
+    5,
+    9.4
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    8,
+    0,
+    8.4
+   ],
+   "rotation": [
+    0,
+    0,
+    5
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "a1",
+   "from": [
+    7.3,
+    5,
+    7.7
+   ],
+   "to": [
+    8.7,
+    9,
+    9.1
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    8,
+    0
+   ],
+   "origin": [
+    8,
+    0,
+    8.4
+   ],
+   "rotation": [
+    0,
+    0,
+    5
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "a2",
+   "from": [
+    7.55,
+    9,
+    7.95
+   ],
+   "to": [
+    8.45,
+    13,
+    8.85
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    16,
+    0
+   ],
+   "origin": [
+    8,
+    0,
+    8.4
+   ],
+   "rotation": [
+    0,
+    0,
+    5
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "a_ring",
+   "from": [
+    6,
+    0.05,
+    6.4
+   ],
+   "to": [
+    10,
+    0.05,
+    10.4
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    7
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "b0",
+   "from": [
+    10.6,
+    0,
+    3.8
+   ],
+   "to": [
+    12.6,
+    5,
+    5.8
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    11.6,
+    0,
+    4.8
+   ],
+   "rotation": [
+    -8,
+    0,
+    -14
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "b1",
+   "from": [
+    10.9,
+    5,
+    4.1
+   ],
+   "to": [
+    12.299999999999999,
+    9,
+    5.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    8,
+    0
+   ],
+   "origin": [
+    11.6,
+    0,
+    4.8
+   ],
+   "rotation": [
+    -8,
+    0,
+    -14
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "b2",
+   "from": [
+    11.15,
+    9,
+    4.35
+   ],
+   "to": [
+    12.049999999999999,
+    13,
+    5.25
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    16,
+    0
+   ],
+   "origin": [
+    11.6,
+    0,
+    4.8
+   ],
+   "rotation": [
+    -8,
+    0,
+    -14
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "b_ring",
+   "from": [
+    9.6,
+    0.05,
+    2.8
+   ],
+   "to": [
+    13.6,
+    0.05,
+    6.8
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    7
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "c0",
+   "from": [
+    3.4000000000000004,
+    0,
+    3.5999999999999996
+   ],
+   "to": [
+    5.4,
+    5,
+    5.6
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    4.4,
+    0,
+    4.6
+   ],
+   "rotation": [
+    -10,
+    0,
+    16
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "c1",
+   "from": [
+    3.9000000000000004,
+    5,
+    4.1
+   ],
+   "to": [
+    4.9,
+    9.5,
+    5.1
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    16,
+    7
+   ],
+   "origin": [
+    4.4,
+    0,
+    4.6
+   ],
+   "rotation": [
+    -10,
+    0,
+    16
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "c_ring",
+   "from": [
+    2.4000000000000004,
+    0.05,
+    2.5999999999999996
+   ],
+   "to": [
+    6.4,
+    0.05,
+    6.6
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    7
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "d0",
+   "from": [
+    11.0,
+    0,
+    10.8
+   ],
+   "to": [
+    13.0,
+    5,
+    12.8
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    12,
+    0,
+    11.8
+   ],
+   "rotation": [
+    12,
+    0,
+    -18
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "d1",
+   "from": [
+    11.5,
+    5,
+    11.3
+   ],
+   "to": [
+    12.5,
+    9.5,
+    12.3
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    16,
+    7
+   ],
+   "origin": [
+    12,
+    0,
+    11.8
+   ],
+   "rotation": [
+    12,
+    0,
+    -18
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "d_ring",
+   "from": [
+    10,
+    0.05,
+    9.8
+   ],
+   "to": [
+    14,
+    0.05,
+    13.8
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    7
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "e0",
+   "from": [
+    7.199999999999999,
+    0,
+    3.0
+   ],
+   "to": [
+    9.2,
+    5,
+    5.0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    8.2,
+    0,
+    4
+   ],
+   "rotation": [
+    -18,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "e1",
+   "from": [
+    7.699999999999999,
+    5,
+    3.5
+   ],
+   "to": [
+    8.7,
+    9.5,
+    4.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    16,
+    7
+   ],
+   "origin": [
+    8.2,
+    0,
+    4
+   ],
+   "rotation": [
+    -18,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "e_ring",
+   "from": [
+    6.199999999999999,
+    0.05,
+    2
+   ],
+   "to": [
+    10.2,
+    0.05,
+    6
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    7
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "f0",
+   "from": [
+    3.5,
+    0,
+    9.9
+   ],
+   "to": [
+    4.9,
+    4,
+    11.299999999999999
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    8,
+    0
+   ],
+   "origin": [
+    4.2,
+    0,
+    10.6
+   ],
+   "rotation": [
+    6,
+    0,
+    24
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "f1",
+   "from": [
+    3.8000000000000003,
+    4,
+    10.2
+   ],
+   "to": [
+    4.6000000000000005,
+    6.5,
+    11.0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    20,
+    7
+   ],
+   "origin": [
+    4.2,
+    0,
+    10.6
+   ],
+   "rotation": [
+    6,
+    0,
+    24
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "f_ring",
+   "from": [
+    2.2,
+    0.05,
+    8.6
+   ],
+   "to": [
+    6.2,
+    0.05,
+    12.6
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    7
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "g0",
+   "from": [
+    6.3,
+    0,
+    11.5
+   ],
+   "to": [
+    7.7,
+    4,
+    12.899999999999999
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    8,
+    0
+   ],
+   "origin": [
+    7,
+    0,
+    12.2
+   ],
+   "rotation": [
+    20,
+    0,
+    5
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "g1",
+   "from": [
+    6.6,
+    4,
+    11.799999999999999
+   ],
+   "to": [
+    7.4,
+    6.5,
+    12.6
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    20,
+    7
+   ],
+   "origin": [
+    7,
+    0,
+    12.2
+   ],
+   "rotation": [
+    20,
+    0,
+    5
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "g_ring",
+   "from": [
+    5,
+    0.05,
+    10.2
+   ],
+   "to": [
+    9,
+    0.05,
+    14.2
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    7
+   ]
+  },
+  {
+   "op": "add_texture",
+   "name": "spear_tips",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAApUlEQVR4nO2U2w3DIAxFbbaB2RgHsQRbMASM48pRXBGEoA6q8tGen3uJ40cICcJJKYVYY4zHOoSAElvFiYhqreCcu+R8goFNuDmrtfbtNeCdpGlBRNUumJTSYURbz7qK72K2K3x7gJzzRftr2KGewHvPx4BEW88KT0AnmvvlMx2tZ+ComGxl62fNpw0W+QYexowmlqe6daiU4G6B/hWof0Tw59d5ARA4fqjnCq8ZAAAAAElFTkSuQmCC",
+   "width": 32,
+   "height": 16
+  },
+  {
+   "op": "assign_texture",
+   "texture": "spear_tips",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

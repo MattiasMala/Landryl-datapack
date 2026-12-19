@@ -1,0 +1,8 @@
+function weapons:ability/range/caster
+execute if score #range weapons.calc matches 100 run tag @e[distance=..7, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.vortex
+execute unless score #range weapons.calc matches 100 run function weapons:node/gladius/vortex/pull/nested_execute_0
+tag @e[type=minecraft:armor_stand, tag=weapons.vortex, tag=!weapons.dummy] remove weapons.vortex
+execute as @e[tag=weapons.vortex] run function weapons:node/gladius/vortex/pull/nested_execute_1
+tag @e[tag=weapons.vortex] remove weapons.vortex
+execute positioned ~ ~0.1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/158
+playsound minecraft:item.trident.riptide_1 player @a ~ ~ ~ 0.7 0.8

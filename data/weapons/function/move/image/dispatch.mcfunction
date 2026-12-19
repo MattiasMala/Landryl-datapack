@@ -1,0 +1,10 @@
+execute if score @s weapons.move matches 1 run return run function weapons:move/image/run/acies_stab
+execute if score @s weapons.move matches 7 run return run function weapons:move/image/run/acies_puncture
+execute if score @s weapons.move matches 8 run return run function weapons:move/image/run/acies_whirl
+execute if score @s weapons.move matches 9 run return run function weapons:move/image/run/acies_eviscerate
+execute if score @s weapons.move matches 12 run return run function weapons:move/image/run/acies_parry
+execute if score @s weapons.move matches 13 run return run function weapons:move/image/run/acies_riposte
+execute if score @s weapons.move matches 14 run return run function weapons:move/image/run/acies_fan
+execute if score @s weapons.move matches 16 run return run function weapons:move/image/run/acies_umbral
+execute if score @s weapons.move matches 17 run return run function weapons:move/image/run/acies_sentence
+execute if score @s weapons.move matches 19 run return run function weapons:move/image/run/acies_nightfall

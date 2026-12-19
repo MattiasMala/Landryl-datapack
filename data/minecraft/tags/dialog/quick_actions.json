@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "weapons:loadout",
+      "required": false
+    }
+  ]
+}

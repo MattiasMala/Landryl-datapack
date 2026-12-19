@@ -1,0 +1,253 @@
+# Sub effects, keystone and passives of the Crusader style of the Gladius skill tree
+# (definitions/tree_gladius.bolt, docs/spells/nodes/gladius_crusader.md; which of them are
+# made: landryl/nodes.py). make_crusader() is run by weapons:ability/gladius, after its
+# abilities and ultimates are made. What each node does:
+#   Beacon           the hammer of Judgment stays standing where it lands for 6 s; every
+#                    BEACON_EVERY ticks the enemies within 3 blocks of it are judged
+#   Daybreak         under the open sky by day, the bolts of Avenging Wrath and the blow of
+#                    Crusader Strike land a second time (they are the bolts of light)
+#   Hallowed Ground  an enemy that dies on the player's Consecration gives it 2 s more life
+#                    and 1 more block of reach (the blocks added live on the ground itself)
+#   Retribution      while Guard Stance blocks a hit from the front, half of what it blocked
+#                    is dealt back to the attacker
+#   Selfless         every heal of the pack the player gets with a Gladius weapon in hand
+#                    also heals the player allies within 6 blocks for the same amount, and
+#                    heals the player 40% less
+# Devotion (a plain bonus to Health Regen) is read centrally with the other plain bonuses.
+# The numbers the texts do not give are choices to tune.
+from beet import Predicate
+from weapons:abilities import allies, around, counter, dots, hit, hook, kind, node, settle, spawn, thing_hit
+from weapons:ability/gladius import CONSECRATION_FACTOR, CONSECRATION_REACH, GROUND, WRATH, WRATH_FACTOR, WRATH_HEAL
+from weapons:move/gladius/attack import BLOW_FACTOR, GUARD_TAKEN
+from weapons:vfx import dress, sky_beam, vfx
+from weapons:impact import impact
+from landryl.combat import ATTACKS
+from landryl.moves import move_id
+
+# the numbers the texts give
+BEACON_TICKS = 120  # the hammer stays where it lands for 6 s
+BEACON_REACH = 3  # every enemy within 3 blocks of it is judged
+HALLOW_LONGER = 40  # each enemy that dies on the ground: it lasts 2 s longer
+HALLOW_WIDER = 1  # and gets 1 block wider
+RETRIBUTION_BACK = 500  # half of the damage the guard blocks goes back (thousandths)
+SELFLESS_REACH = 6  # allies within 6 blocks are healed too
+SELFLESS_KEPT = 600  # the player keeps 60% of the heal: 40% less
+DAY_LAST = 12541  # the last tick of the game's day the sun is still up
+# the numbers the texts do not give (to tune)
+BEACON_EVERY = 10  # ticks between two judgings of the standing hammer
+
+HALLOW_RANGED = {"to": "weapons.target"}
+
+
+def make_crusader():
+    ATTACK = ATTACKS["gladius"]
+
+    # -------------------------------------------------------------- Beacon
+    BEACON = node("gladius", "beacon")
+    HAMMER = kind("crusader/beacon", tick="weapons:node/gladius/beacon/tick", setup="weapons:node/gladius/beacon/stand", lasting=True)
+
+    # as the hammer of Judgment where its flight ended, on an enemy, a block or spent
+    # (weapons:ability/gladius/judgment/lands): with Beacon it stays
+    function weapons:node/gladius/beacon/landed:
+        scoreboard players set #beacon weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s BEACON matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #beacon weapons.calc 1
+        execute unless score #beacon weapons.calc matches 1 run return 0
+        execute as @a[tag=weapons.owner, limit=1] run function weapons:node/gladius/beacon/plant
+
+    # as the owner, at the landing point: the standing hammer
+    function weapons:node/gladius/beacon/plant:
+        spawn(HAMMER, BEACON_TICKS)
+        playsound minecraft:block.beacon.activate player @a ~ ~ ~ 0.5 1.8
+
+    # as the new hammer: down to the ground, the model standing in gold, lit from the sky
+    function weapons:node/gladius/beacon/stand:
+        settle()
+        dress("hammer", "gold", kind="model", size=1.2, bright=True, forever=True)
+        sky_beam("gold", 1.0, 24.0)
+
+    # as the standing hammer, at it, every tick: it shines; every BEACON_EVERY ticks the
+    # enemies within BEACON_REACH of it are judged by its owner (the mark of Judgment)
+    function weapons:node/gladius/beacon/tick:
+        dots("gold", 2, 0.4, 1.0)
+        scoreboard players operation #t weapons.calc = @s weapons.t.age
+        scoreboard players set #n weapons.calc BEACON_EVERY
+        scoreboard players operation #t weapons.calc %= #n weapons.calc
+        execute unless score #t weapons.calc matches 0 run return 0
+        around(BEACON_REACH)
+        tag @e[type=minecraft:armor_stand, tag=weapons.target, tag=!weapons.dummy] remove weapons.target
+        execute unless entity @e[tag=weapons.target] run return 0
+        execute as @a[tag=weapons.master, limit=1] run function weapons:ability/gladius/judgment/judge
+        tag @e[tag=weapons.target] remove weapons.target
+
+    # -------------------------------------------------------------- Daybreak
+    DAYBREAK = node("gladius", "daybreak")
+    BLOW_MOVE = move_id("gladius_blow")
+    ctx.data["weapons:daybreak"] = Predicate({"condition": "minecraft:all_of", "terms": [
+        {"condition": "minecraft:location_check", "predicate": {"can_see_sky": True}},
+        {"condition": "minecraft:time_check", "clock": "minecraft:overworld", "value": {"min": 0, "max": DAY_LAST}, "period": 24000},
+    ]})
+
+    # after a melee hit of an attack: under the open sky by day the bolts of light land twice
+    hook("swing", "weapons:node/gladius/daybreak/swing", DAYBREAK)
+
+    # as the player, after a sweep that hit: the blow of Crusader Strike, and the bolts of
+    # Avenging Wrath on that sweep, are bolts of light: each lands a second time
+    function weapons:node/gladius/daybreak/swing:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute unless score #s.count weapons.calc matches 1.. run return 0
+        execute unless predicate weapons:daybreak run return 0
+        execute if score @s weapons.move matches (BLOW_MOVE) run function weapons:node/gladius/daybreak/blow
+        execute if score @s WRATH matches 1.. run function weapons:node/gladius/daybreak/bolts
+
+    # as the player: the blow of light lands again on the enemies it struck (its heal is of
+    # the blow that hit, not of the bolt: it is not repeated)
+    function weapons:node/gladius/daybreak/blow:
+        tag @e[tag=weapons.struck] add weapons.target
+        hit(BLOW_FACTOR)
+        execute at @e[tag=weapons.struck]:
+            sky_beam("gold", 1.0)
+        execute at @e[tag=weapons.struck, sort=nearest, limit=1]:
+            impact("holy", 1)
+
+    # as the player: a second volley of the bolts of Avenging Wrath, healing as the first
+    # does (2% of the max health for each bolt)
+    function weapons:node/gladius/daybreak/bolts:
+        tag @e[tag=weapons.struck] add weapons.target
+        hit(WRATH_FACTOR)
+        scoreboard players set #delta weapons.calc (WRATH_HEAL * 20)
+        scoreboard players operation #delta weapons.calc *= #s.count weapons.calc
+        function weapons:health/heal
+        execute at @e[tag=weapons.struck]:
+            sky_beam("gold", 1.0)
+        execute positioned ~ ~1 ~:
+            vfx("heal", "gold", size=1.2)
+
+    # -------------------------------------------------------------- Hallowed Ground
+    HALLOW = node("gladius", "hallowed_ground")
+    WIDER = counter("hallowed_ground.wider")  # blocks a ground has grown, on the ground itself
+
+    # as an enemy a hit of the pack killed, at its position: a death on the killer's
+    # Consecration feeds it
+    hook("slain", "weapons:node/gladius/hallowed_ground/slain")
+
+    function weapons:node/gladius/hallowed_ground/slain:
+        scoreboard players set #hallower weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s HALLOW matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players operation #hallower weapons.calc = @s weapons.pid
+        execute unless score #hallower weapons.calc matches 1.. run return 0
+        execute as @e[tag=weapons.thing] if score @s weapons.t.kind matches (GROUND) if score @s weapons.t.owner = #hallower weapons.calc run function weapons:node/gladius/hallowed_ground/felt
+
+    # as a consecrated ground of the killer, still at the dead enemy's position: did it die
+    # within the ground's reach (its base plus what it has grown)?
+    function weapons:node/gladius/hallowed_ground/felt:
+        scoreboard players operation #reach weapons.calc = @s WIDER
+        scoreboard players operation #reach weapons.calc *= #thousand weapons.calc
+        scoreboard players add #reach weapons.calc (CONSECRATION_REACH * 1000)
+        execute store result storage weapons:tmp hallow.far double 0.001 run scoreboard players get #reach weapons.calc
+        function weapons:node/gladius/hallowed_ground/felt_near with storage weapons:tmp hallow
+
+    function weapons:node/gladius/hallowed_ground/felt_near:
+        $execute if entity @s[distance=..$(far)] run return run function weapons:node/gladius/hallowed_ground/grow
+
+    # as the ground an enemy died on: 2 s more life, 1 more block of reach
+    function weapons:node/gladius/hallowed_ground/grow:
+        scoreboard players add @s weapons.t.life HALLOW_LONGER
+        scoreboard players add @s WIDER HALLOW_WIDER
+        execute at @s positioned ~ ~0.1 ~:
+            vfx("ring", "gold", kind="ground", size=10.0, ticks=1)
+        execute at @s run playsound minecraft:block.amethyst_block.resonate player @a ~ ~ ~ 0.7 0.9
+
+    # as a grown ground, every tick (one new line in weapons:ability/gladius/consecration/tick,
+    # before its once-a-second gate): its owner within the grown reach counts as on it too
+    function weapons:node/gladius/hallowed_ground/shade:
+        execute unless score @s WIDER matches 1.. run return 0
+        scoreboard players operation #reach weapons.calc = @s WIDER
+        scoreboard players operation #reach weapons.calc *= #thousand weapons.calc
+        scoreboard players add #reach weapons.calc (CONSECRATION_REACH * 1000)
+        execute store result storage weapons:tmp hallow.far double 0.001 run scoreboard players get #reach weapons.calc
+        function weapons:node/gladius/hallowed_ground/shade_on with storage weapons:tmp hallow
+
+    # the timer "hallowed" of Consecration (weapons:ability/gladius) on the owner
+    function weapons:node/gladius/hallowed_ground/shade_on:
+        $execute as @a[tag=weapons.master, distance=..$(far)] run scoreboard players set @s weapons.a.hallowed 2
+
+    # as a grown ground on its once-a-second tick, after the base reach was hit: the enemies
+    # of the added ring take the same hit (the ones just struck are left out)
+    append function weapons:ability/gladius/consecration/tick:
+        execute if score @s WIDER matches 1.. run function weapons:node/gladius/hallowed_ground/wide
+
+    function weapons:node/gladius/hallowed_ground/wide:
+        function weapons:ability/range/caster
+        scoreboard players operation #reach weapons.calc = @s WIDER
+        scoreboard players operation #reach weapons.calc *= #thousand weapons.calc
+        scoreboard players add #reach weapons.calc (CONSECRATION_REACH * 1000)
+        data modify storage weapons:tmp ranged set value HALLOW_RANGED
+        function weapons:ability/around/far
+        tag @e[tag=weapons.target, tag=weapons.struck] remove weapons.target
+        execute unless entity @e[tag=weapons.target] run return 0
+        thing_hit(CONSECRATION_FACTOR, away=False)
+        execute at @e[tag=weapons.struck] positioned ~ ~1 ~:
+            vfx("spark", "gold", size=1.0)
+
+    # -------------------------------------------------------------- Retribution
+    RETRIBUTION = node("gladius", "retribution")
+
+    # after Guard Stance blocked a hit from the front (weapons:move/gladius/block runs to its
+    # end only then): half of what it blocked goes back
+    append function weapons:move/gladius/block:
+        execute if score @s RETRIBUTION matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/gladius/retribution/reflect
+
+    # as the guarding player, at their position: #damage is the hit after the guard took its
+    # share; what was blocked is the rest of it, and half of that is dealt to the attacker
+    function weapons:node/gladius/retribution/reflect:
+        scoreboard players operation #back weapons.calc = #damage weapons.calc
+        scoreboard players set #t weapons.calc (1000 - GUARD_TAKEN)
+        scoreboard players operation #back weapons.calc *= #t weapons.calc
+        scoreboard players set #t weapons.calc GUARD_TAKEN
+        scoreboard players operation #back weapons.calc /= #t weapons.calc
+        scoreboard players set #t weapons.calc RETRIBUTION_BACK
+        scoreboard players operation #back weapons.calc *= #t weapons.calc
+        scoreboard players operation #back weapons.calc /= #thousand weapons.calc
+        execute unless score #back weapons.calc matches 1.. run return 0
+        execute on attacker if entity @s[type=!player, type=!#weapons:not_target, tag=!weapons.thing] run tag @s add weapons.target
+        tag @e[type=minecraft:armor_stand, tag=weapons.target, tag=!weapons.dummy] remove weapons.target
+        execute unless entity @e[tag=weapons.target] run return 0
+        scoreboard players operation #s.add weapons.calc = #back weapons.calc
+        hit(0)
+        execute at @e[tag=weapons.struck, limit=1] positioned ~ ~1 ~:
+            vfx("spark", "gold", size=1.2)
+        playsound minecraft:item.shield.block player @a ~ ~ ~ 0.6 1.6
+
+    # -------------------------------------------------------------- Selfless
+    SELFLESS = node("gladius", "selfless")
+
+    # as the player about to heal #heal (weapons:health/mend, before their Healing
+    # Efficiency): the allies share it, the player keeps less
+    hook("heal", "weapons:node/gladius/selfless/share", SELFLESS)
+
+    function weapons:node/gladius/selfless/share:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute if score #selfless.on weapons.calc matches 1 run return 0
+        execute unless score #heal weapons.calc matches 1.. run return 0
+        scoreboard players operation #selfless.heal weapons.calc = #heal weapons.calc
+        scoreboard players set #selfless.on weapons.calc 1
+        execute at @s run function weapons:node/gladius/selfless/allies
+        scoreboard players set #selfless.on weapons.calc 0
+        scoreboard players operation #heal weapons.calc = #selfless.heal weapons.calc
+        scoreboard players set #t weapons.calc SELFLESS_KEPT
+        scoreboard players operation #heal weapons.calc *= #t weapons.calc
+        scoreboard players operation #heal weapons.calc /= #thousand weapons.calc
+
+    # as the player, at their position: the player allies within SELFLESS_REACH are healed
+    # for the whole amount (a pet or an image has no raw health of the pack to give it to)
+    function weapons:node/gladius/selfless/allies:
+        allies(SELFLESS_REACH)
+        tag @s remove weapons.ally
+        execute as @a[tag=weapons.ally] at @s run function weapons:node/gladius/selfless/mend
+        tag @e[tag=weapons.ally] remove weapons.ally
+
+    # as an ally, at them: the same heal, through their own mend
+    function weapons:node/gladius/selfless/mend:
+        scoreboard players operation #heal weapons.calc = #selfless.heal weapons.calc
+        function weapons:health/mend
+        execute positioned ~ ~1 ~:
+            vfx("heal", "gold", size=1.0)

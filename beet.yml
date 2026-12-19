@@ -1,0 +1,28 @@
+# Landryl Weapons: beet project and data pack in the same folder.
+# Minecraft reads only pack.mcmeta and data/ (both generated); the sources are
+# definitions/ (weapons, armour, skill trees), src/ (bolt functions), landryl/ (Python code:
+# tooltips, combat numbers, skill trees, attacks, abilities, effects) and art/ (effect sprites).
+# To rebuild: build.bat, then /reload in game (F3+T too when a weapon model, an effect or the
+# body of the player in an attack changed; leave the world and enter again when the pushes of
+# the abilities changed).
+# The resource pack is built separately: build_resource_pack.bat (tools/build_resource_pack.py).
+# To check a build without opening the game: check.bat (tools/check_load.py, check_moves.py,
+# check_tree.py, check_abilities.py, check_body.py).
+id: weapons
+name: Landryl Weapons
+description: Landryl weapons generated from definitions/*.bolt
+minecraft: "26.2"
+require:
+  - bolt
+data_pack:
+  load:
+    - src
+    - data/weapons/module/definitions: definitions   # weapon files become modules weapons:definitions/<name>
+pipeline:
+  - mecha
+  - landryl.install   # writes pack.mcmeta and data/ into this folder
+meta:
+  weapons:
+    previews: previews    # PNG of the tooltip of each weapon (as given, and with sample slots)
+    resource_pack: "../../../../resourcepacks/Landryl Weapons Resources"   # fonts used to measure the tooltips
+    game_jar: "C:/Users/User/AppData/Local/com.cubic.launcher/cache/minecraft/26.2/client.jar"   # vanilla fonts, enchantments, effects

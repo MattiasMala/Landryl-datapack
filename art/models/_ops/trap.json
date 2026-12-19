@@ -1,0 +1,257 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "plate",
+   "from": [
+    1,
+    0,
+    1
+   ],
+   "to": [
+    15,
+    1.5,
+    15
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "plate2",
+   "from": [
+    2.5,
+    0,
+    2.5
+   ],
+   "to": [
+    13.5,
+    1.5,
+    13.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    16
+   ],
+   "origin": [
+    8,
+    0.75,
+    8
+   ],
+   "rotation": [
+    0,
+    45,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "jaw_n",
+   "from": [
+    2,
+    0,
+    1.5
+   ],
+   "to": [
+    14,
+    5,
+    2.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    29
+   ],
+   "origin": [
+    8,
+    0,
+    2
+   ],
+   "rotation": [
+    -45,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "jaw_s",
+   "from": [
+    2,
+    0,
+    13.5
+   ],
+   "to": [
+    14,
+    5,
+    14.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    29
+   ],
+   "origin": [
+    8,
+    0,
+    14
+   ],
+   "rotation": [
+    45,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "jaw_e",
+   "from": [
+    13.5,
+    0,
+    2
+   ],
+   "to": [
+    14.5,
+    5,
+    14
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    26,
+    29
+   ],
+   "origin": [
+    14,
+    0,
+    8
+   ],
+   "rotation": [
+    0,
+    0,
+    -45
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "jaw_w",
+   "from": [
+    1.5,
+    0,
+    2
+   ],
+   "to": [
+    2.5,
+    5,
+    14
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    26,
+    29
+   ],
+   "origin": [
+    2,
+    0,
+    8
+   ],
+   "rotation": [
+    0,
+    0,
+    45
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "rune",
+   "from": [
+    5,
+    1.5,
+    5
+   ],
+   "to": [
+    11,
+    2.5,
+    11
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    46
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "spring_e",
+   "from": [
+    13.5,
+    0,
+    6.5
+   ],
+   "to": [
+    15.5,
+    2.5,
+    9.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    24,
+    46
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "spring_w",
+   "from": [
+    0.5,
+    0,
+    6.5
+   ],
+   "to": [
+    2.5,
+    2.5,
+    9.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    24,
+    46
+   ]
+  },
+  {
+   "op": "add_texture",
+   "name": "trap",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAEJklEQVR4nO1azWoUQRDuGfYeIbsueAy6Eu85BQLevHnwBXyNPIEnwZN49AUU9KI3QZAccjcQZcVLYLMTSO7CSq2p+PnZ3dPTO9PbIfNBMj091bNdXT9dVT2FicTuzt5iuDmqpavO5gbpDg4PzK2NDXN+cfHP1QZ5pjg9OylMByhjBypTwiBD+5R5uWqfMstXZFivNppsFsAH1gybpqB0pY2aoFfUkuwXoAJNUIkj49j2qT3SpMBglcHMpC5CXR8CF8Om+vr89OzEZKUBlUPCbPP4DIHMogn4fEO2JlCRI/TtDmz7AmScabt0gK0sAGoCSp/NABdJGWYHx5JOsQsMVhmMjGrbda9gZvCe1b5r6bcSB+A97//axmvdVuhyjF2hjB1oYwj7bX5B+pAhl4RdWpGVCQxJA1xen01ifknHKs7BjyJbDUDwXo9awAFSHZPsGLPVAJfUXTmC9qsGuCRs8wNdopCsjjvRoa0KYXgEqi+Qex+t/P7R8dertmtBlYbnrO8RfDn8XASZwJxUVe2VJcsSZAb4OTK7PXmw/LO9R+71mfy+jlMzYnqlwTnqPF0LbEMRTGmMefzoycK1/+PEVDoCV96PUeDx9KiTXL91H1BZtKSuKOKK7VPt860uwNDCLGuAC5zvr5vx1rbBYQ3znOLa8oFrtQAVRXo2s0DYVD0X6UfFAZz5sQfm7YrzfMG6pd6KBvjCYex35fm5oIwZxCGuwrUr2Kq9mP1dqwUYUmDkAzOJ3j8XMyibDrDV+l1A22fGU8X6nWlAKNgJ5qYBBSdDmEgoVOIaj2sMrsmKPvPF4JgUKR2+j38LxyFNXXITpQFDmICNCZ2QJCv6HJMVvefERN+tCQonKtJm5gX4HvzNLlDIP9ECXVlJeN59fONtT7a2/0uhfYhJduT3JKHqPFHa3dlbfHj7/oqhkHbMmBg0XehoE/j5Y2pePX+xCG2LijYdE4MUcUJhqwi5wlqXo7M5OH6Xmk8oZF7fpt87+y4gOBeYB5Sy0DHaSlgx5TXxSbc373RvAnPH5LSiw16/SWzgK5+FIJdYYS2QXSCFE8waSUzA3HCUJlO4dqcbhUmqQChX5FAwaQ0pwu0YsylNIsSEzjEhelMUJuG+jtUkG7DS7Ise8ehN0mWkbVovKE0i8JmhwvZNoRZY+LBV23oqPKIT4eydYEXJEkuaCzNIi4kW9zc9EUYUdVHYbP9PvjR+9ssbp4cULtQMZNLi4bvO9FbWgNn+YMm4/OlC8ClPk60q9CA1JQZ1zM8+PV3ejx++Xvbdf/mXJpfSdtKzwXPLZ+0+8N6MDuze1t2F2nbb1d6VF2B8qfYiedQIZrqJFuBncoK6UvraNWAMts9OMBR8foAfNeWAQhIO/jJLgX18QBEiPaFZ5/c/PXr06NGjR48ePXr0MC78Bl72mbCzv65VAAAAAElFTkSuQmCC",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "op": "assign_texture",
+   "texture": "trap",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

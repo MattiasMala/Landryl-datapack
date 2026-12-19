@@ -1,0 +1,1 @@
+execute as @a if score @s weapons.node.acies.return_to_sender matches 1.. if score @s weapons.attack matches 3 if score @s weapons.a.riposte matches 1.. at @s run function weapons:node/acies/return_to_sender/watch

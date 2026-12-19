@@ -1,0 +1,9 @@
+execute if score @s weapons.a.wrath matches 1.. run function weapons:ability/gladius/avenging_wrath/bolts
+execute if score @s weapons.node.gladius.collision matches 1.. run function weapons:node/gladius/collision/swept
+execute if score @s weapons.node.gladius.cut_the_line matches 1.. run function weapons:node/gladius/cut_the_line/swing
+execute if score @s weapons.node.gladius.daybreak matches 1.. run function weapons:node/gladius/daybreak/swing
+execute if score @s weapons.a.berserk matches 1.. run function weapons:ability/gravis/berserk/feed
+execute if score @s weapons.node.gravis.choke_point matches 1.. run function weapons:node/gravis/choke_point/sweep
+execute if score @s weapons.node.gravis.rubble matches 1.. run function weapons:node/gravis/rubble/swing
+execute if score @s weapons.node.hasta.line_them_up matches 1.. run function weapons:node/hasta/line_them_up/done
+execute if score @s weapons.node.hasta.vault matches 1.. run function weapons:node/hasta/vault/swung

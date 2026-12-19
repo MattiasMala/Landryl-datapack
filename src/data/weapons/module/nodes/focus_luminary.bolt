@@ -1,0 +1,262 @@
+# Sub effects and keystone of the Luminary style of the Focus skill tree
+# (definitions/tree_focus.bolt, docs/spells; which of them are made: landryl/nodes.py).
+# make_luminary() is run by weapons:ability/focus, after its abilities and ultimates are made.
+# What each node does (as built; readings chosen: docs/spells/nodes/focus_luminary.md):
+#   Consecrated Ground  a hit of a spell (any hit of the weapon that is not a plain attack)
+#                       leaves a glowing ground where the enemy stood, for 5 s: each second
+#                       the owner and their allies on it heal 2% of their max health
+#   Sunlit              the heals the player gives (Smite, Sanctuary, Divine Ire, Divine
+#                       Hymn, Mending Bolt) are 25% stronger while the player stands under
+#                       the open sky by day
+#   Guiding Light       an ally one of those heals reaches sends a spark of light at the
+#                       enemy nearest to them: a hit of the healer's weapon at 60%
+#   Lantern             a pillar or circle of light (Smite, Sanctuary, Divine Hymn, Halo)
+#                       leaves a light block of the game in the air where it shone, for
+#                       30 s: monsters do not spawn in its light, which is the game's rule
+#   Benediction         those heals are 40% stronger, and every hit of a spell deals 20% less
+# The heals of the style are armed at each giving site (weapons:node/focus/luminary/giving,
+# .../given around the heals; the heal hook weapons:node/focus/luminary/bless does the rest):
+# Sunlit, Benediction and Guiding Light share that plumbing.
+from beet import Predicate
+from weapons:abilities import allies, arc, cap, counter, dots, heal_share, hit, hook, kind, nearest, node, settle, spawn
+from weapons:vfx import dress, vfx
+from weapons:impact import impact
+from landryl.combat import ATTACKS
+
+# the numbers the texts do not give (to tune)
+CONSECRATED_REACH = 2.0  # blocks around a glowing ground the heal reaches
+CONSECRATED_SPACE = 2.0  # blocks within which a new ground refreshes an old one instead
+CONSECRATED_MOST = 4  # glowing grounds a player keeps at most (the oldest goes)
+GUIDE_RANGE = 10  # blocks around the healed ally the spark looks for an enemy in
+LANTERN_SPACE = 1.5  # blocks within which a new light refreshes an old one instead
+SUNLIT_DUSK = 13000  # first tick of the day timeline (time query day) that is no longer day: its night marker
+# the numbers of the texts
+CONSECRATED_TICKS = 100  # 5 s the ground glows
+CONSECRATED_HEAL = 2  # percent of the max health, each second
+SUNLIT_BOOST = 250  # +25% to the heals under the open sky by day
+GUIDE_FACTOR = 600  # 60% of the healer's weapon
+LANTERN_TICKS = 600  # 30 s the place stays lit
+BENEDICTION_HEAL = 400  # +40% to the heals
+BENEDICTION_SPELL = 800  # a hit of a spell deals 80% of its damage
+
+
+def make_luminary():
+    ATTACK = ATTACKS["focus"]
+
+    # -------------------------------------------------------------- Consecrated Ground
+    CONSECRATED = node("focus", "consecrated_ground")
+    GLOW = kind("focus/consecrated", tick="weapons:node/focus/consecrated_ground/tick", setup="weapons:node/focus/consecrated_ground/setup", lasting=True)
+
+    # as an enemy about to take a hit of the pack, at it: a hit that is no plain attack (no
+    # melee swing, no shot of an attack) is a hit of a spell: the ground it stands on glows
+    hook("hit", "weapons:node/focus/consecrated_ground/hit")
+    function weapons:node/focus/consecrated_ground/hit:
+        execute if score #attack_hit weapons.calc matches 1 run return 0
+        execute if score #p.trail weapons.calc matches 1.. run return 0
+        execute as @a[tag=weapons.owner, limit=1] run function weapons:node/focus/consecrated_ground/leave
+
+    # as the attacker, at the enemy the spell hit: a glowing ground of theirs already here is
+    # refreshed; otherwise a new one is left (CONSECRATED_MOST at most: the oldest goes)
+    function weapons:node/focus/consecrated_ground/leave:
+        execute unless score @s CONSECRATED matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players operation #lum.me weapons.calc = @s weapons.pid
+        scoreboard players set #lum.fresh weapons.calc 0
+        execute as @e[tag=weapons.lum.ground, distance=..(CONSECRATED_SPACE)] if score @s weapons.t.owner = #lum.me weapons.calc run function weapons:node/focus/consecrated_ground/refresh
+        execute if score #lum.fresh weapons.calc matches 1 run return 0
+        cap("weapons.lum.ground", CONSECRATED_MOST)
+        spawn(GLOW, CONSECRATED_TICKS)
+
+    # as a glowing ground of the attacker already at the place: its 5 s start over
+    function weapons:node/focus/consecrated_ground/refresh:
+        scoreboard players set @s weapons.t.age 0
+        scoreboard players set #lum.fresh weapons.calc 1
+
+    # as the new ground: down to the floor, dressed as a glowing circle for its whole life
+    function weapons:node/focus/consecrated_ground/setup:
+        tag @s add weapons.lum.ground
+        settle()
+        dress("circle", "gold", kind="ground", size=(CONSECRATED_REACH * 2.0), ticks=3, hold=True, forever=True, spin=2, offset=(0.0, 0.06, 0.0))
+
+    # as the ground, at it, every tick: each second its owner and their allies on it heal
+    function weapons:node/focus/consecrated_ground/tick:
+        scoreboard players operation #t weapons.calc = @s weapons.t.age
+        scoreboard players set #n weapons.calc 20
+        scoreboard players operation #t weapons.calc %= #n weapons.calc
+        execute unless score #t weapons.calc matches 0 run return 0
+        execute as @a[tag=weapons.master, limit=1] run function weapons:node/focus/consecrated_ground/mend
+
+    # as the owner, at the ground: they and their allies within its reach heal
+    function weapons:node/focus/consecrated_ground/mend:
+        allies(CONSECRATED_REACH)
+        execute if entity @s[distance=..(CONSECRATED_REACH)] run tag @s add weapons.ally
+        execute as @e[tag=weapons.ally] at @s:
+            heal_share(CONSECRATED_HEAL)
+            execute positioned ~ ~1 ~:
+                vfx("heal", "gold", size=0.9)
+        tag @e[tag=weapons.ally] remove weapons.ally
+
+    # -------------------------------------------------------------- Sunlit, Guiding Light, Benediction: the heals the player gives
+    SUNLIT = node("focus", "sunlit")
+    GUIDING_LIGHT = node("focus", "guiding_light")
+    BENEDICTION = node("focus", "benediction")
+    ctx.data["weapons:node/focus/under_sky"] = Predicate({"condition": "minecraft:location_check", "predicate": {"can_see_sky": True}})
+
+    # as the player about to give the heals of an ability (before them, at the giving site):
+    # #lum.heal, what the heal hook multiplies each of those heals by (thousandths; 0: no
+    # Luminary heal is under way), #lum.healer who gives them, #lum.spark whether an ally
+    # healed sends a spark. The site calls .../given once its heals are given.
+    function weapons:node/focus/luminary/giving:
+        scoreboard players set #lum.heal weapons.calc 0
+        scoreboard players set #lum.spark weapons.calc 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players operation #lum.healer weapons.calc = @s weapons.pid
+        scoreboard players set #lum.heal weapons.calc 1000
+        execute if score @s SUNLIT matches 1.. at @s run function weapons:node/focus/sunlit/shine
+        execute if score @s BENEDICTION matches 1.. run scoreboard players add #lum.heal weapons.calc BENEDICTION_HEAL
+        execute if score @s GUIDING_LIGHT matches 1.. run scoreboard players set #lum.spark weapons.calc 1
+
+    # as the giver, at them: under the open sky by day their heals grow
+    function weapons:node/focus/sunlit/shine:
+        execute unless predicate weapons:node/focus/under_sky run return 0
+        execute store result score #lum.time weapons.calc run time query day
+        execute unless score #lum.time weapons.calc matches ..(SUNLIT_DUSK - 1) run return 0
+        scoreboard players add #lum.heal weapons.calc SUNLIT_BOOST
+
+    # as a player about to heal #heal (the heal hook): a heal a Luminary gives is grown by
+    # their nodes, and an ally healed (never the giver) is noted for the spark
+    hook("heal", "weapons:node/focus/luminary/bless")
+    function weapons:node/focus/luminary/bless:
+        execute unless score #lum.heal weapons.calc matches 1.. run return 0
+        scoreboard players operation #heal weapons.calc *= #lum.heal weapons.calc
+        scoreboard players operation #heal weapons.calc /= #thousand weapons.calc
+        execute unless score #lum.spark weapons.calc matches 1 run return 0
+        execute if score @s weapons.pid = #lum.healer weapons.calc run return 0
+        tag @s add weapons.lum.healed
+
+    # as the giver, once the heals of the ability are given: the sparks of Guiding Light fly,
+    # and the heals under way are over
+    function weapons:node/focus/luminary/given:
+        execute unless score #lum.heal weapons.calc matches 1.. run return 0
+        scoreboard players set #lum.heal weapons.calc 0
+        execute unless score #lum.spark weapons.calc matches 1 run return 0
+        scoreboard players set #lum.spark weapons.calc 0
+        execute as @a[tag=weapons.lum.healed] at @s run function weapons:node/focus/guiding_light/spark
+        tag @a[tag=weapons.lum.healed] remove weapons.lum.healed
+
+    # as a healed ally, at them: a spark of light at the enemy nearest to them
+    function weapons:node/focus/guiding_light/spark:
+        nearest(GUIDE_RANGE, "weapons.lum.prey")
+        execute unless entity @e[tag=weapons.lum.prey] run return 0
+        tag @e[tag=weapons.lum.prey] add weapons.arc_end
+        arc("gold")
+        tag @e[tag=weapons.lum.prey] remove weapons.arc_end
+        execute as @a if score @s weapons.pid = #lum.healer weapons.calc run function weapons:node/focus/guiding_light/strike
+        tag @e[tag=weapons.lum.prey] remove weapons.lum.prey
+
+    # as the healer, at the healed ally: the spark lands
+    function weapons:node/focus/guiding_light/strike:
+        tag @e[tag=weapons.lum.prey] add weapons.target
+        hit(GUIDE_FACTOR)
+        execute at @e[tag=weapons.struck] positioned ~ ~1 ~:
+            vfx("spark", "gold", size=1.2)
+        execute at @e[tag=weapons.struck, sort=nearest, limit=1]:
+            impact("holy", 1, crater=0, shake=0)
+
+    # as a healing bolt about to heal the players it touches (weapons:combat/projectile/mend):
+    # its owner gives those heals
+    function weapons:node/focus/luminary/mend_giving:
+        scoreboard players set #lum.heal weapons.calc 0
+        scoreboard players operation #lum.pid weapons.calc = @s weapons.p.owner
+        execute as @a if score @s weapons.pid = #lum.pid weapons.calc at @s run function weapons:node/focus/luminary/giving
+
+    # as that bolt, once they are healed
+    function weapons:node/focus/luminary/mend_given:
+        execute unless score #lum.heal weapons.calc matches 1.. run return 0
+        execute as @a if score @s weapons.pid = #lum.pid weapons.calc at @s run function weapons:node/focus/luminary/given
+
+    # -------------------------------------------------------------- Benediction: the spells
+    # as an enemy about to take a hit of the pack: a hit of a spell of a Benediction player
+    # deals BENEDICTION_SPELL of its damage
+    hook("hit", "weapons:node/focus/benediction/temper")
+    function weapons:node/focus/benediction/temper:
+        execute if score #attack_hit weapons.calc matches 1 run return 0
+        execute if score #p.trail weapons.calc matches 1.. run return 0
+        execute as @a[tag=weapons.owner, limit=1] run function weapons:node/focus/benediction/tempered
+
+    # as the attacker
+    function weapons:node/focus/benediction/tempered:
+        execute unless score @s BENEDICTION matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players set #t weapons.calc BENEDICTION_SPELL
+        scoreboard players operation #hit_damage weapons.calc *= #t weapons.calc
+        scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
+
+    # -------------------------------------------------------------- Lantern
+    LANTERN = node("focus", "lantern")
+    LANTERN_LIFE = counter("lantern")  # on a light marker: ticks of light left
+    LANTERN_BY = counter("lantern.by")  # on a light marker: the weapons.pid of its owner
+
+    # as the player whose pillar or circle of light shone, at the place: a light block of the
+    # game in the air there (or one block up), for LANTERN_TICKS (longer with their Spell
+    # Duration, like a thing that lasts); a light of theirs already at the place starts over.
+    # Monsters do not spawn in light: the light itself is the rule.
+    function weapons:node/focus/lantern/light:
+        execute unless score @s LANTERN matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players set #t.life weapons.calc LANTERN_TICKS
+        function weapons:ability/duration/life
+        scoreboard players operation #lum.me weapons.calc = @s weapons.pid
+        scoreboard players set #lum.lit weapons.calc 0
+        execute as @e[type=minecraft:marker, tag=weapons.lum.lit, distance=..(LANTERN_SPACE)] if score @s LANTERN_BY = #lum.me weapons.calc run function weapons:node/focus/lantern/refresh
+        execute if score #lum.lit weapons.calc matches 1 run return 0
+        execute if block ~ ~ ~ minecraft:air run return run function weapons:node/focus/lantern/set
+        execute positioned ~ ~1 ~ if block ~ ~ ~ minecraft:air run function weapons:node/focus/lantern/set
+
+    # as a light of the same owner already at the place: its 30 s start over
+    function weapons:node/focus/lantern/refresh:
+        scoreboard players operation @s LANTERN_LIFE = #t.life weapons.calc
+        scoreboard players set #lum.lit weapons.calc 1
+
+    # as the player, at the air block: the light, and a marker of it at the block's middle
+    function weapons:node/focus/lantern/set:
+        setblock ~ ~ ~ minecraft:light
+        execute align xyz positioned ~0.5 ~0.5 ~0.5 summon minecraft:marker run function weapons:node/focus/lantern/mark
+        vfx("spark", "gold", size=0.8)
+
+    # as a thing of a player whose light shines (the circle of Sanctuary), at it: its owner lights the place
+    function weapons:node/focus/lantern/thing:
+        scoreboard players operation #lum.pid weapons.calc = @s weapons.t.owner
+        execute as @a if score @s weapons.pid = #lum.pid weapons.calc run function weapons:node/focus/lantern/light
+
+    # as the new marker of a light
+    function weapons:node/focus/lantern/mark:
+        tag @s add weapons.lum.lit
+        scoreboard players operation @s LANTERN_LIFE = #t.life weapons.calc
+        scoreboard players operation @s LANTERN_BY = #lum.me weapons.calc
+
+    # as the server, every tick: each light burns down, and goes out with its owner (gone, the
+    # node put away, or the weapon changed), as what a node leaves in the world does
+    hook("each_tick", "weapons:node/focus/lantern/sweep")
+    function weapons:node/focus/lantern/sweep:
+        execute as @e[type=minecraft:marker, tag=weapons.lum.lit] at @s run function weapons:node/focus/lantern/keep
+
+    # as a light marker, at it, every tick
+    function weapons:node/focus/lantern/keep:
+        execute unless block ~ ~ ~ minecraft:light run return run kill @s
+        scoreboard players operation #lum.by weapons.calc = @s LANTERN_BY
+        scoreboard players set #lum.kept weapons.calc 0
+        execute as @a if score @s weapons.pid = #lum.by weapons.calc if score @s weapons.attack matches (ATTACK) if score @s LANTERN matches 1.. run scoreboard players set #lum.kept weapons.calc 1
+        execute unless score #lum.kept weapons.calc matches 1 run return run function weapons:node/focus/lantern/out
+        scoreboard players remove @s LANTERN_LIFE 1
+        execute unless score @s LANTERN_LIFE matches 1.. run return run function weapons:node/focus/lantern/out
+        scoreboard players operation #t weapons.calc = @s LANTERN_LIFE
+        scoreboard players set #n weapons.calc 20
+        scoreboard players operation #t weapons.calc %= #n weapons.calc
+        execute if score #t weapons.calc matches 0:
+            dots("gold", 1, 0.4, 0.3)
+
+    # as a light marker going out, at it
+    function weapons:node/focus/lantern/out:
+        setblock ~ ~ ~ minecraft:air
+        kill @s

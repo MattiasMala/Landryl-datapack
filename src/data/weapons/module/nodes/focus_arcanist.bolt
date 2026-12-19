@@ -1,0 +1,310 @@
+# Sub effects, keystone and passives of the Arcanist style of the Focus skill tree
+# (definitions/tree_focus.bolt, docs/spells/nodes/focus_arcanist.md; which of them are made:
+# landryl/nodes.py). make_arcanist() is run by weapons:ability/focus, after its abilities and
+# ultimates are made, with the kind number and the life of Blink's image and Blink's reach.
+#   Leyline       standing still for 2 s opens a circle under the player: standing in it,
+#                 their spells reach 20% farther (weapons.range_more, every tick) and they
+#                 gain LEYLINE_MANA mana a second. The circle goes when they leave it.
+#   Displacement  Blink cast while an enemy is on the view swaps the player's place with that
+#                 enemy instead of teleporting; the image still stays at the player's old place
+#   Refraction    the Wand Beam and the missiles of Arcane Missiles bounce once off glass,
+#                 ice and water (the block tag weapons:refracting), towards the nearest enemy
+#   Spell Eater   the Arcane Orb swallows the projectiles of the game that no player shot
+#                 (the test of Sanctuary) that fly into it, and grows with each one: its size
+#                 on screen and the reach within which it swallows
+#   Mind Over Matter  30% of each hit the player takes is paid by mana first, while there is
+#                 mana: a point of mana pays as much damage as the base health of the level
+#                 holds for each point of its base mana (weapons.a.mana_per_hp, set by
+#                 weapons:player/passives); what the mana cannot pay is taken from the health
+# Deep Well, Efficiency, Flow and Seeker are plain bonuses (Max Mana, Spell Cost, Mana Regen,
+# Spell Homing), read centrally. The numbers the texts do not give are choices to tune.
+from weapons:abilities import arc, cap, counter, dots, finish, hook, kind, look, nearest, node, own, settle, spawn
+from weapons:vfx import vfx, dress
+from weapons:impact import impact
+from landryl.combat import ATTACKS
+
+LEYLINE_WAIT = 40  # ticks standing still before the circle opens: the text's 2 s
+LEYLINE_RANGE_MORE = 20  # percent farther the spells reach in the circle, from the text
+LEYLINE_MANA = 5  # points of mana a second in the circle, from the text
+MOM_SHARE = 30  # percent of a hit Mind Over Matter pays with mana first, from the text
+LEYLINE_RADIUS = 2.5  # blocks from the middle of the circle that count as "in it", to tune
+LEYLINE_LIFE = 100  # ticks of headroom: the circle refreshes its age while its owner stands in it
+REFRACTION_REACH = 12  # blocks around the bounce point the nearest enemy is sought in, to tune
+EATER_REACH = 1.5  # blocks around the orb a projectile is swallowed from, to tune
+EATER_REACH_STEP = 0.3  # blocks more of that reach for each projectile swallowed, to tune
+EATER_MOST = 4  # swallows after which the orb grows no further, to tune
+ORB_SIZE = 1.6  # the size the orb's setup dresses it with (weapons:ability/focus/arcane_orb/setup)
+EATER_GROW = 0.4  # size the orb gains on screen with each projectile swallowed, to tune
+
+
+def make_arcanist(blink_image, blink_ticks, blink_reach):
+    ATTACK = ATTACKS["focus"]
+    BLINK_IMAGE = blink_image
+    BLINK_TICKS = blink_ticks
+    BLINK_REACH = blink_reach
+
+    # the blocks the beam and the missiles bounce off: glass, ice and water, from the text
+    block_tag weapons:refracting {"values": ["#minecraft:impermeable", "minecraft:tinted_glass", "#minecraft:ice", "minecraft:water"]}
+
+    # -------------------------------------------------------------- Leyline
+    LEYLINE = node("focus", "leyline")
+    LEYLINE_X = counter("leyline_x")  # on a player: where they stood last tick (hundredths)
+    LEYLINE_Y = counter("leyline_y")
+    LEYLINE_Z = counter("leyline_z")
+    LEYLINE_STILL = counter("leyline_still")  # ticks they have stood there
+    CIRCLE = kind("focus/leyline", tick="weapons:node/focus/leyline/circle", setup="weapons:node/focus/leyline/setup")
+
+    # every tick, as the server: whether each player with the node stands still, and the
+    # farther reach while they stand in their circle
+    hook("each_tick", "weapons:node/focus/leyline/tick")
+
+    function weapons:node/focus/leyline/tick:
+        execute as @a if score @s LEYLINE matches 1.. if score @s weapons.attack matches (ATTACK) at @s run function weapons:node/focus/leyline/still
+
+    # as the player, at them: standing still is standing where they stood one tick ago; after
+    # 2 s of it the circle opens, and standing in it reaches their spells 20% farther
+    # (weapons.range_more holds a tick: it is added again every tick it is earned)
+    function weapons:node/focus/leyline/still:
+        scoreboard players operation #leyline.x weapons.calc = @s LEYLINE_X
+        scoreboard players operation #leyline.y weapons.calc = @s LEYLINE_Y
+        scoreboard players operation #leyline.z weapons.calc = @s LEYLINE_Z
+        execute store result score @s LEYLINE_X run data get entity @s Pos[0] 100
+        execute store result score @s LEYLINE_Y run data get entity @s Pos[1] 100
+        execute store result score @s LEYLINE_Z run data get entity @s Pos[2] 100
+        scoreboard players add @s LEYLINE_STILL 1
+        execute unless score @s LEYLINE_X = #leyline.x weapons.calc run scoreboard players set @s LEYLINE_STILL 0
+        execute unless score @s LEYLINE_Y = #leyline.y weapons.calc run scoreboard players set @s LEYLINE_STILL 0
+        execute unless score @s LEYLINE_Z = #leyline.z weapons.calc run scoreboard players set @s LEYLINE_STILL 0
+        execute if score @s LEYLINE_STILL matches (LEYLINE_WAIT) run function weapons:node/focus/leyline/open
+        own("weapons.node.leyline", "weapons.node.leyline.mine")
+        execute if entity @e[tag=weapons.node.leyline.mine, distance=..(LEYLINE_RADIUS)] run scoreboard players add @s weapons.range_more LEYLINE_RANGE_MORE
+        execute if entity @e[tag=weapons.node.leyline.mine, distance=..(LEYLINE_RADIUS)] run function weapons:node/focus/leyline/flow
+        tag @e[tag=weapons.node.leyline.mine] remove weapons.node.leyline.mine
+
+    # as the player standing in their circle, every tick: 5 mana a second, a share every tick
+    function weapons:node/focus/leyline/flow:
+        scoreboard players set #gain weapons.calc (LEYLINE_MANA * 1000 // 20)
+        function weapons:ability/mana/give
+
+    # as the player, at them: the circle opens under them (one at most)
+    function weapons:node/focus/leyline/open:
+        cap("weapons.node.leyline", 1)
+        spawn(CIRCLE, LEYLINE_LIFE)
+        playsound minecraft:block.amethyst_block.resonate player @a ~ ~ ~ 0.8 1.2
+
+    # as the new circle: down to the ground, drawn as a slow circle of the style
+    function weapons:node/focus/leyline/setup:
+        tag @s add weapons.node.leyline
+        settle()
+        dress("circle", "arcane", kind="ground", size=(LEYLINE_RADIUS * 2.0), ticks=3, hold=True, forever=True, spin=2, offset=(0.0, 0.06, 0.0))
+
+    # as the circle, at it, every tick: it stays while its owner stands in it (its age is held
+    # back), and goes when they leave it
+    function weapons:node/focus/leyline/circle:
+        execute unless entity @a[tag=weapons.master, distance=..(LEYLINE_RADIUS)] run return run function weapons:node/focus/leyline/close
+        scoreboard players set @s weapons.t.age 0
+        dots("arcane", 2, (LEYLINE_RADIUS - 0.5), 0.15, size=0.8)
+
+    function weapons:node/focus/leyline/close:
+        finish()
+        playsound minecraft:block.amethyst_block.break player @a ~ ~ ~ 0.5 1.4
+
+    # -------------------------------------------------------------- Mind Over Matter
+    MIND_OVER_MATTER = node("focus", "mind_over_matter")
+    # thousandths of a point of mana that pay one point of damage (weapons:player/passives)
+    MANA_PER_HP = counter("mana_per_hp")
+
+    # as a player about to lose #damage health (weapons:health/hurt): 30% of it is paid by
+    # mana first, while there is mana; what the mana cannot pay stays on the health
+    hook("hurt", "weapons:node/focus/mind_over_matter/hurt", MIND_OVER_MATTER)
+
+    function weapons:node/focus/mind_over_matter/hurt:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute unless score @s MANA_PER_HP matches 1.. run return 0
+        execute unless score @s weapons.mana matches 1.. run return 0
+        # the share of the hit, and the mana it asks for
+        scoreboard players operation #mom.share weapons.calc = #damage weapons.calc
+        scoreboard players set #t weapons.calc MOM_SHARE
+        scoreboard players operation #mom.share weapons.calc *= #t weapons.calc
+        scoreboard players operation #mom.share weapons.calc /= #hundred weapons.calc
+        scoreboard players operation #mom.pay weapons.calc = #mom.share weapons.calc
+        scoreboard players operation #mom.pay weapons.calc *= @s MANA_PER_HP
+        execute if score @s weapons.mana < #mom.pay weapons.calc run return run function weapons:node/focus/mind_over_matter/drain
+        scoreboard players operation @s weapons.mana -= #mom.pay weapons.calc
+        scoreboard players operation #damage weapons.calc -= #mom.share weapons.calc
+
+    # as that player, with less mana than the share asks for: all of it pays what it can
+    function weapons:node/focus/mind_over_matter/drain:
+        scoreboard players operation #mom.pay weapons.calc = @s weapons.mana
+        scoreboard players operation #mom.pay weapons.calc /= @s MANA_PER_HP
+        scoreboard players operation #damage weapons.calc -= #mom.pay weapons.calc
+        scoreboard players operation #mom.pay weapons.calc *= @s MANA_PER_HP
+        scoreboard players operation @s weapons.mana -= #mom.pay weapons.calc
+
+    # -------------------------------------------------------------- Displacement
+    DISPLACEMENT = node("focus", "displacement")
+
+    # the first line of Blink's start: with an enemy on the view, the swap replaces the teleport
+    prepend function weapons:ability/focus/blink/start:
+        execute if function weapons:node/focus/displacement/swap run return 0
+
+    # as the player casting Blink, at them: 1 when they look at an enemy within Blink's reach
+    # and swapped places with it (then Blink's own teleport does not run)
+    function weapons:node/focus/displacement/swap:
+        execute unless score @s DISPLACEMENT matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        look(BLINK_REACH)
+        execute if entity @e[tag=weapons.aim] run return run function weapons:node/focus/displacement/reach
+        function weapons:ability/look/done
+        execute run return 0
+
+    # as the player: 1 when a body two blocks tall could also go in a straight line from them
+    # to the enemy (weapons:move/way) and the places were traded; with no free way there is
+    # no swap, and Blink goes on as written
+    function weapons:node/focus/displacement/reach:
+        execute at @e[tag=weapons.aim, limit=1] run summon minecraft:marker ~ ~ ~ {Tags: ["weapons.way.goal"]}
+        function weapons:move/way
+        function weapons:move/way/done
+        execute if score #way weapons.calc matches 1 run return run function weapons:node/focus/displacement/trade
+        function weapons:ability/look/done
+        execute run return 0
+
+    # as the player: the image stays at their place (which the enemy will take), then the
+    # player and the enemy trade places
+    function weapons:node/focus/displacement/trade:
+        spawn(BLINK_IMAGE, BLINK_TICKS)
+        execute positioned ~ ~1 ~:
+            vfx("puff", "arcane", size=2.4)
+        execute at @e[tag=weapons.aim, limit=1] run summon minecraft:marker ~ ~ ~ {Tags: ["weapons.node.displacement"]}
+        tp @e[tag=weapons.aim, limit=1] ~ ~ ~
+        execute at @e[type=minecraft:marker, tag=weapons.node.displacement, limit=1] run tp @s ~ ~ ~
+        kill @e[type=minecraft:marker, tag=weapons.node.displacement]
+        function weapons:move/display/moved
+        function weapons:ability/look/done
+        execute at @s positioned ~ ~1 ~:
+            vfx("puff", "arcane", size=2.4)
+        playsound minecraft:entity.enderman.teleport player @a ~ ~ ~ 0.7 1.4
+        execute at @s run playsound minecraft:entity.enderman.teleport player @a ~ ~ ~ 0.7 1.6
+        impact("magic", 1, shake=0)
+        execute run return 1
+
+    # -------------------------------------------------------------- Refraction
+    REFRACTION = node("focus", "refraction")
+
+    # each missile of Arcane Missiles carries the node with it (the projectile just shot is
+    # the one with the newest serial); a missile of the game stays plain
+    for missile_leg in ("straight", "left", "right"):
+        append function f"weapons:ability/focus/arcane_missiles/{missile_leg}":
+            execute if score @s REFRACTION matches 1.. as @e[tag=weapons.projectile, type=minecraft:item_display, distance=..4] if score @s weapons.p.serial = #serial weapons.calc run tag @s add weapons.node.refraction
+
+    # as a missile inside glass, ice or water (weapons:combat/projectile/check and /hit_block):
+    # 1 when it bounced towards the nearest enemy, once, instead of stopping
+    function weapons:node/focus/refraction/deflect:
+        execute unless block ~ ~ ~ #weapons:refracting run return 0
+        scoreboard players operation #refraction.owner weapons.calc = @s weapons.p.owner
+        scoreboard players set #refraction.on weapons.calc 0
+        execute as @a if score @s weapons.pid = #refraction.owner weapons.calc if score @s REFRACTION matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #refraction.on weapons.calc 1
+        execute unless score #refraction.on weapons.calc matches 1 run return 0
+        nearest(REFRACTION_REACH, "weapons.node.refraction.to")
+        execute unless entity @e[tag=weapons.node.refraction.to] run return 0
+        tag @s remove weapons.node.refraction
+        execute as @e[tag=weapons.node.refraction.to, limit=1] run function weapons:node/focus/refraction/sight
+        scoreboard players operation @s weapons.p.home = #refraction.eid weapons.calc
+        execute positioned ^ ^ ^-0.5 facing entity @e[tag=weapons.node.refraction.to, limit=1] eyes run tp @s ~ ~ ~ ~ ~
+        tag @e[tag=weapons.node.refraction.to] remove weapons.node.refraction.to
+        vfx("spark", "arcane", size=0.8)
+        playsound minecraft:block.amethyst_block.chime player @a ~ ~ ~ 0.5 1.8
+        execute run return 1
+
+    # as the enemy the missile bounces to: the missile seeks it from here on
+    function weapons:node/focus/refraction/sight:
+        execute unless score @s weapons.eid matches 1.. run function weapons:move/new_eid
+        scoreboard players operation #refraction.eid weapons.calc = @s weapons.eid
+
+    # as the player, at them, after a hit of the Wand Beam (weapons:move/focus/beam): the
+    # first pane of glass, ice or water on the view bounces the beam once to the nearest enemy
+    function weapons:node/focus/refraction/beam:
+        execute unless score @s REFRACTION matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players set #refraction.done weapons.calc 0
+        for probe_index in range(1, 41):  # half-block steps of the beam's 20 blocks (landryl/moves.py AREAS line_20)
+            PROBE_STEP = probe_index * 0.5
+            execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^PROBE_STEP anchored feet run function weapons:node/focus/refraction/probe
+
+    # at a point of the beam: a refracting block bounces, any other solid block ends the beam
+    function weapons:node/focus/refraction/probe:
+        execute if block ~ ~ ~ #weapons:refracting run return run function weapons:node/focus/refraction/bend
+        execute unless block ~ ~ ~ #weapons:passable run scoreboard players set #refraction.done weapons.calc 1
+
+    # as the player, at the bounce point: the nearest enemy takes the same hit as the beam's
+    function weapons:node/focus/refraction/bend:
+        scoreboard players set #refraction.done weapons.calc 1
+        nearest(REFRACTION_REACH, "weapons.node.refraction.to")
+        execute unless entity @e[tag=weapons.node.refraction.to] run return 0
+        tag @e[tag=weapons.node.refraction.to] add weapons.target
+        tag @e[tag=weapons.node.refraction.to] add weapons.arc_end
+        arc("arcane")
+        tag @e[tag=weapons.node.refraction.to] remove weapons.arc_end
+        tag @e[tag=weapons.node.refraction.to] remove weapons.node.refraction.to
+        vfx("spark", "arcane", size=1.2)
+        scoreboard players operation #s.factor weapons.calc = @s weapons.m.factor
+        scoreboard players set #s.push weapons.calc 0
+        function weapons:combat/strike
+        playsound minecraft:block.amethyst_block.chime player @a ~ ~ ~ 0.7 1.4
+        execute run return 1
+
+    # -------------------------------------------------------------- Spell Eater
+    SPELL_EATER = node("focus", "spell_eater")
+    EATEN = counter("spell_eater_count")  # on the orb: the projectiles it has swallowed
+
+    append function weapons:ability/focus/arcane_orb/tick:
+        function weapons:node/focus/spell_eater/tick
+
+    # as the orb, at it, every tick, its owner tagged weapons.master: with the node it
+    # swallows the projectiles of the game that fly into it, from farther the more it has eaten
+    function weapons:node/focus/spell_eater/tick:
+        scoreboard players set #eater.on weapons.calc 0
+        execute as @a[tag=weapons.master, limit=1] if score @s SPELL_EATER matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #eater.on weapons.calc 1
+        execute unless score #eater.on weapons.calc matches 1 run return 0
+        execute unless score @s EATEN matches 0.. run scoreboard players set @s EATEN 0
+        for gulp_level in range(EATER_MOST + 1):
+            GULP_LEVEL = gulp_level
+            if gulp_level < EATER_MOST:
+                execute if score @s EATEN matches (GULP_LEVEL) run return run function f"weapons:node/focus/spell_eater/gulp/{GULP_LEVEL}"
+            else:
+                execute if score @s EATEN matches (GULP_LEVEL).. run return run function f"weapons:node/focus/spell_eater/gulp/{GULP_LEVEL}"
+
+    for reach_level in range(EATER_MOST + 1):
+        GULP_REACH = round(EATER_REACH + EATER_REACH_STEP * reach_level, 2)
+        function f"weapons:node/focus/spell_eater/gulp/{reach_level}":
+            scoreboard players set #eater.ate weapons.calc 0
+            execute as @e[type=#minecraft:impact_projectiles, distance=..(GULP_REACH)] unless function weapons:node/focus/spell_eater/friendly at @s run function weapons:node/focus/spell_eater/swallow
+            execute if score #eater.ate weapons.calc matches 1.. run function weapons:node/focus/spell_eater/grow
+
+    # as a projectile: 1 when a player shot it (the orb leaves it alone, as Sanctuary does)
+    function weapons:node/focus/spell_eater/friendly:
+        execute on origin if entity @s[type=minecraft:player] run return 1
+        execute run return 0
+
+    # as the swallowed projectile, at it
+    function weapons:node/focus/spell_eater/swallow:
+        scoreboard players add #eater.ate weapons.calc 1
+        vfx("spark", "arcane", size=0.9)
+        playsound minecraft:block.amethyst_block.break player @a ~ ~ ~ 0.6 0.6
+        kill @s
+
+    # as the orb: each projectile swallowed grows it on screen, up to EATER_MOST
+    function weapons:node/focus/spell_eater/grow:
+        scoreboard players operation @s EATEN += #eater.ate weapons.calc
+        execute if score @s EATEN matches (EATER_MOST + 1).. run scoreboard players set @s EATEN EATER_MOST
+        for grown_level in range(1, EATER_MOST + 1):
+            GROWN_LEVEL = grown_level
+            execute if score @s EATEN matches (GROWN_LEVEL) run function f"weapons:node/focus/spell_eater/size/{GROWN_LEVEL}"
+        playsound minecraft:entity.generic.eat player @a ~ ~ ~ 0.7 0.7
+
+    # the orb dressed again, bigger (the dress of weapons:ability/focus/arcane_orb/setup at a
+    # larger size)
+    for size_level in range(1, EATER_MOST + 1):
+        GROWN_SIZE = round(ORB_SIZE + EATER_GROW * size_level, 2)
+        function f"weapons:node/focus/spell_eater/size/{size_level}":
+            dress("black_hole", None, kind="model", size=GROWN_SIZE, centred=True, ticks=2, glide=True, forever=True, dust="arcane", turn=(0.0, 14.0, 22.0), bright=True)

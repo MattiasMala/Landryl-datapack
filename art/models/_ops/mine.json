@@ -1,0 +1,297 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ball",
+   "from": [
+    5,
+    0,
+    5
+   ],
+   "to": [
+    11,
+    6,
+    11
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ball2",
+   "from": [
+    5.5,
+    0,
+    5.5
+   ],
+   "to": [
+    10.5,
+    6,
+    10.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    12
+   ],
+   "origin": [
+    8,
+    3,
+    8
+   ],
+   "rotation": [
+    0,
+    45,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "spike_e",
+   "from": [
+    11,
+    2.5,
+    7.5
+   ],
+   "to": [
+    12,
+    3.5,
+    8.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    20,
+    12
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "spike_w",
+   "from": [
+    4,
+    2.5,
+    7.5
+   ],
+   "to": [
+    5,
+    3.5,
+    8.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    20,
+    12
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "spike_n",
+   "from": [
+    7.5,
+    2.5,
+    4
+   ],
+   "to": [
+    8.5,
+    3.5,
+    5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    20,
+    12
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "spike_s",
+   "from": [
+    7.5,
+    2.5,
+    11
+   ],
+   "to": [
+    8.5,
+    3.5,
+    12
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    20,
+    12
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "spike_d1",
+   "from": [
+    11,
+    4,
+    7.5
+   ],
+   "to": [
+    12,
+    5,
+    8.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    20,
+    12
+   ],
+   "origin": [
+    8,
+    3,
+    8
+   ],
+   "rotation": [
+    0,
+    45,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "spike_d2",
+   "from": [
+    4,
+    4,
+    7.5
+   ],
+   "to": [
+    5,
+    5,
+    8.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    20,
+    12
+   ],
+   "origin": [
+    8,
+    3,
+    8
+   ],
+   "rotation": [
+    0,
+    45,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "spike_d3",
+   "from": [
+    7.5,
+    4,
+    4
+   ],
+   "to": [
+    8.5,
+    5,
+    5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    20,
+    12
+   ],
+   "origin": [
+    8,
+    3,
+    8
+   ],
+   "rotation": [
+    0,
+    45,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "spike_d4",
+   "from": [
+    7.5,
+    4,
+    11
+   ],
+   "to": [
+    8.5,
+    5,
+    12
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    20,
+    12
+   ],
+   "origin": [
+    8,
+    3,
+    8
+   ],
+   "rotation": [
+    0,
+    45,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "lamp",
+   "from": [
+    7,
+    6,
+    7
+   ],
+   "to": [
+    9,
+    8,
+    9
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    24,
+    12
+   ]
+  },
+  {
+   "op": "add_texture",
+   "name": "mine",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACGElEQVR4nO1Vv0vDQBS+hE4iVKjZnByK7e5k1UnRSdDFxdnBzdE/QBwUxKmDmyBOHRxa0Kla6dBdxUERpEPTgAXpGnkhTz6v75o0FVzyQXrp/Xjfd9+7vLOUAQvzS/50zhnob7aaaiqbVZ+9XtAS6L3jtS2VALZpgMi7nhs8EpCc35MgM2yQHWARuiPjkhOMDkhCCOMSjiygq6WAdk3PX4mx4+6eWyRlIePAwtO+vrKoarf3v3bteq5yco7a2d5UF1eV4H8hXwzmcB8fWJzPeGjdWZEC3HARLh4WVBeH4ywqrgCbfvQgBHSB+kkQBad51CJwHbskzRMdyM8WfLRYBzrBu0ZSyTVqKZ0UL9IBJ1yMynVwH4mk+VI6dKF0lqRYAwJUGJh3gsGpj4KiSB37e7tBi+fl6eUxeCShOiypc2Nty+egvDPeDVe/YfW/Vrn2a9WqOjsv/4z7xwdBzPrRpbrpf6nDfteKrAPSZRRVfMonp/7726sqFuaCd2nO6sRkPAfQBbIUK2DcG9Avlfz684danpsRx23TQukCImImHwUmcoJ4G+JpZgfw5uO247Ujya1GI7oSKgCXWjzFpkqIY9xGfffGFLjhrpkcgeSYEialvjifnCjA1SobWU4iUBSSkzgWweS64JEEOKF9SIbFh4mxnwm56HCMJMhgfvGqRUjXMyGp7cbP0ImwU8o1pjCpCylSpEih/hPf9gloLiu6nlcAAAAASUVORK5CYII=",
+   "width": 32,
+   "height": 32
+  },
+  {
+   "op": "assign_texture",
+   "texture": "mine",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

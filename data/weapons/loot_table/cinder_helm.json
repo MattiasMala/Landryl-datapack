@@ -1,0 +1,41 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:leather_helmet",
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "minecraft:unbreakable": {},
+                "minecraft:attribute_modifiers": [],
+                "minecraft:enchantment_glint_override": false,
+                "minecraft:dyed_color": 16777045,
+                "minecraft:tooltip_display": {
+                  "hidden_components": [
+                    "minecraft:attribute_modifiers",
+                    "minecraft:unbreakable",
+                    "minecraft:enchantments",
+                    "minecraft:dyed_color"
+                  ]
+                },
+                "minecraft:tooltip_style": "minecraft:unique"
+              }
+            },
+            {
+              "function": "minecraft:reference",
+              "name": "weapons:instance/save"
+            },
+            {
+              "function": "minecraft:reference",
+              "name": "weapons:cinder_helm/lore/0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

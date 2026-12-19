@@ -1,0 +1,377 @@
+[
+  {
+    "function": "minecraft:set_name",
+    "entity": "this",
+    "target": "custom_name",
+    "name": {
+      "text": "",
+      "italic": false,
+      "extra": [
+        {
+          "text": "\udaff\udff0",
+          "font": "minecraft:space"
+        },
+        {
+          "text": "\ue000",
+          "font": "weapons:emblem/false_orb_of_dominance__cinis",
+          "color": "white"
+        },
+        {
+          "text": "\udaff\udff8",
+          "font": "minecraft:space"
+        },
+        {
+          "text": "False Orb of Dominance",
+          "color": "#AAAAAA"
+        }
+      ]
+    }
+  },
+  {
+    "function": "minecraft:set_lore",
+    "entity": "this",
+    "lore": [
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "\udb00\udc29",
+            "font": "minecraft:space"
+          },
+          {
+            "text": "\ue060\udaff\udfff\ue032\udaff\udfff\ue038\udaff\udfff\ue03d\udaff\udfff\ue038\udaff\udfff\ue042\udaff\udfff\ue062",
+            "font": "minecraft:banner/box",
+            "color": "#AAAAAA"
+          },
+          {
+            "text": " ",
+            "color": "white"
+          },
+          {
+            "text": "\ue060\udaff\udfff\ue035\udaff\udfff\ue03e\udaff\udfff\ue032\udaff\udfff\ue044\udaff\udfff\ue042\udaff\udfff\ue062",
+            "font": "minecraft:banner/box",
+            "color": "#D8D8D8"
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "\udb00\udc29",
+            "font": "minecraft:space"
+          },
+          {
+            "nbt": "text.elements",
+            "storage": "weapons:tmp",
+            "interpret": true
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "nbt": "text.dps",
+            "storage": "weapons:tmp",
+            "interpret": true
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "\udb00\udc03",
+            "font": "minecraft:space"
+          },
+          {
+            "nbt": "text.speed",
+            "storage": "weapons:tmp",
+            "interpret": true
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "\udb00\udc03",
+            "font": "minecraft:space"
+          },
+          {
+            "nbt": "text.damage",
+            "storage": "weapons:tmp",
+            "interpret": true
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "\udb00\udc19",
+            "font": "minecraft:space"
+          },
+          {
+            "text": "\ue000",
+            "font": "minecraft:tooltip/divider",
+            "color": "#D8D8D8"
+          },
+          {
+            "text": "\udb00\udc19",
+            "font": "minecraft:space"
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "\udb00\udc05",
+            "font": "minecraft:space"
+          },
+          {
+            "nbt": "text.frame_0",
+            "storage": "weapons:tmp",
+            "interpret": true
+          },
+          {
+            "nbt": "text.enchantment_0",
+            "storage": "weapons:tmp",
+            "interpret": true
+          },
+          {
+            "text": "\udb00\udc20",
+            "font": "minecraft:space"
+          },
+          {
+            "nbt": "text.frame_1",
+            "storage": "weapons:tmp",
+            "interpret": true
+          },
+          {
+            "nbt": "text.enchantment_1",
+            "storage": "weapons:tmp",
+            "interpret": true
+          },
+          {
+            "text": "\udb00\udc20",
+            "font": "minecraft:space"
+          },
+          {
+            "nbt": "text.frame_2",
+            "storage": "weapons:tmp",
+            "interpret": true
+          },
+          {
+            "nbt": "text.enchantment_2",
+            "storage": "weapons:tmp",
+            "interpret": true
+          },
+          {
+            "text": "\udb00\udc20",
+            "font": "minecraft:space"
+          },
+          {
+            "nbt": "text.frame_3",
+            "storage": "weapons:tmp",
+            "interpret": true
+          },
+          {
+            "nbt": "text.enchantment_3",
+            "storage": "weapons:tmp",
+            "interpret": true
+          },
+          {
+            "text": "\udb00\udc20",
+            "font": "minecraft:space"
+          },
+          {
+            "nbt": "text.frame_4",
+            "storage": "weapons:tmp",
+            "interpret": true
+          },
+          {
+            "nbt": "text.enchantment_4",
+            "storage": "weapons:tmp",
+            "interpret": true
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "\udb00\udc05",
+            "font": "minecraft:space"
+          },
+          {
+            "nbt": "text.level_0",
+            "storage": "weapons:tmp",
+            "interpret": true
+          },
+          {
+            "text": "\udb00\udc20",
+            "font": "minecraft:space"
+          },
+          {
+            "nbt": "text.level_1",
+            "storage": "weapons:tmp",
+            "interpret": true
+          },
+          {
+            "text": "\udb00\udc20",
+            "font": "minecraft:space"
+          },
+          {
+            "nbt": "text.level_2",
+            "storage": "weapons:tmp",
+            "interpret": true
+          },
+          {
+            "text": "\udb00\udc20",
+            "font": "minecraft:space"
+          },
+          {
+            "nbt": "text.level_3",
+            "storage": "weapons:tmp",
+            "interpret": true
+          },
+          {
+            "text": "\udb00\udc20",
+            "font": "minecraft:space"
+          },
+          {
+            "nbt": "text.level_4",
+            "storage": "weapons:tmp",
+            "interpret": true
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "\udb00\udc19",
+            "font": "minecraft:space"
+          },
+          {
+            "text": "\ue000",
+            "font": "minecraft:tooltip/divider",
+            "color": "#D8D8D8"
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "No sub effects",
+            "font": "minecraft:default",
+            "color": "#AAAAAA",
+            "italic": true
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "\udb00\udc02",
+            "font": "minecraft:space"
+          },
+          {
+            "text": "\ue000",
+            "font": "minecraft:tooltip/identification/major",
+            "color": "#D8D8D8"
+          },
+          {
+            "text": "\udb00\udc01",
+            "font": "minecraft:space"
+          },
+          {
+            "text": "Self-sufficient:",
+            "color": "#D8D8D8"
+          },
+          {
+            "text": " Powder",
+            "color": "#AAAAAA"
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "Specials can no longer be",
+            "color": "#AAAAAA"
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "charged manually, but",
+            "color": "#AAAAAA"
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "accumulate 8% charge every",
+            "color": "#AAAAAA"
+          }
+        ]
+      },
+      {
+        "text": "",
+        "italic": false,
+        "extra": [
+          {
+            "text": "second.",
+            "color": "#AAAAAA"
+          }
+        ]
+      }
+    ],
+    "mode": "replace_all"
+  }
+]

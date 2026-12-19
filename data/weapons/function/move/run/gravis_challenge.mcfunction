@@ -1,0 +1,9 @@
+execute if score @s weapons.move_t matches 0 run data merge entity @e[type=minecraft:item_display, tag=weapons.mine, limit=1] {transformation: {translation: [-0.55f, -0.55f, 0.78f], left_rotation: [0.2903f, 0.5128f, 0.0468f, 0.8066f], scale: [1.0f, 1.0f, 1.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}, interpolation_duration: 1, start_interpolation: 0}
+execute if score @s weapons.move_t matches 1 run data merge entity @e[type=minecraft:item_display, tag=weapons.mine, limit=1] {transformation: {translation: [-0.18f, -0.12f, 0.76f], left_rotation: [0.4938f, 0.3104f, 0.0782f, 0.8085f], scale: [1.0f, 1.0f, 1.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}, interpolation_duration: 1, start_interpolation: 0}
+execute if score @s weapons.move_t matches 6 run data merge entity @e[type=minecraft:item_display, tag=weapons.mine, limit=1] {transformation: {translation: [-0.55f, -0.55f, 0.78f], left_rotation: [0.2903f, 0.5128f, 0.0468f, 0.8066f], scale: [1.0f, 1.0f, 1.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}, interpolation_duration: 3, start_interpolation: 0}
+execute if score @s weapons.move_t matches 1 run data modify storage weapons:tmp lead merge value {yaw: 0.0f, pitch: -41.0f}
+execute if score @s weapons.move_t matches 2..6 run data modify storage weapons:tmp lead merge value {yaw: 0.0f, pitch: -82.0f}
+execute if score @s weapons.move_t matches 7 run data modify storage weapons:tmp lead merge value {yaw: 0.0f, pitch: -54.7f}
+execute if score @s weapons.move_t matches 8 run data modify storage weapons:tmp lead merge value {yaw: 0.0f, pitch: -27.3f}
+execute if score @s weapons.move_t matches 2 run function weapons:ability/gravis/challenge/shout
+execute if score @s weapons.move_t matches 9.. run function weapons:move/finish

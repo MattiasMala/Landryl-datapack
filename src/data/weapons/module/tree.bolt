@@ -1,0 +1,264 @@
+# Skill trees (docs/spells). Each skill_tree(...) call in definitions/tree_*.bolt registers a
+# tree; load_trees() then generates
+#   weapons:tree/list                          shows the list of trees
+#   dialog weapons:skill_trees                 the same list in the dialog registry, with the dialog
+#                                              tag that puts it in the pause menu (read when the
+#                                              world is opened)
+# and for each tree
+#   weapons:tree/<category>/points             #mastery, #spent and #points (free skill points) of the player
+#   weapons:tree/<category>/node/<key>/state   #level (levels bought) and #state: 0 not enough linked
+#                                              nodes, 1 the next level can be bought, 2 not enough
+#                                              points, 3 every level bought
+#   weapons:tree/<category>/node/<key>/click   buys a level if #state is 1; an ultimate that is
+#                                              unlocked becomes the one in use, an ability bought
+#                                              goes into an empty slot of the loadout
+#                                              (weapons:loadout/<category>/use, fill); shows the
+#                                              tree again
+#   weapons:tree/<category>/open               builds the dialog of the tree for the player and shows it
+#   weapons:tree/<category>/reset              takes every level back, and empties the loadout
+#   weapons:tree/<category>/bonuses            as a player holding a weapon of the category: adds
+#                                              what the passives bought give to the sub effects
+#                                              (weapons:player/wear_weapon; landryl/tree.py Node.gives)
+#   previews/tree_<category>.png               the tree of a new player, of one at the mastery cap,
+#                                              and with everything bought
+# and previews/trees.png, every tree with everything bought.
+# The clicks arrive through the trigger weapons.tree (weapons:tree/trigger).
+# Model, shape and dialog contents live in landryl/tree.py; the tiles in landryl/glyphs.py; the icons
+# over the abilities and the ultimates in landryl/icons.py (font weapons:icons, written here first:
+# the layout check measures with it).
+
+from beet import Dialog, DialogTag, ErrorMessage
+from landryl.tree import AVAILABLE, COSTLY, DIALOG_PATH, LAUNCHER, LOCKED, MAXED, POINTS_PATH, POINTS_PER_LEVEL, STATUS_PATH, build_dialog, cell_path, check_layout, create_tree, launcher, mastery_objective, node_changes, node_objective, overview, preview, ultimate_objective
+from landryl.abilities import ABILITIES, LOADOUT_PICKED, ability_number, slot_objective
+from landryl.icons import write_icons
+from landryl.weapon import CATEGORIES
+from weapons:forge import ASSETS, METRICS, PREVIEWS, load_weapons
+
+# category → tree, in definition order
+TREES = {}
+GENERATED = []
+
+
+def ultimate(name, **fields):
+    """The first node of a style. A player uses one of the ultimates unlocked."""
+    return {"name": name, "kind": "ultimate", **fields}
+
+
+def ability(name, **fields):
+    """One of the three abilities of a style. tags: what kind of ability it is."""
+    return {"name": name, "kind": "ability", **fields}
+
+
+def moveset(name, **fields):
+    """A change to the main attack of the weapon."""
+    return {"name": name, "kind": "moveset", **fields}
+
+
+def effect(name, **fields):
+    """A sub effect: it changes how attacks and abilities act on what is around."""
+    return {"name": name, "kind": "effect", **fields}
+
+
+def passive(name, **fields):
+    """A bonus. levels: how many times it can be bought."""
+    return {"name": name, "kind": "passive", **fields}
+
+
+def keystone(name, **fields):
+    """A node that changes a rule of the style. needs: linked nodes it requires."""
+    return {"name": name, "kind": "keystone", **fields}
+
+
+def style(name, colour, text, nodes):
+    """One of the three styles of a tree. nodes: id in the shape → node."""
+    return {"name": name, "colour": colour, "text": text, "nodes": nodes}
+
+
+def skill_tree(**fields):
+    definition = create_tree(fields)
+    if definition.category in TREES:
+        raise ErrorMessage(f"Two skill trees for the category {definition.category!r}.")
+    TREES[definition.category] = definition
+    return definition
+
+
+def load_trees():
+    """Runs all definitions/*.bolt files (once), generates the functions of the trees (once)
+    and returns the trees."""
+    load_weapons()
+    if TREES and not GENERATED:
+        GENERATED.append(True)
+        write_icons(ASSETS.folder)
+        # in the order of the categories, whatever the order of the files
+        ordered = {}
+        for category_name in CATEGORIES:
+            if category_name in TREES:
+                ordered[category_name] = TREES[category_name]
+        TREES.clear()
+        TREES.update(ordered)
+        LIST_DIALOG = launcher(list(TREES.values()))
+        ctx.data[LAUNCHER] = Dialog(LIST_DIALOG)
+        # not required: after a /reload the registry of a world opened before the first build does not have it yet
+        ctx.data["minecraft:pause_screen_additions"] = DialogTag({"values": [{"id": LAUNCHER, "required": False}]})
+        function weapons:tree/list:
+            data modify storage weapons:tmp DIALOG_PATH set value LIST_DIALOG
+            function weapons:tree/show with storage weapons:tmp tree
+        built_trees = []
+        for definition in TREES.values():
+            built_trees.append((definition, generate_tree(definition, LIST_DIALOG)))
+        overview(METRICS, built_trees).save(PREVIEWS / "trees.png")
+    return TREES
+
+
+def tree_objectives():
+    """Scoreboards of the skill trees: the mastery level of every weapon category, and for each
+    tree the levels bought of every node and the ultimate in use."""
+    objectives = []
+    for category_name in CATEGORIES:
+        objectives.append(mastery_objective(category_name))
+    for definition in load_trees().values():
+        objectives.append(ultimate_objective(definition.category))
+        for entry in definition.entries:
+            objectives.append(node_objective(definition.category, entry.key))
+    return objectives
+
+
+def generate_tree(definition, list_dialog):
+    CATEGORY = definition.category
+    MASTERY = mastery_objective(CATEGORY)
+    ULTIMATE = ultimate_objective(CATEGORY)
+    built = build_dialog(definition, list_dialog)
+    check_layout(METRICS, definition, built)
+    preview(METRICS, definition, built).save(PREVIEWS / f"tree_{CATEGORY}.png")
+
+    # a passive that is a plain bonus to a sub effect: its levels × what a level gives
+    function f"weapons:tree/{CATEGORY}/bonuses":
+        scoreboard players set #t weapons.calc 0
+        for bonus_entry in definition.entries:
+            for stat_key, stat_amount in bonus_entry.node.gives.items():
+                BONUS_NODE = node_objective(CATEGORY, bonus_entry.key)
+                BONUS_STAT = f"weapons.id.{stat_key}"
+                scoreboard players set #t weapons.calc stat_amount
+                scoreboard players operation #t weapons.calc *= @s BONUS_NODE
+                scoreboard players operation @s BONUS_STAT += #t weapons.calc
+
+    function f"weapons:tree/{CATEGORY}/points":
+        # a player who never had a mastery level starts at 0
+        scoreboard players add @s MASTERY 0
+        scoreboard players operation #mastery weapons.calc = @s MASTERY
+        scoreboard players set #spent weapons.calc 0
+        for entry in definition.entries:
+            NODE_SCORE = node_objective(CATEGORY, entry.key)
+            LEVELS = entry.node.levels
+            FULL_COST = LEVELS * entry.node.cost
+            for bought in range(1, LEVELS):
+                PART_COST = bought * entry.node.cost
+                execute if score @s NODE_SCORE matches (bought) run scoreboard players add #spent weapons.calc PART_COST
+            execute if score @s NODE_SCORE matches (LEVELS).. run scoreboard players add #spent weapons.calc FULL_COST
+        scoreboard players set #points weapons.calc POINTS_PER_LEVEL
+        scoreboard players operation #points weapons.calc *= #mastery weapons.calc
+        scoreboard players operation #points weapons.calc -= #spent weapons.calc
+
+    for entry in definition.entries:
+        NODE_SCORE = node_objective(CATEGORY, entry.key)
+        NODE_COST = entry.node.cost
+        LEVELS = entry.node.levels
+        NEEDS = entry.node.needs
+        IS_ULTIMATE = entry.node.kind == "ultimate"
+
+        # reads #points (weapons:tree/<category>/points)
+        function f"weapons:tree/{CATEGORY}/node/{entry.key}/state":
+            scoreboard players add @s NODE_SCORE 0
+            scoreboard players operation #level weapons.calc = @s NODE_SCORE
+            if IS_ULTIMATE:
+                scoreboard players set #state weapons.calc AVAILABLE
+            else:
+                # how many of the linked nodes that can come before it are unlocked
+                scoreboard players set #near weapons.calc 0
+                for required_key in definition.requires(entry):
+                    REQUIRED_SCORE = node_objective(CATEGORY, required_key)
+                    execute if score @s REQUIRED_SCORE matches 1.. run scoreboard players add #near weapons.calc 1
+                scoreboard players set #state weapons.calc LOCKED
+                execute if score #near weapons.calc matches (NEEDS).. run scoreboard players set #state weapons.calc AVAILABLE
+                # a node with levels bought stays open
+                execute if score #level weapons.calc matches 1.. run scoreboard players set #state weapons.calc AVAILABLE
+            execute if score #state weapons.calc matches (AVAILABLE) unless score #points weapons.calc matches (NODE_COST).. run scoreboard players set #state weapons.calc COSTLY
+            execute if score #level weapons.calc matches (LEVELS).. run scoreboard players set #state weapons.calc MAXED
+
+        function f"weapons:tree/{CATEGORY}/node/{entry.key}/click":
+            function f"weapons:tree/{CATEGORY}/points"
+            function f"weapons:tree/{CATEGORY}/node/{entry.key}/state"
+            execute if score #state weapons.calc matches (AVAILABLE) run scoreboard players add @s NODE_SCORE 1
+            if entry.node.gives:
+                # the player state is computed again (weapons:player/check)
+                execute if score #state weapons.calc matches (AVAILABLE) run scoreboard players set @s weapons.held_uid -1
+            execute if score #state weapons.calc matches (AVAILABLE) run playsound minecraft:block.enchantment_table.use master @s ~ ~ ~ 1 1.3
+            if IS_ULTIMATE:
+                # bought now, or unlocked before and clicked: it becomes the ultimate in use (one
+                # that takes the place of another starts the super from empty)
+                USE = f"weapons:loadout/{CATEGORY}/use/{entry.style + 1}"
+                execute unless score #state weapons.calc matches (COSTLY) run function USE
+            elif entry.node.kind == "ability" and entry.key in ABILITIES[CATEGORY]:
+                # bought now: into the first empty slot of the loadout, if it is in none
+                FILL = f"weapons:loadout/{CATEGORY}/fill/{ability_number(CATEGORY, entry.key)}"
+                execute if score #state weapons.calc matches (AVAILABLE) run function FILL
+            execute if score #state weapons.calc matches (LOCKED) run playsound minecraft:block.note_block.bass master @s ~ ~ ~ 1 0.7
+            execute if score #state weapons.calc matches (COSTLY) run playsound minecraft:block.note_block.bass master @s ~ ~ ~ 1 0.7
+            function f"weapons:tree/{CATEGORY}/open"
+
+    BASE_DIALOG = built.dialog
+    function f"weapons:tree/{CATEGORY}/open":
+        function f"weapons:tree/{CATEGORY}/points"
+        # the tree of a player with nothing bought and no skill points
+        data modify storage weapons:tmp DIALOG_PATH set value BASE_DIALOG
+        # the skill points left, as text, in the title
+        data modify storage weapons:tmp args set value {sign: "", unit: ""}
+        execute store result storage weapons:tmp args.value int 1 run scoreboard players get #points weapons.calc
+        function weapons:text/number with storage weapons:tmp args
+        data modify storage weapons:tmp POINTS_PATH set from storage weapons:tmp string
+        # the tile of each node: its look, the end of its hover text and its click
+        for cell_index, entry in built.nodes:
+            CELL = cell_path(cell_index)
+            STATUS = f"{CELL}.{STATUS_PATH}"
+            function f"weapons:tree/{CATEGORY}/node/{entry.key}/state"
+            for change in node_changes(definition, entry):
+                LEVEL = change.level
+                STATE = change.state
+                MERGE = change.merge
+                NEW_STATUS = change.status
+                if change.in_use is None:
+                    if MERGE:
+                        execute if score #level weapons.calc matches (LEVEL) if score #state weapons.calc matches (STATE) run data modify storage weapons:tmp CELL merge value MERGE
+                    if NEW_STATUS:
+                        execute if score #level weapons.calc matches (LEVEL) if score #state weapons.calc matches (STATE) run data modify storage weapons:tmp STATUS set value NEW_STATUS
+                else:
+                    STYLE_NUMBER = entry.style + 1
+                    if change.in_use:
+                        execute if score #level weapons.calc matches (LEVEL) if score @s ULTIMATE matches (STYLE_NUMBER) run data modify storage weapons:tmp CELL merge value MERGE
+                        execute if score #level weapons.calc matches (LEVEL) if score @s ULTIMATE matches (STYLE_NUMBER) run data modify storage weapons:tmp STATUS set value NEW_STATUS
+                    else:
+                        execute if score #level weapons.calc matches (LEVEL) unless score @s ULTIMATE matches (STYLE_NUMBER) run data modify storage weapons:tmp CELL merge value MERGE
+                        execute if score #level weapons.calc matches (LEVEL) unless score @s ULTIMATE matches (STYLE_NUMBER) run data modify storage weapons:tmp STATUS set value NEW_STATUS
+        # a piece of line lights up when it joins two unlocked nodes
+        for cell_index, first_key, second_key, lit_colour in built.links:
+            LINK_COLOUR = f"{cell_path(cell_index)}.color"
+            FIRST_SCORE = node_objective(CATEGORY, first_key)
+            SECOND_SCORE = node_objective(CATEGORY, second_key)
+            execute if score @s FIRST_SCORE matches 1.. if score @s SECOND_SCORE matches 1.. run data modify storage weapons:tmp LINK_COLOUR set value lit_colour
+        function weapons:tree/show with storage weapons:tmp tree
+
+    function f"weapons:tree/{CATEGORY}/reset":
+        for entry in definition.entries:
+            NODE_SCORE = node_objective(CATEGORY, entry.key)
+            scoreboard players reset @s NODE_SCORE
+        scoreboard players reset @s ULTIMATE
+        if CATEGORY in ABILITIES:
+            for reset_slot in range(1, 4):
+                RESET_SLOT = slot_objective(CATEGORY, reset_slot)
+                scoreboard players reset @s RESET_SLOT
+        scoreboard players set @s LOADOUT_PICKED 0
+        scoreboard players set @s weapons.held_uid -1
+        playsound minecraft:block.grindstone.use master @s ~ ~ ~ 1 1
+        function f"weapons:tree/{CATEGORY}/open"
+
+    return built

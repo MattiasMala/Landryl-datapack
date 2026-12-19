@@ -1,0 +1,45 @@
+data modify storage weapons:hud line set value []
+scoreboard players operation #hud weapons.calc = @s weapons.super
+scoreboard players set #t weapons.calc 28
+scoreboard players operation #hud weapons.calc *= #t weapons.calc
+scoreboard players set #t weapons.calc 100000
+scoreboard players operation #hud weapons.calc /= #t weapons.calc
+data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue000\uf00f\uf00d\uf00b\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score @s weapons.ultimate.focus matches 1 run function weapons:hud/super/focus/1
+execute if score @s weapons.ultimate.focus matches 2 run function weapons:hud/super/focus/2
+execute if score @s weapons.ultimate.focus matches 3 run function weapons:hud/super/focus/3
+execute unless score @s weapons.ultimate.focus matches 1..3 run function weapons:hud/super/none
+function weapons:hud/mana
+execute unless score @s weapons.slot.focus.1 matches 1.. run data modify storage weapons:hud line append value {text: "\uf00c\ue098\uf00d\uf00b\uf005\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score @s weapons.slot.focus.1 matches 1 run function weapons:hud/slot/focus/1/1
+execute if score @s weapons.slot.focus.1 matches 2 run function weapons:hud/slot/focus/1/2
+execute if score @s weapons.slot.focus.1 matches 3 run function weapons:hud/slot/focus/1/3
+execute if score @s weapons.slot.focus.1 matches 4 run function weapons:hud/slot/focus/1/4
+execute if score @s weapons.slot.focus.1 matches 5 run function weapons:hud/slot/focus/1/5
+execute if score @s weapons.slot.focus.1 matches 6 run function weapons:hud/slot/focus/1/6
+execute if score @s weapons.slot.focus.1 matches 7 run function weapons:hud/slot/focus/1/7
+execute if score @s weapons.slot.focus.1 matches 8 run function weapons:hud/slot/focus/1/8
+execute if score @s weapons.slot.focus.1 matches 9 run function weapons:hud/slot/focus/1/9
+execute unless score @s weapons.slot.focus.2 matches 1.. run data modify storage weapons:hud line append value {text: "\uf00c\uf00a\uf006\uf002\ue098\uf00f\uf009", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score @s weapons.slot.focus.2 matches 1 run function weapons:hud/slot/focus/2/1
+execute if score @s weapons.slot.focus.2 matches 2 run function weapons:hud/slot/focus/2/2
+execute if score @s weapons.slot.focus.2 matches 3 run function weapons:hud/slot/focus/2/3
+execute if score @s weapons.slot.focus.2 matches 4 run function weapons:hud/slot/focus/2/4
+execute if score @s weapons.slot.focus.2 matches 5 run function weapons:hud/slot/focus/2/5
+execute if score @s weapons.slot.focus.2 matches 6 run function weapons:hud/slot/focus/2/6
+execute if score @s weapons.slot.focus.2 matches 7 run function weapons:hud/slot/focus/2/7
+execute if score @s weapons.slot.focus.2 matches 8 run function weapons:hud/slot/focus/2/8
+execute if score @s weapons.slot.focus.2 matches 9 run function weapons:hud/slot/focus/2/9
+execute unless score @s weapons.slot.focus.3 matches 1.. run data modify storage weapons:hud line append value {text: "\uf00e\uf008\uf004\ue098\uf00f\uf00b\uf009\uf007\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score @s weapons.slot.focus.3 matches 1 run function weapons:hud/slot/focus/3/1
+execute if score @s weapons.slot.focus.3 matches 2 run function weapons:hud/slot/focus/3/2
+execute if score @s weapons.slot.focus.3 matches 3 run function weapons:hud/slot/focus/3/3
+execute if score @s weapons.slot.focus.3 matches 4 run function weapons:hud/slot/focus/3/4
+execute if score @s weapons.slot.focus.3 matches 5 run function weapons:hud/slot/focus/3/5
+execute if score @s weapons.slot.focus.3 matches 6 run function weapons:hud/slot/focus/3/6
+execute if score @s weapons.slot.focus.3 matches 7 run function weapons:hud/slot/focus/3/7
+execute if score @s weapons.slot.focus.3 matches 8 run function weapons:hud/slot/focus/3/8
+execute if score @s weapons.slot.focus.3 matches 9 run function weapons:hud/slot/focus/3/9
+data modify storage weapons:hud line append value {text: "\uf00e\uf00c\uf00a", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+function weapons:hud/show with storage weapons:hud
+scoreboard players set @s weapons.hud 2

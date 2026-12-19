@@ -1,0 +1,14 @@
+execute if data storage weapons:tmp {char: "%"} run return run scoreboard players add #width weapons.calc 6
+execute if data storage weapons:tmp {char: "+"} run return run scoreboard players add #width weapons.calc 6
+execute if data storage weapons:tmp {char: "-"} run return run scoreboard players add #width weapons.calc 5
+execute if data storage weapons:tmp {char: "/"} run return run scoreboard players add #width weapons.calc 4
+execute if data storage weapons:tmp {char: "0"} run return run scoreboard players add #width weapons.calc 5
+execute if data storage weapons:tmp {char: "1"} run return run scoreboard players add #width weapons.calc 4
+execute if data storage weapons:tmp {char: "2"} run return run scoreboard players add #width weapons.calc 5
+execute if data storage weapons:tmp {char: "3"} run return run scoreboard players add #width weapons.calc 5
+execute if data storage weapons:tmp {char: "4"} run return run scoreboard players add #width weapons.calc 6
+execute if data storage weapons:tmp {char: "5"} run return run scoreboard players add #width weapons.calc 5
+execute if data storage weapons:tmp {char: "6"} run return run scoreboard players add #width weapons.calc 5
+execute if data storage weapons:tmp {char: "7"} run return run scoreboard players add #width weapons.calc 5
+execute if data storage weapons:tmp {char: "8"} run return run scoreboard players add #width weapons.calc 5
+execute if data storage weapons:tmp {char: "9"} run return run scoreboard players add #width weapons.calc 5

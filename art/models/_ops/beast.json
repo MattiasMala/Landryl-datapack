@@ -1,0 +1,389 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "hump",
+   "from": [
+    3,
+    6,
+    0
+   ],
+   "to": [
+    13,
+    15,
+    8
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "head",
+   "from": [
+    4.5,
+    4.5,
+    -5
+   ],
+   "to": [
+    11.5,
+    10.5,
+    0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    36,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "body",
+   "from": [
+    3.5,
+    4.5,
+    7
+   ],
+   "to": [
+    12.5,
+    12.5,
+    16
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    17
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "rump",
+   "from": [
+    4,
+    4.5,
+    14.5
+   ],
+   "to": [
+    12,
+    11,
+    20
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    36,
+    17
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "snout",
+   "from": [
+    6,
+    3,
+    -7
+   ],
+   "to": [
+    10,
+    6.5,
+    -4.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    34
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "tusk_w",
+   "from": [
+    4.9,
+    3.4,
+    -6.7
+   ],
+   "to": [
+    5.8,
+    6.1,
+    -5.8
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    14,
+    34
+   ],
+   "origin": [
+    5.35,
+    3.6,
+    -6.25
+   ],
+   "rotation": [
+    0,
+    0,
+    18
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "tusk_e",
+   "from": [
+    10.2,
+    3.4,
+    -6.7
+   ],
+   "to": [
+    11.1,
+    6.1,
+    -5.8
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    14,
+    34
+   ],
+   "origin": [
+    10.65,
+    3.6,
+    -6.25
+   ],
+   "rotation": [
+    0,
+    0,
+    -18
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "horn_w",
+   "from": [
+    4.3,
+    7.9,
+    -6.9
+   ],
+   "to": [
+    5.8,
+    9.4,
+    -0.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    18,
+    34
+   ],
+   "origin": [
+    5.05,
+    8.65,
+    -0.5
+   ],
+   "rotation": [
+    0,
+    16,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "horn_e",
+   "from": [
+    10.2,
+    7.9,
+    -6.9
+   ],
+   "to": [
+    11.7,
+    9.4,
+    -0.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    18,
+    34
+   ],
+   "origin": [
+    10.95,
+    8.65,
+    -0.5
+   ],
+   "rotation": [
+    0,
+    -16,
+    0
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "leg_fw",
+   "from": [
+    4,
+    0,
+    0.5
+   ],
+   "to": [
+    6.5,
+    6.5,
+    3
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    36,
+    34
+   ],
+   "origin": [
+    5.25,
+    6,
+    1.75
+   ],
+   "rotation": [
+    -30,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "leg_hw",
+   "from": [
+    4,
+    0,
+    12
+   ],
+   "to": [
+    6.5,
+    6.5,
+    14.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    36,
+    34
+   ],
+   "origin": [
+    5.25,
+    6,
+    13.25
+   ],
+   "rotation": [
+    30,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "leg_fe",
+   "from": [
+    9.5,
+    0,
+    0.5
+   ],
+   "to": [
+    12,
+    6.5,
+    3
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    48,
+    34
+   ],
+   "origin": [
+    10.75,
+    6,
+    1.75
+   ],
+   "rotation": [
+    -30,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "leg_he",
+   "from": [
+    9.5,
+    0,
+    12
+   ],
+   "to": [
+    12,
+    6.5,
+    14.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    48,
+    34
+   ],
+   "origin": [
+    10.75,
+    6,
+    13.25
+   ],
+   "rotation": [
+    30,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "tail",
+   "from": [
+    7.4,
+    8,
+    19.5
+   ],
+   "to": [
+    8.6,
+    11,
+    20.7
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    44
+   ]
+  },
+  {
+   "op": "add_texture",
+   "name": "beast",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACrklEQVR4nO2aPQ7qMAyAbYvLwMzAxC3gAIyoLByEqeIQHKNTB0YEx+mTK4z88pI2hbSvUfJJVdLEza+TOAaEHp7PZwMeHA4HHzGo6xq9BD3b0FWvT10EiUOQOASJQ5A4OLdN8Ha7Weurqgq22+0/oQuX/H6/x6g0YLfbtY+gO23m6XSXfLQaEApTA9C3g1NxvV47VbuPvqUR3RKQTo2VTo/Ho434hpoh3w4px9ZQM61PxkeewbHX3FBMFR0bgsShPtXpSveRHaq6U4PJL4HqPfq2WePQNZtmPFQ5s1gC27fp6GqYlhnyrcibMrY6pgJ9hHyMJR9L8BtniKYoiqYsy4/xtlqtUNI2m03zTd0EkcAdPR6P7WSwtciEsGIJIoE774r/MhAEiUOQOASJs4AZb3r6Wmu7RGnO5/NfRyqfDLqsuq4/vga+b8jpQRBB54fC33IZuizuvNgaHJcBIpgZMjO/lsNl6IHUjhKOizbgHO8CMnvfaoHMtDkItoFYwEw14JeJEe+v0qZ2EHTnxe9AMDNE/X+5G2gNkFDfQbSWLWCmyMzJe99y0ANm7iGiCWVZfjZHkcE57gFT1keQOASJQ5A4qF/Ma6Xp5DCdCk3TNK/Xq3VMdFXCchyyLNMnb2uP+AAYl6Gk97PL5eJsdxANaN6dWi6Xn3iMECQOfnsMmj81IyKGWAJD2zPUYDKXz8JVoM3w0HldHY52CVRVBff7vX1sbmtXXkj6yjbzuT1d9OWTmbBer9vHRldeKMybmw4lX6fr9khndac535YuYKiGhzoJTqeT9T9Arv8G8XEnnTQHw5Zu7gEIgYjlKDT3LoSZMfZAOgfg+ba6xOIK4ZaKAYLEwT7DY+r7+dSQuIj4ReI6TIKiKBp+WBu0P/1/tyuTyWQymUwmk8lkMpkMjMEfxchZKdVVPA4AAAAASUVORK5CYII=",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "op": "assign_texture",
+   "texture": "beast",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

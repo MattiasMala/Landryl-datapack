@@ -1,0 +1,21 @@
+data modify storage weapons:tmp effective set value {}
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[0]
+execute if data storage weapons:tmp current{key: "thunder_damage"} run function weapons:test_gravis__viridis/stat/thunder_damage/value
+execute if data storage weapons:tmp current{key: "critical_rate"} run function weapons:test_gravis__viridis/stat/critical_rate/value
+execute if data storage weapons:tmp current{key: "critical_damage_bonus"} run function weapons:test_gravis__viridis/stat/critical_damage_bonus/value
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[1]
+execute if data storage weapons:tmp current{key: "thunder_damage"} run function weapons:test_gravis__viridis/stat/thunder_damage/value
+execute if data storage weapons:tmp current{key: "critical_rate"} run function weapons:test_gravis__viridis/stat/critical_rate/value
+execute if data storage weapons:tmp current{key: "critical_damage_bonus"} run function weapons:test_gravis__viridis/stat/critical_damage_bonus/value
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[2]
+execute if data storage weapons:tmp current{key: "thunder_damage"} run function weapons:test_gravis__viridis/stat/thunder_damage/value
+execute if data storage weapons:tmp current{key: "critical_rate"} run function weapons:test_gravis__viridis/stat/critical_rate/value
+execute if data storage weapons:tmp current{key: "critical_damage_bonus"} run function weapons:test_gravis__viridis/stat/critical_damage_bonus/value
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[3]
+execute if data storage weapons:tmp current{key: "thunder_damage"} run function weapons:test_gravis__viridis/stat/thunder_damage/value
+execute if data storage weapons:tmp current{key: "critical_rate"} run function weapons:test_gravis__viridis/stat/critical_rate/value
+execute if data storage weapons:tmp current{key: "critical_damage_bonus"} run function weapons:test_gravis__viridis/stat/critical_damage_bonus/value

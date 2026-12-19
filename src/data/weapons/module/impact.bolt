@@ -1,0 +1,185 @@
+# The weight of a blow (docs/combat; what it is made of and every number: landryl/impact.py; the
+# functions that heave the ground and shake the view: src/data/weapons/function/impact/).
+# The functions of the abilities ask for it where and when a blow lands with
+#   impact(kind, power=1, crater=None, trench=0, shake=None, hollow=0)
+# at the position of the command: the point that is struck (the ground under a weapon, where a
+# projectile stopped, the feet of who is hit), never where the player who struck stands unless
+# that is the same place. make_impact(), run by weapons:load once every function that asks for
+# blows is compiled, generates for the blows in use
+#   weapons:impact/hit/<n>              at the place of the blow: its sounds, its particles,
+#                                       the ground it heaves, the views it shakes
+#   weapons:impact/ground/<g>           at the middle of the block of the blow: finds the
+#                                       ground under it (3 blocks at most)
+#   weapons:impact/heave/<g>            over the struck block: one heap by chance
+#   weapons:impact/crater/<blocks>_<flat>/<heap>   the columns of a crater, as it is turned
+#   weapons:impact/trench/<blocks>/<heap>          the columns of a trench ahead
+#   weapons:impact/rubble/<power>/<heap>           the pieces of the struck block thrown up
+# and the files of the cracks of a chipped block in the resource pack.
+from landryl.impact import CHIP_ITEM, CHIP_TEXTURES, HOLD, PUFFS, SHAKE_RINGS, SOUNDS, VARIANTS, crater_columns, heave_data, impact_of, piece_data, piece_start, rubble, trench_columns
+from landryl.vfx import DISPLAYS, OPTIONS
+from weapons:vfx import VFX_ASSETS
+
+# the blows in use: the number of one is its place + 1
+IMPACTS = []
+# a heap is turned by a quarter turn or more by chance
+QUARTERS = (0, 90, 180, -90)
+
+
+def impact(kind, power=1, crater=None, trench=0, shake=None, hollow=0):
+    """The weight of a blow at the position of the command: sounds and particles of its
+    `kind` (landryl/impact.py KINDS), more of them with its `power` (1: a blow that lands, 2: a
+    heavy blow, 3: an ultimate), the ground heaved around it and the view of the players near
+    it shaken, as the kind and the power say. `crater`: blocks across half the crater instead
+    (0: the ground holds); `hollow`: blocks across half its middle that stays flat (something
+    lies there); `trench`: blocks of ground thrown up along the line ahead of the command;
+    `shake`: hundredths of a degree instead (0: no shake). One blow, one impact: at the point
+    that is struck, not once for each enemy it hits."""
+    made = impact_of(kind, power, crater, trench, shake, hollow)
+    if made not in IMPACTS:
+        IMPACTS.append(made)
+    NUMBER = IMPACTS.index(made) + 1
+    function f"weapons:impact/hit/{NUMBER}"
+
+
+def draw(puff):
+    """The particles of a Puff around the position of the command."""
+    UP = puff.up
+    if puff.particle == "flash":
+        FLASH = [puff.colour[0], puff.colour[1], puff.colour[2], 1.0]
+        particle minecraft:flash{color: FLASH} ~ ~UP ~ 0 0 0 0 1 force
+    else:
+        PARTICLE = f"minecraft:{puff.particle}"
+        SPREAD = puff.spread
+        HIGH = puff.high
+        SPEED = puff.speed
+        COUNT = puff.count
+        particle PARTICLE ~ ~UP ~ SPREAD HIGH SPREAD SPEED COUNT force
+
+
+def make_impact():
+    grounds = []
+    for impact_index, made in enumerate(IMPACTS):
+        NUMBER = impact_index + 1
+        function f"weapons:impact/hit/{NUMBER}":
+            for sound in SOUNDS[made.kind][made.power]:
+                SOUND = f"minecraft:{sound.name}"
+                VOLUME = sound.volume
+                PITCH = sound.pitch
+                playsound SOUND player @a ~ ~ ~ VOLUME PITCH
+            for puff in PUFFS[made.kind][made.power]:
+                draw(puff)
+            if made.crater or made.trench:
+                ground = (made.crater, made.hollow, made.trench, made.power)
+                if ground not in grounds:
+                    grounds.append(ground)
+                GROUND_NUMBER = grounds.index(ground) + 1
+                # the ground is shown heaved by display entities: not when the option of the world says none is made (landryl/vfx.py DISPLAYS)
+                execute unless score DISPLAYS OPTIONS matches 0 rotated ~ 0 align xyz positioned ~0.5 ~ ~0.5 run function f"weapons:impact/ground/{GROUND_NUMBER}"
+            if made.shake:
+                # the players near the blow: the nearer, the more (never less than a shake they already have)
+                ring_start = 0.0
+                for ring in SHAKE_RINGS:
+                    RING_FROM = round(ring_start, 1)
+                    RING_TO = round(made.reach * ring[0], 1)
+                    RING_SHAKE = round(made.shake * ring[1])
+                    scoreboard players set #i.shake weapons.calc RING_SHAKE
+                    scoreboard players operation @a[distance=(RING_FROM)..(RING_TO)] weapons.shake > #i.shake weapons.calc
+                    ring_start = made.reach * ring[0]
+
+    craters = []
+    trenches = []
+    powers = []
+    for ground_index, ground in enumerate(grounds):
+        GROUND_NUMBER = ground_index + 1
+        GROUND_CRATER = ground[0]
+        GROUND_FLAT = ground[1]
+        GROUND_TRENCH = ground[2]
+        GROUND_POWER = ground[3]
+        GROUND_HOLD = HOLD[ground[3]]
+        if ground[0] and (ground[0], ground[1]) not in craters:
+            craters.append((ground[0], ground[1]))
+        if ground[2] and ground[2] not in trenches:
+            trenches.append(ground[2])
+        if ground[3] not in powers:
+            powers.append(ground[3])
+        # At the middle of the block of the blow, level: the ground it strikes is the first
+        # block under it that is not free, 3 blocks down at most (a blow higher in the air
+        # leaves the ground alone); a blow inside a block (a projectile that stopped in it)
+        # strikes that block, when the block over it is free. The heap is made over the
+        # struck block: in the free block on it.
+        function f"weapons:impact/ground/{GROUND_NUMBER}":
+            execute unless block ~ ~ ~ #weapons:passable run return run execute positioned ~ ~1 ~ if block ~ ~ ~ #weapons:passable run function f"weapons:impact/heave/{GROUND_NUMBER}"
+            for ground_drop in range(4):
+                GROUND_DOWN = -ground_drop
+                execute positioned ~ ~GROUND_DOWN ~ unless block ~ ~-1 ~ #weapons:passable run return run function f"weapons:impact/heave/{GROUND_NUMBER}"
+        function f"weapons:impact/heave/{GROUND_NUMBER}":
+            scoreboard players set #i.hold weapons.calc GROUND_HOLD
+            if ground[0]:
+                execute store result score #i.pick weapons.calc run random value 0..(VARIANTS * 4 - 1)
+                for crater_heap in range(VARIANTS):
+                    for crater_quarter in range(4):
+                        CRATER_PICK = crater_heap * 4 + crater_quarter
+                        CRATER_YAW = QUARTERS[crater_quarter]
+                        execute if score #i.pick weapons.calc matches (CRATER_PICK) rotated CRATER_YAW 0 run function f"weapons:impact/crater/{GROUND_CRATER}_{GROUND_FLAT}/{crater_heap}"
+            if ground[2]:
+                execute store result score #i.pick weapons.calc run random value 0..(VARIANTS - 1)
+                for trench_heap in range(VARIANTS):
+                    execute if score #i.pick weapons.calc matches (trench_heap) run function f"weapons:impact/trench/{GROUND_TRENCH}/{trench_heap}"
+            # pieces of the struck block fly up, when it is ground
+            execute if block ~ ~-1 ~ #weapons:ground run function f"weapons:impact/rubble/{GROUND_POWER}"
+
+    # The columns of a heap: what the copy of the block of a column remembers (storage
+    # weapons:tmp heave) and how heavy the cracks of a block that stands there are (#i.chip),
+    # then the column (weapons:impact/column). A column of the flat middle only chips.
+    for crater in craters:
+        for pit_heap in range(VARIANTS):
+            function f"weapons:impact/crater/{crater[0]}_{crater[1]}/{pit_heap}":
+                pit_chip = -1
+                for pit_column in crater_columns(crater[0], crater[1], pit_heap):
+                    PIT_X = pit_column.x
+                    PIT_Z = pit_column.z
+                    PIT_CHIP = pit_column.chip
+                    if pit_column.chip != pit_chip:
+                        scoreboard players set #i.chip weapons.calc PIT_CHIP
+                        pit_chip = pit_column.chip
+                    if pit_column.lift:
+                        PIT_DATA = heave_data(pit_column)
+                        data modify storage weapons:tmp heave set value PIT_DATA
+                        execute positioned ^PIT_X ^ ^PIT_Z align xyz positioned ~0.5 ~ ~0.5 run function weapons:impact/column
+                    else:
+                        execute positioned ^PIT_X ^ ^PIT_Z align xyz positioned ~0.5 ~ ~0.5 if block ~ ~ ~ #weapons:ground run function weapons:impact/chips
+    for length in trenches:
+        for ditch_heap in range(VARIANTS):
+            function f"weapons:impact/trench/{length}/{ditch_heap}":
+                ditch_chip = -1
+                for ditch_column in trench_columns(length, ditch_heap):
+                    DITCH_LEFT = ditch_column.x
+                    DITCH_AHEAD = ditch_column.z
+                    DITCH_CHIP = ditch_column.chip
+                    DITCH_DATA = heave_data(ditch_column)
+                    if ditch_column.chip != ditch_chip:
+                        scoreboard players set #i.chip weapons.calc DITCH_CHIP
+                        ditch_chip = ditch_column.chip
+                    data modify storage weapons:tmp heave set value DITCH_DATA
+                    execute positioned ^DITCH_LEFT ^ ^DITCH_AHEAD align xyz positioned ~0.5 ~ ~0.5 run function weapons:impact/column
+    for power in powers:
+        POWER = power
+        function f"weapons:impact/rubble/{POWER}":
+            execute store result score #i.pick weapons.calc run random value 0..(VARIANTS * 4 - 1)
+            for rubble_heap in range(VARIANTS):
+                for rubble_quarter in range(4):
+                    RUBBLE_PICK = rubble_heap * 4 + rubble_quarter
+                    RUBBLE_YAW = QUARTERS[rubble_quarter]
+                    execute if score #i.pick weapons.calc matches (RUBBLE_PICK) rotated RUBBLE_YAW 0 run function f"weapons:impact/rubble/{POWER}/{rubble_heap}"
+            # crumbs of the struck block, read from a piece of it
+            execute as @e[type=minecraft:item_display, tag=weapons.rubble, distance=..0.1, limit=1] run function weapons:impact/crumbs with entity @s item
+        for flying_heap in range(VARIANTS):
+            function f"weapons:impact/rubble/{POWER}/{flying_heap}":
+                for flying in rubble(power, flying_heap):
+                    FLYING_START = piece_start(flying)
+                    FLYING_DATA = piece_data(flying)
+                    data modify storage weapons:tmp piece set value FLYING_START
+                    data modify storage weapons:tmp heave set value FLYING_DATA
+                    execute summon minecraft:item_display run function weapons:impact/piece
+
+    VFX_ASSETS.cracks(CHIP_ITEM, CHIP_TEXTURES)

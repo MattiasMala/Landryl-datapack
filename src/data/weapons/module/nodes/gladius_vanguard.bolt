@@ -1,0 +1,166 @@
+# Sub effects, keystone and passives of the Vanguard style of the Gladius skill tree
+# (definitions/tree_gladius.bolt, docs/spells/nodes/gladius_vanguard.md; which of them are
+# made: landryl/nodes.py). make_vanguard() is run by weapons:ability/gladius, after its
+# abilities and ultimates are made.
+#   Collision          an enemy a pushing sweep struck is watched for a few ticks: a wall
+#                      right behind it, or another enemy within a block, and both take 60%
+#   Earthsplitter      Mortal Strike also cracks the ground in a line 6 blocks long: the
+#                      enemies on it take 80%, and the line becomes a trench
+#   Cut the Line       after each sweep, the projectiles of the game in front of the player
+#                      that no player shot are cut out of the air
+#   Vortex             when Bladestorm or Sweeping Edge starts, the enemies within 7 blocks
+#                      are first pulled in
+#   Unstoppable Force  the hits of the player are never critical, deal 20% more and push
+#                      twice as far
+# Second Wind (a plain bonus to Life Steal) is read centrally, with the plain bonuses of
+# every tree. The numbers the texts do not give are choices to tune.
+from weapons:abilities import CAST, around, brand, hit, hook, mark, nearest, node, pull
+from weapons:vfx import cracks, vfx
+from weapons:impact import impact
+from landryl.combat import ATTACKS
+
+COLLISION_FACTOR = 600  # thousandths of a hit: the text's 60% damage
+COLLISION_TICKS = 8  # ticks an enemy a pushing sweep struck is watched, to tune
+RUN_INTO = 1  # blocks to the enemy it runs into: the text's "within a block"
+EARTH_FACTOR = 800  # thousandths of a hit: the text's 80% damage
+EARTH_LENGTH = 6  # blocks of the cracked line: the text's 6 blocks
+CUT_AHEAD = 1.5  # blocks ahead of the eyes the middle of the cut swing is, to tune
+CUT_REACH = 2.0  # blocks around that middle cleared of projectiles, to tune
+VORTEX_REACH = 7  # blocks the pull reaches: the text's 7 blocks
+FORCE_FACTOR = 1200  # thousandths: the text's 20% more damage
+
+
+def make_vanguard():
+    ATTACK = ATTACKS["gladius"]
+
+    # -------------------------------------------------------------- Collision
+    COLLISION = node("gladius", "collision")
+    COLLIDED = mark("collision_watch", each="weapons:node/gladius/collision/watch")
+    COLLIDED_BY = f"{COLLIDED}.by"
+
+    # after a melee hit of an attack: a sweep that pushes leaves the watch on who it struck
+    hook("swing", "weapons:node/gladius/collision/swept", COLLISION)
+
+    # as the player, after a sweep that hit: only a sweep that pushes (Knockback on the
+    # weapon, or the push of Sweeping Edge) is watched
+    function weapons:node/gladius/collision/swept:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute unless score #s.count weapons.calc matches 1.. run return 0
+        execute unless score #p.knockback weapons.calc matches 1.. run return 0
+        brand(COLLIDED, COLLISION_TICKS)
+
+    # Sweeping Edge pushes back: its sweep watches too
+    append function weapons:ability/gladius/sweeping_edge/hit:
+        execute if score @s COLLISION matches 1.. run function weapons:node/gladius/collision/swept
+
+    # as a watched enemy, at its position, every tick: a wall right behind the push (away
+    # from who pushed it), or another enemy within a block? Then it crashed: it takes the
+    # collision hit of who pushed it, and so does the enemy it ran into
+    function weapons:node/gladius/collision/watch:
+        scoreboard players operation #by weapons.calc = @s COLLIDED_BY
+        execute as @a if score @s weapons.pid = #by weapons.calc if score @s COLLISION matches 1.. if score @s weapons.attack matches (ATTACK) run tag @s add weapons.pusher
+        execute unless entity @a[tag=weapons.pusher] run return 0
+        scoreboard players set #crashed weapons.calc 0
+        execute facing entity @a[tag=weapons.pusher, limit=1] feet rotated ~ 0 positioned ^ ^0.5 ^-1 unless block ~ ~ ~ #weapons:passable run scoreboard players set #crashed weapons.calc 1
+        tag @s add weapons.bumping
+        nearest(RUN_INTO, "weapons.bumped", "weapons.bumping")
+        tag @s remove weapons.bumping
+        execute if entity @e[tag=weapons.bumped] run scoreboard players set #crashed weapons.calc 1
+        execute unless score #crashed weapons.calc matches 1 run return run tag @a[tag=weapons.pusher] remove weapons.pusher
+        tag @s add weapons.target
+        tag @e[tag=weapons.bumped] add weapons.target
+        tag @e[tag=weapons.bumped] remove weapons.bumped
+        scoreboard players set @s COLLIDED 1
+        execute positioned ~ ~1 ~:
+            vfx("burst", "fire", size=1.6)
+        impact("slam", 1)
+        execute as @a[tag=weapons.pusher, limit=1]:
+            hit(COLLISION_FACTOR)
+        tag @a[tag=weapons.pusher] remove weapons.pusher
+
+    # -------------------------------------------------------------- Earthsplitter
+    EARTHSPLITTER = node("gladius", "earthsplitter")
+
+    append function weapons:ability/gladius/mortal_strike/hit:
+        execute if score @s EARTHSPLITTER matches 1.. run function weapons:node/gladius/earthsplitter/crack
+
+    # as the player, at their position, as Mortal Strike lands: the ground cracks along a
+    # line ahead, and the enemies on it take the hit
+    function weapons:node/gladius/earthsplitter/crack:
+        execute anchored eyes positioned ^ ^ ^ anchored feet run function weapons:move/area/line_6
+        hit(EARTH_FACTOR)
+        impact("slam", 2, crater=0, trench=EARTH_LENGTH)
+        execute rotated ~ 0 positioned ^ ^0.1 ^3:
+            cracks("fire", kind="ground", size=4.0, ticks=2)
+
+    # -------------------------------------------------------------- Cut the Line
+    CUT_THE_LINE = node("gladius", "cut_the_line")
+    hook("swing", "weapons:node/gladius/cut_the_line/swing", CUT_THE_LINE)
+
+    # as the player, after a sweep of theirs (hit or not): the projectiles in front of them
+    # are reached by the cut
+    function weapons:node/gladius/cut_the_line/swing:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute anchored eyes positioned ^ ^ ^CUT_AHEAD anchored feet as @e[type=#minecraft:impact_projectiles, distance=..(CUT_REACH)] at @s run function weapons:node/gladius/cut_the_line/cut
+
+    # as a projectile a sweep reaches: one that no player shot is cut out of the air
+    function weapons:node/gladius/cut_the_line/cut:
+        execute on origin if entity @s[type=player] run return 0
+        vfx("spark", "fire", size=0.8)
+        playsound minecraft:entity.item.break player @a ~ ~ ~ 0.5 1.4
+        kill @s
+
+    # -------------------------------------------------------------- Vortex
+    VORTEX = node("gladius", "vortex")
+    BLADESTORM_CAST = CAST.index(("gladius", "bladestorm")) + 1
+    EDGE_CAST = CAST.index(("gladius", "sweeping_edge")) + 1
+    hook("begun", "weapons:node/gladius/vortex/begun", VORTEX)
+
+    # as the player, when an ability of theirs starts, before it acts: Bladestorm and
+    # Sweeping Edge first pull the enemies in
+    function weapons:node/gladius/vortex/begun:
+        execute if score #cast.number weapons.calc matches (BLADESTORM_CAST) run return run function weapons:node/gladius/vortex/pull
+        execute if score #cast.number weapons.calc matches (EDGE_CAST) run return run function weapons:node/gladius/vortex/pull
+
+    # as the player, at their position: the enemies within 7 blocks are thrown towards them
+    function weapons:node/gladius/vortex/pull:
+        around(VORTEX_REACH, "weapons.vortex")
+        tag @e[type=minecraft:armor_stand, tag=weapons.vortex, tag=!weapons.dummy] remove weapons.vortex
+        execute as @e[tag=weapons.vortex]:
+            pull()
+        tag @e[tag=weapons.vortex] remove weapons.vortex
+        execute positioned ~ ~0.1 ~:
+            vfx("ring", "fire", kind="ground", size=14.0, ticks=1)
+        playsound minecraft:item.trident.riptide_1 player @a ~ ~ ~ 0.7 0.8
+
+    # -------------------------------------------------------------- Unstoppable Force
+    UNSTOPPABLE = node("gladius", "unstoppable_force")
+    hook("payload", "weapons:node/gladius/unstoppable_force/payload", UNSTOPPABLE)
+    hook("hit", "weapons:node/gladius/unstoppable_force/calmed")
+
+    # as the player whose hit was just rolled: never a critical hit, 20% more damage, and
+    # twice the push
+    function weapons:node/gladius/unstoppable_force/payload:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute if score #p.crit weapons.calc matches 1 run function weapons:node/gladius/unstoppable_force/calm
+        scoreboard players set #t weapons.calc FORCE_FACTOR
+        scoreboard players operation #p.damage weapons.calc *= #t weapons.calc
+        scoreboard players operation #p.damage weapons.calc /= #thousand weapons.calc
+        scoreboard players operation #p.knockback weapons.calc += #p.knockback weapons.calc
+
+    # the critical hit the roll gave is taken back
+    function weapons:node/gladius/unstoppable_force/calm:
+        scoreboard players operation #p.damage weapons.calc *= #thousand weapons.calc
+        scoreboard players operation #p.damage weapons.calc /= #p.critx weapons.calc
+        scoreboard players set #p.crit weapons.calc 0
+
+    # as an enemy about to take a hit a mark made critical: the keystone of the attacker
+    # takes the critical back
+    function weapons:node/gladius/unstoppable_force/calmed:
+        execute unless score #hit_crit weapons.calc matches 1 run return 0
+        scoreboard players set #calm weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s UNSTOPPABLE matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #calm weapons.calc 1
+        execute unless score #calm weapons.calc matches 1 run return 0
+        scoreboard players operation #hit_damage weapons.calc *= #thousand weapons.calc
+        scoreboard players operation #hit_damage weapons.calc /= #p.critx weapons.calc
+        scoreboard players set #hit_crit weapons.calc 0

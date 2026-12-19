@@ -1,0 +1,582 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "rail",
+   "from": [
+    6,
+    10.5,
+    -7
+   ],
+   "to": [
+    10,
+    13.5,
+    19
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    8,
+    12,
+    8
+   ],
+   "rotation": [
+    4,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "skid_w",
+   "from": [
+    1,
+    0,
+    -2
+   ],
+   "to": [
+    4,
+    2.5,
+    16
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    29
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "skid_e",
+   "from": [
+    12,
+    0,
+    -2
+   ],
+   "to": [
+    15,
+    2.5,
+    16
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    29
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "cross_f",
+   "from": [
+    4,
+    0.5,
+    -2
+   ],
+   "to": [
+    12,
+    2.5,
+    0.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    42,
+    29
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "cross_b",
+   "from": [
+    4,
+    0.5,
+    10
+   ],
+   "to": [
+    12,
+    2.5,
+    12.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    42,
+    29
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "axle",
+   "from": [
+    0,
+    2.25,
+    16.25
+   ],
+   "to": [
+    16,
+    3.75,
+    17.75
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    50
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "wheel_w",
+   "from": [
+    -0.5,
+    0,
+    14
+   ],
+   "to": [
+    1,
+    6,
+    20
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    36,
+    50
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "wheel_e",
+   "from": [
+    15,
+    0,
+    14
+   ],
+   "to": [
+    16.5,
+    6,
+    20
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    36,
+    50
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "latch",
+   "from": [
+    7,
+    13.1,
+    12
+   ],
+   "to": [
+    9,
+    14.3,
+    13.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    52,
+    50
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "handle_w",
+   "from": [
+    2.4,
+    12,
+    16
+   ],
+   "to": [
+    3.4,
+    16,
+    17
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    60,
+    50
+   ],
+   "origin": [
+    2.9,
+    12,
+    16.5
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "post",
+   "from": [
+    6,
+    2.5,
+    4
+   ],
+   "to": [
+    10,
+    9,
+    11
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    62
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "swivel",
+   "from": [
+    5,
+    9,
+    5
+   ],
+   "to": [
+    11,
+    10.5,
+    11
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    22,
+    62
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "frame_w",
+   "from": [
+    2,
+    10,
+    -7
+   ],
+   "to": [
+    6,
+    14,
+    -3
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    46,
+    62
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "frame_e",
+   "from": [
+    10,
+    10,
+    -7
+   ],
+   "to": [
+    14,
+    14,
+    -3
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    46,
+    62
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "arm_w",
+   "from": [
+    -6.5,
+    11,
+    -6
+   ],
+   "to": [
+    3,
+    13,
+    -4.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    76
+   ],
+   "origin": [
+    3,
+    12,
+    -5.25
+   ],
+   "rotation": [
+    0,
+    25,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "arm_e",
+   "from": [
+    13,
+    11,
+    -6
+   ],
+   "to": [
+    22.5,
+    13,
+    -4.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    76
+   ],
+   "origin": [
+    13,
+    12,
+    -5.25
+   ],
+   "rotation": [
+    0,
+    -25,
+    0
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "str_back_w",
+   "from": [
+    -11.35,
+    11.75,
+    12.2
+   ],
+   "to": [
+    8,
+    12.25,
+    12.8
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    80
+   ],
+   "origin": [
+    8,
+    12,
+    12.5
+   ],
+   "rotation": [
+    0,
+    -45.2,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "str_back_e",
+   "from": [
+    8,
+    11.75,
+    12.2
+   ],
+   "to": [
+    27.35,
+    12.25,
+    12.8
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    80
+   ],
+   "origin": [
+    8,
+    12,
+    12.5
+   ],
+   "rotation": [
+    0,
+    45.2,
+    0
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "drum",
+   "from": [
+    3.5,
+    11,
+    15.5
+   ],
+   "to": [
+    12.5,
+    13,
+    17.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    34,
+    84
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "handle_e",
+   "from": [
+    12.6,
+    12,
+    16
+   ],
+   "to": [
+    13.6,
+    16,
+    17
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    60,
+    50
+   ],
+   "origin": [
+    13.1,
+    12,
+    16.5
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "bolt_shaft",
+   "from": [
+    7.25,
+    13.4,
+    -4
+   ],
+   "to": [
+    8.75,
+    14.9,
+    11.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    88
+   ],
+   "origin": [
+    8,
+    12,
+    8
+   ],
+   "rotation": [
+    4,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "bolt_head",
+   "from": [
+    7,
+    13.3,
+    -7
+   ],
+   "to": [
+    9,
+    15,
+    -4
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    36,
+    88
+   ],
+   "origin": [
+    8,
+    12,
+    8
+   ],
+   "rotation": [
+    4,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "bolt_fletch",
+   "from": [
+    7.1,
+    13.2,
+    8.5
+   ],
+   "to": [
+    8.9,
+    15.1,
+    11.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    46,
+    88
+   ],
+   "origin": [
+    8,
+    12,
+    8
+   ],
+   "rotation": [
+    4,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_texture",
+   "name": "ballista",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAACACAYAAAC7gW9qAAAEq0lEQVR4nO3cX2gcRRwH8O/8GBRJ8RA5LDVJa32wUlPvoa1CrJGqWAunomCj4IPin0AfDNSHIAh9KgEr1oJQ2pKCSpOI1NrYpKIVtAkUpRjTXlqLpI0J0pJryoVGaJGe7F52u7vu/dnsn9vlNx+43MzN7sz+mZ2bnZ2cQERmP84Wt+4b0cOfvtWKvUdHbeldP0wJ1AGBORlVQdmDBaDhITOcTSEWCMxRVAUNvJpC8/wZ/aWF44LAHIE5AnME5gjMEZgjMEdgjsAcgTkCcwTmCMwRmCMwR2BORlWQGhKLKYqqIDUkFlME5oT2xCaKgl7/7jZb/MAzN6IoFrnJGVt8w66TtidQ0liga6S0gd2t/jfMLa/8FfsByE3eiKTcagjMiaAy6m1/wLyUjozdqna947OBP/S0luXGWr7r+pZtIjBHYE4iIbqfajKr/WT+n4rLPrysoVq6mReBOYmECGsGCYE5AnME5gjMEZgjMEdgjsAcgTkCcwTmCMwJ621mnKmboZAQmBNGYPfmlb4uhWOn8742ZHBqruL9/vObXtK37+z5cT1+fuLsopfXBlW1gdPe8VmRmAGRoOz5aFexAKBtHdAGFMWba+6JVSO4f+yy8FMDWtc9XnF/sqkLtjiBOVnuiCfVyK8/V9yfrONrX4IZZ39CIqYNlTXesa1T5K/MmNf+QnrRmm5c+9VqgJNAzGg79zIdNx9rr16expc3n8TnfYf0+GvtL6JSutcDIBFD2s6Zj7oxAzR5S/eCwJxEDGnVWj+zC+HcTW/piW4DyjWC1kauWjo8EF4mIjgnHixm8oPRo3MyenhO1fr8freVUAfPPr3BNezXHWvv11+xbwOGvj/hGvbrl9Fp/b0l6Y3gYrX8e93zOhJ1oFV748xbw0FOlHpuTdoZty3/St8fepuQ2EvAbZrMqk0t+mVw56WrruvMLb0L6zONOHfstPmZREjK3ZcbfXqn9N3pcp+75jNQuHVvP1C4Tw9rO1/awavmZ9Z0LU0/QJZ8ZKVRYedRdk4+sk42ctvAMGk/xIBUgxn+fR7YslADLvw9j2b8P31u4QD195QaS43ZgQia1w5JvUjnEFFQSj+YE38E5gjMyZ6JJeBMvrHyWigZd00gEYQRGDp0RP82eGRyX8UVtufu1d+XXTxacbl6/TaYVwTmxInOR2vqB+Sa2vX31VN9rvFynP+jEzcE5oT258/jHwTaG+w58E2Q2WHHF2Oh1SJxeOfmWD0cLeeF9wZFYmpAPWrJYmuSSEoNCKsmiSBqgN+zaT0zxt3plvQ0mjeuMu/x//rxHPpnGm3rpS6N4u13HzOX2fvJMApLM57uRqVWA878dsrXDmiF+3E401gM6xqvRtarYCfnuMTYtDaoYY/jdvs62tn+sP8aHrx+Gcg0ItO2AuszS/DtZ6eAGh+UEJgTfjMwZpcZs8Sqzfbywrg/GRocLJW1f49r3sWd7+vL/dR9UI8/kb9Y8zYQmCMwJ+J2CTif/Jbzztdf1ZSfGB5WjWCing12bOusqQZ1BFQegTkCcwTmCMwRmCMwR2COwByBOQJzIin/MxQWirIwRVEURVEURVEURVEURVEURUFd/QczM+ZsbLJFvAAAAABJRU5ErkJggg==",
+   "width": 64,
+   "height": 128
+  },
+  {
+   "op": "assign_texture",
+   "texture": "ballista",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,343 @@
+# Sub effects, keystone and passives of the Tidecaller style of the Hasta skill tree
+# (definitions/tree_hasta.bolt, docs/spells/nodes/hasta_tidecaller.md; which of them are
+# made: landryl/nodes.py). make_tidecaller() is run by weapons:ability/hasta, after its
+# abilities and ultimates are made.
+#   Soaked     the wave of Tidal Wave and the whirlpool leave puddles for 8 s. An enemy
+#              standing in water (a puddle of any Tidecaller, or a water block) takes 30%
+#              more from Storm Lance, and the bolt jumps on to the other enemies standing
+#              in water near it on the next tick
+#   Undertow   a wall turns Tidal Wave back once: it rolls back as far as it came, hits the
+#              enemies it had already hit a second time and carries them towards the player
+#   Quench     the wave and the whirlpool put out the fires they pass (fire blocks, burning
+#              enemies), and the lava they touch is stone for 10 s; the lava comes back when
+#              the time is over, or when the player who turned it leaves
+#   Maelstrom  what pushes pulls: the wave drags the enemies it reached towards the player
+#              instead of carrying them along, and a hit of the player whose Knockback would
+#              push an enemy away throws it to the player instead
+#   Rainmaker  under the rain, while an ability of the style is the one at work, the
+#              abilities of the player reach 30% farther (weapons.range_more); and under the
+#              rain Whirlpool and Storm Lance cost half the mana (hook mana; Riptide costs
+#              none)
+# Flow is a plain bonus to Mana Regen, read centrally. The numbers the texts do not give are
+# choices to tune.
+from weapons:abilities import CAST, LANDINGS, counter, hook, kind, mark, node, pull, scale_hit, settle, spawn
+from weapons:vfx import dress, vfx
+from weapons:impact import impact
+from landryl.combat import ATTACKS
+
+SOAKED_MORE = 1300  # thousandths of the lightning hit on an enemy in water: the text's 30% more
+PUDDLE_TICKS = 160  # ticks a puddle stays: the text's 8 s
+PUDDLE_EVERY = 3  # ticks between two puddles under the wave (one every 3 blocks), to tune
+PUDDLE_REACH = 1.2  # blocks from a puddle within which an enemy stands in it, to tune
+CONDUCT_REACH = 6  # blocks the lightning passes on between enemies standing in water, to tune
+QUENCH_TICKS = 200  # ticks the lava stays stone: the text's 10 s
+QUENCH_WAVE = 5  # blocks around the wave in which fires go out (its half width), to tune
+QUENCH_POOL = 2.5  # blocks around the whirlpool in which fires go out (its reach), to tune
+MAEL_PULL = 60  # thousandths of the way to the player an enemy the wave reached is dragged a tick, to tune
+RAIN_MORE = 30  # percent the abilities reach farther under the rain: the text's 30%
+
+
+def make_tidecaller():
+    ATTACK = ATTACKS["hasta"]
+
+    # -------------------------------------------------------------- Soaked
+    SOAKED = node("hasta", "soaked")
+    PUDDLE = kind("hasta/puddle", setup="weapons:node/hasta/soaked/puddle", lasting=True)
+    ZAPPED = mark("soaked_arc", each="weapons:node/hasta/soaked/conduct")
+    ZAPPED_BY = f"{ZAPPED}.by"
+    ZAP_FACTOR = counter("soaked_bolt")  # on an enemy: the factor of the bolt passed on to it
+    # the hits of Storm Lance (the bolt and its jumps) carry this #p.event: the style's lightning
+    LANCE_EVENT = LANDINGS.index("weapons:ability/hasta/storm_lance/lands") + 1
+
+    # the wave and the whirlpool leave puddles where they pass (the whirlpool's tick returns
+    # early most ticks: prepend, not append)
+    append function weapons:ability/hasta/tidal_wave/flow:
+        function weapons:node/hasta/soaked/wave
+    prepend function weapons:ability/hasta/whirlpool/tick:
+        execute if score @s weapons.t.age matches 1 run function weapons:node/hasta/soaked/pool
+
+    # as the wave, at it, every tick: with Soaked, a puddle every PUDDLE_EVERY blocks of its way
+    function weapons:node/hasta/soaked/wave:
+        scoreboard players operation #t weapons.calc = @s weapons.t.age
+        scoreboard players set #n weapons.calc PUDDLE_EVERY
+        scoreboard players operation #t weapons.calc %= #n weapons.calc
+        execute unless score #t weapons.calc matches 0 run return 0
+        execute at @s as @a[tag=weapons.master, limit=1] if score @s SOAKED matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/hasta/soaked/leave
+
+    # as the new whirlpool, at it: with Soaked, a puddle under it
+    function weapons:node/hasta/soaked/pool:
+        execute as @a[tag=weapons.master, limit=1] if score @s SOAKED matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/hasta/soaked/leave
+
+    # as the player, at the water: the puddle
+    function weapons:node/hasta/soaked/leave:
+        spawn(PUDDLE, PUDDLE_TICKS)
+
+    # as the new puddle: on the ground, a small sheet of water
+    function weapons:node/hasta/soaked/puddle:
+        settle()
+        tag @s add weapons.puddle
+        dress("circle", "water", kind="ground", size=1.8, forever=True, offset=(0.0, 0.05, 0.0))
+
+    hook("hit", "weapons:node/hasta/soaked/hit")
+
+    # as an enemy about to take a hit, at its position: the lightning of a Tidecaller with
+    # Soaked (a hit of Storm Lance, which carries its #p.event, or a bolt passed on) hurts
+    # 30% more when the enemy stands in water; a bolt of Storm Lance is then passed on to
+    # the other enemies standing in water near
+    function weapons:node/hasta/soaked/hit:
+        execute unless score #p.event weapons.calc matches (LANCE_EVENT) unless score #soaked.pass weapons.calc matches 1 run return 0
+        scoreboard players set #soaked.on weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s SOAKED matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #soaked.on weapons.calc 1
+        execute unless score #soaked.on weapons.calc matches 1 run return 0
+        function weapons:node/hasta/soaked/wet
+        execute unless score #wet weapons.calc matches 1 run return 0
+        scale_hit(SOAKED_MORE)
+        particle minecraft:splash ~ ~1 ~ 0.4 0.4 0.4 0 8
+        execute unless score #p.event weapons.calc matches (LANCE_EVENT) run return 0
+        tag @s add weapons.soaking
+        tag @e[distance=..(CONDUCT_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.soaking] add weapons.soaked_near
+        tag @e[type=minecraft:armor_stand, tag=weapons.soaked_near, tag=!weapons.dummy] remove weapons.soaked_near
+        execute as @e[tag=weapons.soaked_near] at @s run function weapons:node/hasta/soaked/reach
+        tag @e[tag=weapons.soaked_near] remove weapons.soaked_near
+        tag @s remove weapons.soaking
+
+    # as an entity, at its position: #wet 1 when it stands in water: a water block at its
+    # feet, or a puddle of a Tidecaller (anyone's) within PUDDLE_REACH
+    function weapons:node/hasta/soaked/wet:
+        scoreboard players set #wet weapons.calc 0
+        execute if block ~ ~ ~ minecraft:water run scoreboard players set #wet weapons.calc 1
+        execute if entity @e[tag=weapons.puddle, distance=..(PUDDLE_REACH)] run scoreboard players set #wet weapons.calc 1
+
+    # as an enemy near the one the bolt struck: standing in water, it takes the bolt on the
+    # next tick (a mark that remembers who sent it and how hard it was)
+    function weapons:node/hasta/soaked/reach:
+        function weapons:node/hasta/soaked/wet
+        execute unless score #wet weapons.calc matches 1 run return 0
+        scoreboard players operation @s ZAP_FACTOR = #p.factor weapons.calc
+        scoreboard players set @s ZAPPED 1
+        scoreboard players operation @s ZAPPED_BY = #p.owner weapons.calc
+        tag @s add weapons.marked
+
+    # as a marked enemy, at its position, on the next tick: the bolt passed on to it, from
+    # the Tidecaller who sent it (never passed on again: #soaked.pass)
+    function weapons:node/hasta/soaked/conduct:
+        scoreboard players operation #soaked.by weapons.calc = @s ZAPPED_BY
+        execute as @a if score @s weapons.pid = #soaked.by weapons.calc if score @s SOAKED matches 1.. if score @s weapons.attack matches (ATTACK) run tag @s add weapons.soaker
+        execute unless entity @a[tag=weapons.soaker] run return 0
+        tag @s add weapons.target
+        scoreboard players operation #s.factor weapons.calc = @s ZAP_FACTOR
+        scoreboard players set #soaked.pass weapons.calc 1
+        execute as @a[tag=weapons.soaker, limit=1] run function weapons:node/hasta/soaked/zap
+        scoreboard players set #soaked.pass weapons.calc 0
+        tag @a[tag=weapons.soaker] remove weapons.soaker
+        execute positioned ~ ~1 ~:
+            vfx("spark", "water", size=1.2)
+        particle minecraft:splash ~ ~1 ~ 0.3 0.3 0.3 0 6
+
+    # as the Tidecaller, at the enemy the bolt reaches: the passed-on hit (#s.factor is set)
+    function weapons:node/hasta/soaked/zap:
+        scoreboard players set #s.push weapons.calc 0
+        function weapons:combat/strike
+
+    # -------------------------------------------------------------- Undertow
+    UNDERTOW = node("hasta", "undertow")
+    WAVE_HIT = counter("wave_hit")  # of Tidal Wave: the weapons.pid of the player whose wave hit the enemy
+
+    append function weapons:ability/hasta/tidal_wave/flow:
+        function weapons:node/hasta/undertow/check
+
+    # as the wave, at it, after its tick: with Undertow, a wall ahead turns it back once
+    # (weapons.t.b remembers the turn)
+    function weapons:node/hasta/undertow/check:
+        execute if score @s weapons.t.b matches 1.. run return 0
+        scoreboard players set #undertow.on weapons.calc 0
+        execute as @a[tag=weapons.master, limit=1] if score @s UNDERTOW matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #undertow.on weapons.calc 1
+        execute unless score #undertow.on weapons.calc matches 1 run return 0
+        execute positioned ^ ^0.5 ^1 if block ~ ~ ~ #weapons:passable run return 0
+        function weapons:node/hasta/undertow/fall_back
+
+    # as the wave at the wall: turned around, with as many ticks left as it has rolled; the
+    # enemies this wave hit may be hit again, and are carried back towards the player
+    function weapons:node/hasta/undertow/fall_back:
+        scoreboard players set @s weapons.t.b 1
+        rotate @s ~180 ~
+        scoreboard players operation #t weapons.calc = @s weapons.t.life
+        scoreboard players operation #t weapons.calc -= @s weapons.t.age
+        scoreboard players operation @s weapons.t.age = #t weapons.calc
+        scoreboard players operation #undertow.owner weapons.calc = @s weapons.t.owner
+        execute as @e[distance=..48, type=!#weapons:not_target, type=!player, tag=!weapons.thing] if score @s WAVE_HIT = #undertow.owner weapons.calc run scoreboard players set @s WAVE_HIT 0
+        execute positioned ~ ~0.1 ~:
+            vfx("ring", "water", kind="ground", size=6.0, ticks=1)
+        impact("wave", 1)
+        playsound minecraft:item.trident.riptide_1 player @a ~ ~ ~ 0.8 0.7
+
+    # -------------------------------------------------------------- Quench
+    QUENCH = node("hasta", "quench")
+
+    append function weapons:ability/hasta/tidal_wave/flow:
+        function weapons:node/hasta/quench/wave
+    prepend function weapons:ability/hasta/whirlpool/tick:
+        function weapons:node/hasta/quench/pool
+
+    # as the wave, at it, every tick: with Quench, the water puts out the fires across its
+    # width and turns the lava it touches to stone
+    function weapons:node/hasta/quench/wave:
+        scoreboard players set #quench.on weapons.calc 0
+        execute as @a[tag=weapons.master, limit=1] if score @s QUENCH matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #quench.on weapons.calc 1
+        execute unless score #quench.on weapons.calc matches 1 run return 0
+        for quench_side in (-4, -2, 0, 2, 4):
+            QUENCH_SIDE = quench_side
+            execute positioned ^QUENCH_SIDE ^ ^ run function weapons:node/hasta/quench/touch
+        execute as @e[distance=..(QUENCH_WAVE), type=!#weapons:not_target, type=!player, tag=!weapons.thing] run data modify entity @s Fire set value 0s
+
+    # as the whirlpool, at it, every tick: the same across its circle
+    function weapons:node/hasta/quench/pool:
+        scoreboard players set #quench.on weapons.calc 0
+        execute as @a[tag=weapons.master, limit=1] if score @s QUENCH matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #quench.on weapons.calc 1
+        execute unless score #quench.on weapons.calc matches 1 run return 0
+        for quench_spot in ((0, 0), (2, 0), (-2, 0), (0, 2), (0, -2)):
+            QUENCH_DX = quench_spot[0]
+            QUENCH_DZ = quench_spot[1]
+            execute positioned ~QUENCH_DX ~ ~QUENCH_DZ run function weapons:node/hasta/quench/touch
+        execute as @e[distance=..(QUENCH_POOL), type=!#weapons:not_target, type=!player, tag=!weapons.thing] run data modify entity @s Fire set value 0s
+
+    # at a point the water covers: a fire block there goes out, and lava at it or under it
+    # turns to stone
+    function weapons:node/hasta/quench/touch:
+        execute if block ~ ~ ~ minecraft:fire run setblock ~ ~ ~ minecraft:air
+        execute if block ~ ~1 ~ minecraft:fire run setblock ~ ~1 ~ minecraft:air
+        execute if block ~ ~ ~ minecraft:lava run function weapons:node/hasta/quench/turn
+        execute positioned ~ ~-1 ~ if block ~ ~ ~ minecraft:lava run function weapons:node/hasta/quench/turn
+
+    # at a lava block: stone, and a marker (not a thing: it must outlive the wave) remembers
+    # when it was turned and by whom
+    function weapons:node/hasta/quench/turn:
+        setblock ~ ~ ~ minecraft:stone
+        scoreboard players operation #quench.owner weapons.calc = @a[tag=weapons.master, limit=1] weapons.pid
+        execute summon minecraft:marker run function weapons:node/hasta/quench/stone
+        particle minecraft:cloud ~ ~1 ~ 0.3 0.1 0.3 0.01 6
+        playsound minecraft:block.fire.extinguish player @a ~ ~ ~ 0.6 0.9
+
+    # as the new marker on a turned block
+    function weapons:node/hasta/quench/stone:
+        tag @s add weapons.quench_stone
+        execute store result score @s weapons.t.age run time query gametime
+        scoreboard players operation @s weapons.t.owner = #quench.owner weapons.calc
+
+    hook("each_tick", "weapons:node/hasta/quench/stones")
+
+    # every tick, as the server: the turned blocks whose time is over, or whose player left,
+    # become lava again
+    function weapons:node/hasta/quench/stones:
+        execute unless entity @e[type=minecraft:marker, tag=weapons.quench_stone, limit=1] run return 0
+        execute store result score #now weapons.calc run time query gametime
+        execute as @e[type=minecraft:marker, tag=weapons.quench_stone] at @s run function weapons:node/hasta/quench/watch
+
+    # as a marker on a turned block, at it
+    function weapons:node/hasta/quench/watch:
+        scoreboard players operation #t weapons.calc = #now weapons.calc
+        scoreboard players operation #t weapons.calc -= @s weapons.t.age
+        execute if score #t weapons.calc matches (QUENCH_TICKS).. run return run function weapons:node/hasta/quench/back
+        scoreboard players operation #quench.owner weapons.calc = @s weapons.t.owner
+        execute as @a if score @s weapons.pid = #quench.owner weapons.calc run tag @s add weapons.quencher
+        execute unless entity @a[tag=weapons.quencher] run function weapons:node/hasta/quench/back
+        tag @a[tag=weapons.quencher] remove weapons.quencher
+
+    # the lava is put back, unless something else filled the block meanwhile
+    function weapons:node/hasta/quench/back:
+        execute if block ~ ~ ~ minecraft:stone run setblock ~ ~ ~ minecraft:lava
+        kill @s
+
+    # -------------------------------------------------------------- Maelstrom
+    MAELSTROM = node("hasta", "maelstrom")
+
+    # the wave of a player with Maelstrom drags an enemy it reached towards them, instead of
+    # carrying it along (#owner is the wave's owner, set by weapons:ability/hasta/tidal_wave/flow)
+    prepend function weapons:ability/hasta/tidal_wave/carry:
+        scoreboard players set #mael weapons.calc 0
+        execute as @a if score @s weapons.pid = #owner weapons.calc if score @s MAELSTROM matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #mael weapons.calc 1
+        execute if score #mael weapons.calc matches 1 run return run function weapons:node/hasta/maelstrom/drag
+
+    # as an enemy the wave reached: dragged a share of the way to the player every tick
+    function weapons:node/hasta/maelstrom/drag:
+        execute as @a if score @s weapons.pid = #owner weapons.calc run tag @s add weapons.mael
+        execute positioned as @a[tag=weapons.mael, limit=1]:
+            pull(MAEL_PULL, 0.0)
+        tag @a[tag=weapons.mael] remove weapons.mael
+        particle minecraft:splash ~ ~0.5 ~ 0.3 0.2 0.3 0 4
+
+    hook("after", "weapons:node/hasta/maelstrom/after")
+
+    # as an enemy just hit, at its position: a hit of a Tidecaller with Maelstrom whose
+    # Knockback pushed it away throws it to the player instead
+    function weapons:node/hasta/maelstrom/after:
+        execute unless score #p.knockback weapons.calc matches 1.. run return 0
+        execute if entity @s[tag=weapons.dummy] run return 0
+        scoreboard players set #mael weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s MAELSTROM matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #mael weapons.calc 1
+        execute unless score #mael weapons.calc matches 1 run return 0
+        execute positioned as @a[tag=weapons.owner, limit=1]:
+            pull()
+        particle minecraft:splash ~ ~0.5 ~ 0.3 0.2 0.3 0 4
+
+    # -------------------------------------------------------------- Rainmaker
+    RAINMAKER = node("hasta", "rainmaker")
+    RAIN_GIVEN = counter("rainmaker_given")  # 1: the bonus of this tick is in weapons.range_more already
+    MANA_CASTS = []  # the CAST numbers of the style abilities that cost mana (Riptide costs none)
+    for rain_mana_key in ("whirlpool", "storm_lance"):
+        MANA_CASTS.append(CAST.index(("hasta", rain_mana_key)) + 1)
+    STYLE_CASTS = []
+    for rain_key in ("riptide", "whirlpool", "storm_lance", "tidal_wave"):
+        STYLE_CASTS.append(CAST.index(("hasta", rain_key)) + 1)
+
+    # it rains on the player: raining, under the open sky (the rain half of weapons:wet,
+    # which Riptide uses)
+    predicate weapons:node/hasta/rainmaker/raining {"condition": "minecraft:all_of", "terms": [{"condition": "minecraft:weather_check", "raining": true}, {"condition": "minecraft:location_check", "predicate": {"can_see_sky": true}}]}
+
+    hook("each_tick", "weapons:node/hasta/rainmaker/tick")
+    hook("begun", "weapons:node/hasta/rainmaker/begun", RAINMAKER)
+    # as a player whose ability's mana cost was just worked out (#mana_cost, #mana.ability;
+    # weapons:ability/mana/cost): Whirlpool and Storm Lance cost half under the rain
+    hook("mana", "weapons:node/hasta/rainmaker/mana", RAINMAKER)
+
+    function weapons:node/hasta/rainmaker/mana:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        for rain_cost_number in MANA_CASTS:
+            RAIN_COST_NUMBER = rain_cost_number
+            execute if score #mana.ability weapons.calc matches (RAIN_COST_NUMBER) at @s if predicate weapons:node/hasta/rainmaker/raining run return run function weapons:node/hasta/rainmaker/halve
+        execute run return 0
+
+    function weapons:node/hasta/rainmaker/halve:
+        scoreboard players set #t weapons.calc 2
+        scoreboard players operation #mana_cost weapons.calc /= #t weapons.calc
+
+    # every tick, as the server: a Tidecaller under the rain reaches farther while an
+    # ability of the style is the one at work (weapons.range_more is 0 again every tick)
+    function weapons:node/hasta/rainmaker/tick:
+        scoreboard players set @a RAIN_GIVEN 0
+        execute as @a if score @s RAINMAKER matches 1.. if score @s weapons.attack matches (ATTACK) at @s if predicate weapons:node/hasta/rainmaker/raining run function weapons:node/hasta/rainmaker/rain
+
+    # as a Tidecaller under the rain
+    function weapons:node/hasta/rainmaker/rain:
+        for rain_number in STYLE_CASTS:
+            RAIN_NUMBER = rain_number
+            execute if score @s weapons.casting matches (RAIN_NUMBER) run return run function weapons:node/hasta/rainmaker/more
+
+    function weapons:node/hasta/rainmaker/more:
+        scoreboard players add @s weapons.range_more RAIN_MORE
+        scoreboard players set @s RAIN_GIVEN 1
+
+    # as the player, when an ability of theirs starts, before it acts: a starting ability of
+    # the style reaches farther at once (the each_tick hook of this tick runs only after it
+    # acted; when the hook already gave the bonus on the last tick, it is still in
+    # weapons.range_more, which is reset later in the tick)
+    function weapons:node/hasta/rainmaker/begun:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute if score @s RAIN_GIVEN matches 1.. run return 0
+        scoreboard players set #rain.cast weapons.calc 0
+        for begun_number in STYLE_CASTS:
+            BEGUN_NUMBER = begun_number
+            execute if score #cast.number weapons.calc matches (BEGUN_NUMBER) run scoreboard players set #rain.cast weapons.calc 1
+        execute unless score #rain.cast weapons.calc matches 1 run return 0
+        execute unless predicate weapons:node/hasta/rainmaker/raining run return 0
+        function weapons:node/hasta/rainmaker/more

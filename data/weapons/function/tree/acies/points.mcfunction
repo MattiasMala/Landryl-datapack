@@ -1,0 +1,69 @@
+scoreboard players add @s weapons.mastery.acies 0
+scoreboard players operation #mastery weapons.calc = @s weapons.mastery.acies
+scoreboard players set #spent weapons.calc 0
+execute if score @s weapons.node.acies.death_sentence matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.acies.puncture matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.keen_edge matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.acies.keen_edge matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.keen_edge matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.acies.deep_cuts matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.acies.deep_cuts matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.deep_cuts matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.acies.twin_fangs matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.pinned matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.acies.whirling_blades matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.acies.death_from_above matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.killer_instinct matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.killer_instinct matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.bloodburst matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.acies.eviscerate matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.acies.lethal_echo matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.cold_blood matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.acies.cold_blood matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.perfect_crime matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.acies.coup_de_grace matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.killing_spree matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.acies.blade_flurry matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.sleight_of_hand matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.acies.sleight_of_hand matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.sleight_of_hand matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.acies.quick_draw matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.acies.quick_draw matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.quick_draw matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.acies.finishing_flourish matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.scavenger matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.acies.riposte matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.acies.return_to_sender matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.acies.footwork matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.footwork matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.back_to_the_wall matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.fan_of_knives matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.acies.ricochet matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.lucky_coin matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.acies.lucky_coin matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.gambler_s_luck matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.acies.slide_cut matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.nightfall matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.acies.shadowstep matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.umbral_edge matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.acies.umbral_edge matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.umbral_edge matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.acies.veil matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.acies.veil matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.veil matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.acies.vanishing_strike matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.lurker matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.acies.shadow_double matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.acies.echo_of_night matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.slip_away matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.slip_away matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.acies.one_by_one matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.acies.umbral_blades matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.acies.dark_pool matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.dusk matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.acies.dusk matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.acies.unseen matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.acies.long_shadow matches 1.. run scoreboard players add #spent weapons.calc 4
+scoreboard players set #points weapons.calc 1
+scoreboard players operation #points weapons.calc *= #mastery weapons.calc
+scoreboard players operation #points weapons.calc -= #spent weapons.calc

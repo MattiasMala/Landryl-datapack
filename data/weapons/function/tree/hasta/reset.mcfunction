@@ -1,0 +1,53 @@
+scoreboard players reset @s weapons.node.hasta.skewer
+scoreboard players reset @s weapons.node.hasta.harpoon
+scoreboard players reset @s weapons.node.hasta.hunter_s_eye
+scoreboard players reset @s weapons.node.hasta.long_thrust
+scoreboard players reset @s weapons.node.hasta.line_them_up
+scoreboard players reset @s weapons.node.hasta.wildfire_trap
+scoreboard players reset @s weapons.node.hasta.trapper
+scoreboard players reset @s weapons.node.hasta.vault
+scoreboard players reset @s weapons.node.hasta.long_arm
+scoreboard players reset @s weapons.node.hasta.low_sweep
+scoreboard players reset @s weapons.node.hasta.reach_advantage
+scoreboard players reset @s weapons.node.hasta.far_shot
+scoreboard players reset @s weapons.node.hasta.spearfield
+scoreboard players reset @s weapons.node.hasta.tripwire
+scoreboard players reset @s weapons.node.hasta.steady
+scoreboard players reset @s weapons.node.hasta.army_of_the_dead
+scoreboard players reset @s weapons.node.hasta.grim_edge
+scoreboard players reset @s weapons.node.hasta.reap
+scoreboard players reset @s weapons.node.hasta.scythe_arc
+scoreboard players reset @s weapons.node.hasta.corpse_explosion
+scoreboard players reset @s weapons.node.hasta.soul_lantern
+scoreboard players reset @s weapons.node.hasta.death_grip
+scoreboard players reset @s weapons.node.hasta.soul_thirst
+scoreboard players reset @s weapons.node.hasta.dread
+scoreboard players reset @s weapons.node.hasta.blood_pact
+scoreboard players reset @s weapons.node.hasta.harvest
+scoreboard players reset @s weapons.node.hasta.soul_rend
+scoreboard players reset @s weapons.node.hasta.unhallowed_ground
+scoreboard players reset @s weapons.node.hasta.night_harvest
+scoreboard players reset @s weapons.node.hasta.deathless
+scoreboard players reset @s weapons.node.hasta.tidal_wave
+scoreboard players reset @s weapons.node.hasta.riptide
+scoreboard players reset @s weapons.node.hasta.deep_current
+scoreboard players reset @s weapons.node.hasta.trident_throw
+scoreboard players reset @s weapons.node.hasta.soaked
+scoreboard players reset @s weapons.node.hasta.whirlpool
+scoreboard players reset @s weapons.node.hasta.flow
+scoreboard players reset @s weapons.node.hasta.undertow
+scoreboard players reset @s weapons.node.hasta.storm_surge
+scoreboard players reset @s weapons.node.hasta.three_prongs
+scoreboard players reset @s weapons.node.hasta.quench
+scoreboard players reset @s weapons.node.hasta.maelstrom
+scoreboard players reset @s weapons.node.hasta.storm_lance
+scoreboard players reset @s weapons.node.hasta.rainmaker
+scoreboard players reset @s weapons.node.hasta.sea_legs
+scoreboard players reset @s weapons.ultimate.hasta
+scoreboard players reset @s weapons.slot.hasta.1
+scoreboard players reset @s weapons.slot.hasta.2
+scoreboard players reset @s weapons.slot.hasta.3
+scoreboard players set @s weapons.picked 0
+scoreboard players set @s weapons.held_uid -1
+playsound minecraft:block.grindstone.use master @s ~ ~ ~ 1 1
+function weapons:tree/hasta/open

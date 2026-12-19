@@ -1,0 +1,767 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring0_0",
+   "from": [
+    2.5,
+    0.0,
+    -5.25
+   ],
+   "to": [
+    13.5,
+    7.0,
+    -5.25
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    8.0,
+    0.0,
+    -5.25
+   ],
+   "rotation": [
+    15.317,
+    0,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring0_1",
+   "from": [
+    11.875,
+    0.0,
+    -1.375
+   ],
+   "to": [
+    22.875,
+    7.0,
+    -1.375
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    17.375,
+    0.0,
+    -1.375
+   ],
+   "rotation": [
+    15.317,
+    -45,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring0_2",
+   "from": [
+    15.75,
+    0.0,
+    8.0
+   ],
+   "to": [
+    26.75,
+    7.0,
+    8.0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    21.25,
+    0.0,
+    8.0
+   ],
+   "rotation": [
+    15.317,
+    -90,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring0_3",
+   "from": [
+    11.875,
+    0.0,
+    17.375
+   ],
+   "to": [
+    22.875,
+    7.0,
+    17.375
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    17.375,
+    0.0,
+    17.375
+   ],
+   "rotation": [
+    15.317,
+    -135,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring0_4",
+   "from": [
+    2.5,
+    0.0,
+    21.25
+   ],
+   "to": [
+    13.5,
+    7.0,
+    21.25
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    8.0,
+    0.0,
+    21.25
+   ],
+   "rotation": [
+    15.317,
+    -180,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring0_5",
+   "from": [
+    -6.875,
+    0.0,
+    17.375
+   ],
+   "to": [
+    4.125,
+    7.0,
+    17.375
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    -1.375,
+    0.0,
+    17.375
+   ],
+   "rotation": [
+    15.317,
+    -225,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring0_6",
+   "from": [
+    -10.75,
+    0.0,
+    8.0
+   ],
+   "to": [
+    0.25,
+    7.0,
+    8.0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    -5.25,
+    0.0,
+    8.0
+   ],
+   "rotation": [
+    15.317,
+    -270,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring0_7",
+   "from": [
+    -6.875,
+    0.0,
+    -1.375
+   ],
+   "to": [
+    4.125,
+    7.0,
+    -1.375
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ],
+   "origin": [
+    -1.375,
+    0.0,
+    -1.375
+   ],
+   "rotation": [
+    15.317,
+    -315,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring1_0",
+   "from": [
+    3.0,
+    6.75,
+    -3.375
+   ],
+   "to": [
+    13.0,
+    12.75,
+    -3.375
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    22,
+    0
+   ],
+   "origin": [
+    8.0,
+    6.75,
+    -3.375
+   ],
+   "rotation": [
+    43.719,
+    0,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring1_1",
+   "from": [
+    11.0,
+    6.75,
+    0.0
+   ],
+   "to": [
+    21.0,
+    12.75,
+    0.0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    22,
+    0
+   ],
+   "origin": [
+    16.0,
+    6.75,
+    0.0
+   ],
+   "rotation": [
+    43.719,
+    -45,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring1_2",
+   "from": [
+    14.375,
+    6.75,
+    8.0
+   ],
+   "to": [
+    24.375,
+    12.75,
+    8.0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    22,
+    0
+   ],
+   "origin": [
+    19.375,
+    6.75,
+    8.0
+   ],
+   "rotation": [
+    43.719,
+    -90,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring1_3",
+   "from": [
+    11.0,
+    6.75,
+    16.0
+   ],
+   "to": [
+    21.0,
+    12.75,
+    16.0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    22,
+    0
+   ],
+   "origin": [
+    16.0,
+    6.75,
+    16.0
+   ],
+   "rotation": [
+    43.719,
+    -135,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring1_4",
+   "from": [
+    3.0,
+    6.75,
+    19.375
+   ],
+   "to": [
+    13.0,
+    12.75,
+    19.375
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    22,
+    0
+   ],
+   "origin": [
+    8.0,
+    6.75,
+    19.375
+   ],
+   "rotation": [
+    43.719,
+    -180,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring1_5",
+   "from": [
+    -5.0,
+    6.75,
+    16.0
+   ],
+   "to": [
+    5.0,
+    12.75,
+    16.0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    22,
+    0
+   ],
+   "origin": [
+    0.0,
+    6.75,
+    16.0
+   ],
+   "rotation": [
+    43.719,
+    -225,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring1_6",
+   "from": [
+    -8.375,
+    6.75,
+    8.0
+   ],
+   "to": [
+    1.625,
+    12.75,
+    8.0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    22,
+    0
+   ],
+   "origin": [
+    -3.375,
+    6.75,
+    8.0
+   ],
+   "rotation": [
+    43.719,
+    -270,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring1_7",
+   "from": [
+    -5.0,
+    6.75,
+    0.0
+   ],
+   "to": [
+    5.0,
+    12.75,
+    0.0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    22,
+    0
+   ],
+   "origin": [
+    0.0,
+    6.75,
+    0.0
+   ],
+   "rotation": [
+    43.719,
+    -315,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring2_0",
+   "from": [
+    4.5,
+    11.125,
+    0.75
+   ],
+   "to": [
+    11.5,
+    16.125,
+    0.75
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    42,
+    0
+   ],
+   "origin": [
+    8.0,
+    11.125,
+    0.75
+   ],
+   "rotation": [
+    67.681,
+    0,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring2_1",
+   "from": [
+    9.625,
+    11.125,
+    2.875
+   ],
+   "to": [
+    16.625,
+    16.125,
+    2.875
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    42,
+    0
+   ],
+   "origin": [
+    13.125,
+    11.125,
+    2.875
+   ],
+   "rotation": [
+    67.681,
+    -45,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring2_2",
+   "from": [
+    11.75,
+    11.125,
+    8.0
+   ],
+   "to": [
+    18.75,
+    16.125,
+    8.0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    42,
+    0
+   ],
+   "origin": [
+    15.25,
+    11.125,
+    8.0
+   ],
+   "rotation": [
+    67.681,
+    -90,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring2_3",
+   "from": [
+    9.625,
+    11.125,
+    13.125
+   ],
+   "to": [
+    16.625,
+    16.125,
+    13.125
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    42,
+    0
+   ],
+   "origin": [
+    13.125,
+    11.125,
+    13.125
+   ],
+   "rotation": [
+    67.681,
+    -135,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring2_4",
+   "from": [
+    4.5,
+    11.125,
+    15.25
+   ],
+   "to": [
+    11.5,
+    16.125,
+    15.25
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    42,
+    0
+   ],
+   "origin": [
+    8.0,
+    11.125,
+    15.25
+   ],
+   "rotation": [
+    67.681,
+    -180,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring2_5",
+   "from": [
+    -0.625,
+    11.125,
+    13.125
+   ],
+   "to": [
+    6.375,
+    16.125,
+    13.125
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    42,
+    0
+   ],
+   "origin": [
+    2.875,
+    11.125,
+    13.125
+   ],
+   "rotation": [
+    67.681,
+    -225,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring2_6",
+   "from": [
+    -2.75,
+    11.125,
+    8.0
+   ],
+   "to": [
+    4.25,
+    16.125,
+    8.0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    42,
+    0
+   ],
+   "origin": [
+    0.75,
+    11.125,
+    8.0
+   ],
+   "rotation": [
+    67.681,
+    -270,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ring2_7",
+   "from": [
+    -0.625,
+    11.125,
+    2.875
+   ],
+   "to": [
+    6.375,
+    16.125,
+    2.875
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    42,
+    0
+   ],
+   "origin": [
+    2.875,
+    11.125,
+    2.875
+   ],
+   "rotation": [
+    67.681,
+    -315,
+    0.0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "cap",
+   "from": [
+    5.0,
+    13.0,
+    5.0
+   ],
+   "to": [
+    11.0,
+    13.0,
+    11.0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    7
+   ]
+  },
+  {
+   "op": "add_texture",
+   "name": "dome",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAAAxklEQVR4nO3UbQrDIAwG4Cg9jXiE3WTn6012BMl5Rn4EZBi/hmO27/OjgnlpRW0cM5+0QAjhKaP1fq2rmdxIzXLII6X0agVjjI/RrCzIykst36SenJKsfuNTrVbiaSP5RsmYn3itdpkNWMHVrt+3v0ArO5qb0eoFBy3Uu/CeXG9Tm7oBtMCqBf8cM5+lTbLmd+NrRe0PVscd6bb/ylmFUnO0mpbM73rlPd2ctwpyonl31lO25umq+OJNEAAAAAAAAAAAgO7lDeKvshKUQl3NAAAAAElFTkSuQmCC",
+   "width": 64,
+   "height": 32
+  },
+  {
+   "op": "assign_texture",
+   "texture": "dome",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

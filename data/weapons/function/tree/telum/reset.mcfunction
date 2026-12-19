@@ -1,0 +1,53 @@
+scoreboard players reset @s weapons.node.telum.snipe
+scoreboard players reset @s weapons.node.telum.piercing_shot
+scoreboard players reset @s weapons.node.telum.full_draw
+scoreboard players reset @s weapons.node.telum.eagle_eye
+scoreboard players reset @s weapons.node.telum.high_ground
+scoreboard players reset @s weapons.node.telum.sniper_s_mark
+scoreboard players reset @s weapons.node.telum.steady_hand
+scoreboard players reset @s weapons.node.telum.double_nock
+scoreboard players reset @s weapons.node.telum.long_shot
+scoreboard players reset @s weapons.node.telum.deadly_aim
+scoreboard players reset @s weapons.node.telum.one_shot
+scoreboard players reset @s weapons.node.telum.clear_line
+scoreboard players reset @s weapons.node.telum.barrage
+scoreboard players reset @s weapons.node.telum.pin
+scoreboard players reset @s weapons.node.telum.fletcher
+scoreboard players reset @s weapons.node.telum.stampede
+scoreboard players reset @s weapons.node.telum.call_wolf
+scoreboard players reset @s weapons.node.telum.pack_volley
+scoreboard players reset @s weapons.node.telum.kinship
+scoreboard players reset @s weapons.node.telum.tracker
+scoreboard players reset @s weapons.node.telum.hawk_strike
+scoreboard players reset @s weapons.node.telum.long_leash
+scoreboard players reset @s weapons.node.telum.whistling_arrow
+scoreboard players reset @s weapons.node.telum.wild_call
+scoreboard players reset @s weapons.node.telum.thick_fur
+scoreboard players reset @s weapons.node.telum.pack_leader
+scoreboard players reset @s weapons.node.telum.feeding_frenzy
+scoreboard players reset @s weapons.node.telum.kill_command
+scoreboard players reset @s weapons.node.telum.pounce
+scoreboard players reset @s weapons.node.telum.trainer
+scoreboard players reset @s weapons.node.telum.blast_rain
+scoreboard players reset @s weapons.node.telum.explosive_arrow
+scoreboard players reset @s weapons.node.telum.lob
+scoreboard players reset @s weapons.node.telum.black_powder
+scoreboard players reset @s weapons.node.telum.scorched_earth
+scoreboard players reset @s weapons.node.telum.ballista
+scoreboard players reset @s weapons.node.telum.long_fuse
+scoreboard players reset @s weapons.node.telum.scattershot
+scoreboard players reset @s weapons.node.telum.blast_wave
+scoreboard players reset @s weapons.node.telum.wide_blast
+scoreboard players reset @s weapons.node.telum.demolitionist
+scoreboard players reset @s weapons.node.telum.chain_reaction
+scoreboard players reset @s weapons.node.telum.blast_mine
+scoreboard players reset @s weapons.node.telum.salvage
+scoreboard players reset @s weapons.node.telum.tinkerer
+scoreboard players reset @s weapons.ultimate.telum
+scoreboard players reset @s weapons.slot.telum.1
+scoreboard players reset @s weapons.slot.telum.2
+scoreboard players reset @s weapons.slot.telum.3
+scoreboard players set @s weapons.picked 0
+scoreboard players set @s weapons.held_uid -1
+playsound minecraft:block.grindstone.use master @s ~ ~ ~ 1 1
+function weapons:tree/telum/open

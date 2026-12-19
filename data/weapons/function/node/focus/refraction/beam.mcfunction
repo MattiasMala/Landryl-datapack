@@ -1,0 +1,43 @@
+execute unless score @s weapons.node.focus.refraction matches 1.. run return 0
+execute unless score @s weapons.attack matches 1 run return 0
+scoreboard players set #refraction.done weapons.calc 0
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^0.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^1.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^1.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^2.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^2.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^3.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^3.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^4.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^4.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^5.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^5.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^6.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^6.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^7.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^7.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^8.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^8.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^9.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^9.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^10.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^10.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^11.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^11.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^12.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^12.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^13.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^13.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^14.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^14.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^15.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^15.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^16.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^16.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^17.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^17.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^18.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^18.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^19.0 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^19.5 anchored feet run function weapons:node/focus/refraction/probe
+execute if score #refraction.done weapons.calc matches 0 anchored eyes positioned ^ ^ ^20.0 anchored feet run function weapons:node/focus/refraction/probe

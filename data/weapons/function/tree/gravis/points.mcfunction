@@ -1,0 +1,69 @@
+scoreboard players add @s weapons.mastery.gravis 0
+scoreboard players operation #mastery weapons.calc = @s weapons.mastery.gravis
+scoreboard players set #spent weapons.calc 0
+execute if score @s weapons.node.gravis.berserk matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gravis.leap_slam matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.bloodlust matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gravis.bloodlust matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.bloodlust matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gravis.reckless_swing matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.tremor matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gravis.bloodthirst matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gravis.backswing matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.ragdoll matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gravis.bloodbath matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.brutality matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gravis.brutality matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.brutality matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gravis.thick_hide matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.thick_hide matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.death_wish matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gravis.savagery matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gravis.savagery matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.intimidating_cry matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.gravis.collateral matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.unbreakable matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gravis.bull_rush matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.bulwark matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gravis.bulwark matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.bulwark matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gravis.shoulder_check matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.battering_ram matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gravis.brace matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gravis.planted_feet matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.deflect matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gravis.choke_point matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.plating matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gravis.plating matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.plating matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gravis.recovery matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.recovery matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.living_fortress matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gravis.stubborn matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gravis.stubborn matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.challenge matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.gravis.spiked_armour matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.cataclysm matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gravis.fissure matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.stonebreaker matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gravis.stonebreaker matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.stonebreaker matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gravis.ground_pound matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.aftershock matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gravis.ancestral_totem matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gravis.overhead_smash matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.rubble matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gravis.totemic_link matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.stormcaller matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gravis.stormcaller matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.stormcaller matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gravis.deep_roots matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.deep_roots matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gravis.tectonic_shift matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gravis.wide_reach matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gravis.wide_reach matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gravis.thunderclap matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.gravis.conductive matches 1.. run scoreboard players add #spent weapons.calc 4
+scoreboard players set #points weapons.calc 1
+scoreboard players operation #points weapons.calc *= #mastery weapons.calc
+scoreboard players operation #points weapons.calc -= #spent weapons.calc

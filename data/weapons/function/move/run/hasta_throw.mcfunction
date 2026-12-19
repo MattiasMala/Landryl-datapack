@@ -1,0 +1,4 @@
+execute if score @s weapons.move_t matches 0 run data merge entity @e[type=minecraft:item_display, tag=weapons.mine, limit=1] {transformation: {translation: [-0.45f, 0.1f, -0.2f], left_rotation: [0.7041f, -0.0067f, -0.1503f, 0.694f], scale: [1.0f, 1.0f, 1.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}, interpolation_duration: 1, start_interpolation: 0}
+execute if score @s weapons.move_t matches 1 run data merge entity @e[type=minecraft:item_display, tag=weapons.mine, limit=1] {transformation: {translation: [-0.35f, 0.12f, 0.7f], left_rotation: [0.7027f, -0.0191f, -0.1962f, 0.6836f], scale: [1.0f, 1.0f, 1.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}, interpolation_duration: 1, start_interpolation: 0}
+execute if score @s weapons.move_t matches 2 run function weapons:move/hasta/throw
+execute if score @s weapons.move_t matches 2.. run function weapons:move/finish

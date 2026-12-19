@@ -1,0 +1,188 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "head",
+   "from": [
+    3,
+    9,
+    5
+   ],
+   "to": [
+    13,
+    15,
+    11
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "rim_e",
+   "from": [
+    12.5,
+    8.5,
+    4.5
+   ],
+   "to": [
+    14,
+    15.5,
+    11.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    32,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "rim_w",
+   "from": [
+    2,
+    8.5,
+    4.5
+   ],
+   "to": [
+    3.5,
+    15.5,
+    11.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    32,
+    0
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "collar",
+   "from": [
+    6.5,
+    8,
+    6.5
+   ],
+   "to": [
+    9.5,
+    9,
+    9.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    50,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "haft",
+   "from": [
+    7,
+    -3,
+    7
+   ],
+   "to": [
+    9,
+    8,
+    9
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    14
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "pommel",
+   "from": [
+    6.25,
+    -4.5,
+    6.25
+   ],
+   "to": [
+    9.75,
+    -3,
+    9.75
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    8,
+    14
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "cross_post",
+   "from": [
+    7.25,
+    15,
+    7.25
+   ],
+   "to": [
+    8.75,
+    18.5,
+    8.75
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    24,
+    14
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "cross_bar",
+   "from": [
+    5.75,
+    16.25,
+    7.25
+   ],
+   "to": [
+    10.25,
+    17.75,
+    8.75
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    32,
+    14
+   ]
+  },
+  {
+   "op": "add_texture",
+   "name": "hammer",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAABa0lEQVR4nO2XQY6FIAyGC+llNC5dcwu9mMRD6C1cuzR6HCe+DBPswAN11Dfgt3lRqK+08LcwsDCO46w/J0ny+p2maTWvrmvwQUrJvCYafFD/4fuNeZ5/fNf9TdP0lz2HyOEQOQiBoG9709Glcxhjr+MQTADUgrbCIXKwaRrj1vFFCGF8n2XZ6rmqqtlURUzKfCVoGxiGwboYfeyove3sLrRtuwqyEMI6tyzLXYHEd4NFURhFRQmLcvCo/bIraMB08ToThA9gWXzXdat3HxGA9jtDekZotv7Svu97yPMcrgRtA3pG6BnWx2wi6GuvH5OrF79wqwIrEbRpgEtjThfBq9CF8WrY1psXvSXS26DNTpU71QfQ+m8qh7RnMNkdhUPkMJpRV8S37oB3jc4dvT8FfUtaqLCjdwEXpm7wjEzuBWkHRrHV+VBA1wL31tf/AofI4RA56NKA0EGXBkgpIWQ4RA6/24GHh4eHB7iPL1wsurY99EsyAAAAAElFTkSuQmCC",
+   "width": 64,
+   "height": 32
+  },
+  {
+   "op": "assign_texture",
+   "texture": "hammer",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

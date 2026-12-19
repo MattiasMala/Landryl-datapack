@@ -1,0 +1,9 @@
+scoreboard players set @s weapons.cd.telum.piercing_shot 160
+scoreboard players set @s weapons.cd.telum.sniper_s_mark 240
+scoreboard players set @s weapons.cd.telum.barrage 320
+scoreboard players set @s weapons.cd.telum.call_wolf 160
+scoreboard players set @s weapons.cd.telum.hawk_strike 240
+scoreboard players set @s weapons.cd.telum.kill_command 320
+scoreboard players set @s weapons.cd.telum.explosive_arrow 160
+scoreboard players set @s weapons.cd.telum.ballista 240
+scoreboard players set @s weapons.cd.telum.blast_mine 320

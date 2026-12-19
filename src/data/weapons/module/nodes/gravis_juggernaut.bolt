@@ -1,0 +1,194 @@
+# Sub effects and keystone of the Juggernaut style of the Gravis skill tree
+# (definitions/tree_gravis.bolt, docs/spells; which of them are made: landryl/nodes.py).
+# make_juggernaut() is run by weapons:ability/gravis, after its abilities and ultimates are made.
+# What each node does (as built; readings chosen: docs/spells/nodes/gravis_juggernaut.md):
+#   Battering Ram    the charge of Bull Rush stopped by a block in front: the enemies it
+#                    carries take 150% more, and the enemies within 3 blocks of the wall 50%
+#   Deflect          while Brace is up, a projectile of the game within reach in front is
+#                    sent back: its motion turned around, its owner now the bracing player
+#   Choke Point      solid blocks within 2 blocks on both sides of the player: hits take
+#                    20% less of their damage, and each swing also hits the enemies in
+#                    front within its reach, from wall to wall
+#   Living Fortress  every hit the player takes deals 20% less, every hit they roll 15% less
+#   Spiked Armour    an enemy whose melee blow lands on the player takes a hit of the
+#                    weapon at 30%
+from weapons:abilities import counter, hit, hook, node
+from weapons:vfx import cracks, vfx
+from weapons:impact import impact
+from landryl.combat import ATTACKS
+
+# the numbers the texts do not give (to tune)
+RAM_WALL = 1.1  # blocks ahead of the player a solid block counts as the wall of the charge
+RAM_CARRY = 6  # blocks around the wall the carried enemies are found in
+DEFLECT_REACH = 3.0  # blocks around the player a projectile is caught at
+CHOKE_SIDE = 1.0  # height over the feet the walls of a passage are looked for at
+CHOKE_REACH = 3.0  # blocks the widened swing reaches, the reach of the plain swing
+# the numbers of the texts
+RAM_CRUSH = 1500  # 150% more to the enemies carried into the wall
+RAM_SHAKE_FACTOR = 500  # 50% to the enemies within RAM_SHAKE_REACH of the wall
+RAM_SHAKE_REACH = 3
+CHOKE_TAKEN = 800  # 20% less damage taken in a passage
+FORTRESS_TAKEN = 800  # 20% less damage taken
+FORTRESS_DEALT = 850  # 15% less damage dealt
+SPIKED_FACTOR = 300  # 30% of the weapon's hit
+
+
+def make_juggernaut():
+    ATTACK = ATTACKS["gravis"]
+    BRACING = counter("bracing")  # of Brace: 1 while the player braces
+    RUSHED = counter("rushed")  # of Bull Rush: on an enemy, the weapons.pid carrying it
+    RAMMED = counter("battering_ram")  # 1 once this charge has hit its wall
+
+    # -------------------------------------------------------------- Battering Ram
+    BATTERING_RAM = node("gravis", "battering_ram")
+
+    # as the player, when their charge starts (weapons:ability/gravis/bull_rush/go): no wall hit yet
+    function weapons:node/gravis/battering_ram/ready:
+        scoreboard players set @s RAMMED 0
+
+    # as the charging player, at them, every tick of the charge (weapons:ability/gravis/bull_rush/carry)
+    function weapons:node/gravis/battering_ram/tick:
+        execute unless score @s BATTERING_RAM matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute if score @s RAMMED matches 1.. run return 0
+        execute rotated ~ 0 positioned ^ ^1.2 ^RAM_WALL if block ~ ~ ~ #weapons:passable run return 0
+        scoreboard players set @s RAMMED 1
+        execute rotated ~ 0 positioned ^ ^ ^RAM_WALL run function weapons:node/gravis/battering_ram/slam
+
+    # as the player, at the wall the charge hit: the enemies it carries take RAM_CRUSH more,
+    # and the wall shakes: the enemies within RAM_SHAKE_REACH of it take RAM_SHAKE_FACTOR
+    function weapons:node/gravis/battering_ram/slam:
+        scoreboard players operation #me weapons.calc = @s weapons.pid
+        execute as @e[distance=..(RAM_CARRY), type=!#weapons:not_target, type=!player, tag=!weapons.thing] if score @s RUSHED = #me weapons.calc run tag @s add weapons.target
+        hit(RAM_CRUSH)
+        tag @e[tag=weapons.struck] add weapons.crushed
+        tag @e[distance=..(RAM_SHAKE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+        tag @e[tag=weapons.crushed, tag=weapons.target] remove weapons.target
+        tag @e[tag=weapons.crushed] remove weapons.crushed
+        hit(RAM_SHAKE_FACTOR)
+        cracks("frost", kind="wall", size=4.0, ticks=3)
+        vfx("burst", "frost", size=2.2)
+        playsound minecraft:block.anvil.land player @a ~ ~ ~ 0.8 0.5
+        impact("slam", 2, crater=1, shake=60)
+
+    # -------------------------------------------------------------- Deflect
+    DEFLECT = node("gravis", "deflect")
+
+    # as the bracing player, every tick of the brace (weapons:ability/gravis/brace/each)
+    function weapons:node/gravis/deflect/tick:
+        execute unless score @s DEFLECT matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute unless score @s BRACING matches 1 run return 0
+        execute at @s run function weapons:node/gravis/deflect/catch
+
+    # as the bracing player, at them: the projectiles of the game within reach, in the front
+    # half, are sent back to who shot them
+    function weapons:node/gravis/deflect/catch:
+        tag @e[distance=..(DEFLECT_REACH), type=#minecraft:impact_projectiles, tag=!weapons.deflect.done] add weapons.deflect.caught
+        execute rotated ~ 0 positioned ^ ^ ^1000 run tag @e[tag=weapons.deflect.caught, distance=1000..] remove weapons.deflect.caught
+        execute unless entity @e[tag=weapons.deflect.caught] run return 0
+        tag @s add weapons.deflecting
+        execute as @e[tag=weapons.deflect.caught] at @s run function weapons:node/gravis/deflect/back
+        tag @s remove weapons.deflecting
+        tag @e[tag=weapons.deflect.caught] remove weapons.deflect.caught
+        playsound minecraft:item.shield.block player @a ~ ~ ~ 0.9 1.3
+
+    # as a caught projectile, at it: its motion turned around, its owner now the bracing
+    # player (the game lets a projectile's Owner be rewritten while it flies)
+    function weapons:node/gravis/deflect/back:
+        execute store result entity @s Motion[0] double -0.001 run data get entity @s Motion[0] 1000
+        execute store result entity @s Motion[1] double -0.001 run data get entity @s Motion[1] 1000
+        execute store result entity @s Motion[2] double -0.001 run data get entity @s Motion[2] 1000
+        data modify entity @s Owner set from entity @a[tag=weapons.deflecting, limit=1] UUID
+        tag @s add weapons.deflect.done
+        vfx("spark", "frost", size=1.2)
+
+    # -------------------------------------------------------------- Choke Point
+    CHOKE_POINT = node("gravis", "choke_point")
+
+    # as the player, at them: #choke 1 when they stand in a passage 3 blocks wide or less:
+    # a solid block within 2 blocks on each side, across their view, at chest height
+    function weapons:node/gravis/choke_point/test:
+        scoreboard players set #choke weapons.calc 0
+        execute unless score @s CHOKE_POINT matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players set #choke.left weapons.calc 0
+        scoreboard players set #choke.right weapons.calc 0
+        execute rotated ~ 0 positioned ^1 ^CHOKE_SIDE ^ unless block ~ ~ ~ #weapons:passable run scoreboard players set #choke.left weapons.calc 1
+        execute rotated ~ 0 positioned ^2 ^CHOKE_SIDE ^ unless block ~ ~ ~ #weapons:passable run scoreboard players set #choke.left weapons.calc 1
+        execute rotated ~ 0 positioned ^-1 ^CHOKE_SIDE ^ unless block ~ ~ ~ #weapons:passable run scoreboard players set #choke.right weapons.calc 1
+        execute rotated ~ 0 positioned ^-2 ^CHOKE_SIDE ^ unless block ~ ~ ~ #weapons:passable run scoreboard players set #choke.right weapons.calc 1
+        execute if score #choke.left weapons.calc matches 1 if score #choke.right weapons.calc matches 1 run scoreboard players set #choke weapons.calc 1
+
+    # as the player about to lose #damage health, in a passage: 20% less
+    hook("hurt", "weapons:node/gravis/choke_point/guard", CHOKE_POINT)
+    function weapons:node/gravis/choke_point/guard:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute at @s run function weapons:node/gravis/choke_point/test
+        execute unless score #choke weapons.calc matches 1 run return 0
+        scoreboard players set #t weapons.calc CHOKE_TAKEN
+        scoreboard players operation #damage weapons.calc *= #t weapons.calc
+        scoreboard players operation #damage weapons.calc /= #thousand weapons.calc
+
+    # as the player, after a melee hit of an attack, in a passage: the swing reaches from
+    # wall to wall: it also hits the enemies in front it did not strike, at the same factor
+    hook("swing", "weapons:node/gravis/choke_point/sweep", CHOKE_POINT)
+    function weapons:node/gravis/choke_point/sweep:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute at @s run function weapons:node/gravis/choke_point/test
+        execute unless score #choke weapons.calc matches 1 run return 0
+        execute at @s run function weapons:node/gravis/choke_point/wide
+
+    # as the player, at them: the enemies within the swing's reach, in the front half, that
+    # the swing did not strike take the same hit (#s.factor is still the swing's)
+    function weapons:node/gravis/choke_point/wide:
+        tag @e[distance=..(CHOKE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+        tag @e[tag=weapons.struck, tag=weapons.target] remove weapons.target
+        execute rotated ~ 0 positioned ^ ^ ^1000 run tag @e[tag=weapons.target, distance=1000..] remove weapons.target
+        execute unless entity @e[tag=weapons.target] run return 0
+        function weapons:combat/strike
+        execute at @e[tag=weapons.struck] positioned ~ ~1 ~:
+            vfx("spark", "frost", size=1.0)
+
+    # -------------------------------------------------------------- Living Fortress
+    LIVING_FORTRESS = node("gravis", "living_fortress")
+
+    # as the player about to lose #damage health: 20% less
+    hook("hurt", "weapons:node/gravis/living_fortress/endure", LIVING_FORTRESS)
+    function weapons:node/gravis/living_fortress/endure:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players set #t weapons.calc FORTRESS_TAKEN
+        scoreboard players operation #damage weapons.calc *= #t weapons.calc
+        scoreboard players operation #damage weapons.calc /= #thousand weapons.calc
+
+    # as the player whose hit was just rolled: 15% less
+    hook("payload", "weapons:node/gravis/living_fortress/restrain", LIVING_FORTRESS)
+    function weapons:node/gravis/living_fortress/restrain:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players set #t weapons.calc FORTRESS_DEALT
+        scoreboard players operation #p.damage weapons.calc *= #t weapons.calc
+        scoreboard players operation #p.damage weapons.calc /= #thousand weapons.calc
+
+    # -------------------------------------------------------------- Spiked Armour
+    SPIKED_ARMOUR = node("gravis", "spiked_armour")
+
+    # as the player about to lose #damage health to a melee blow (no projectile, fall, fire
+    # or explosion flag): who dealt it takes a hit of the weapon at SPIKED_FACTOR
+    hook("hurt", "weapons:node/gravis/spiked_armour/spike", SPIKED_ARMOUR)
+    function weapons:node/gravis/spiked_armour/spike:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute if score @s weapons.hit.projectile matches 1.. run return 0
+        execute if score @s weapons.hit.fall matches 1.. run return 0
+        execute if score @s weapons.hit.fire matches 1.. run return 0
+        execute if score @s weapons.hit.explosion matches 1.. run return 0
+        execute on attacker run tag @s[type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+        execute unless entity @e[tag=weapons.target] run return 0
+        execute at @s run function weapons:node/gravis/spiked_armour/sting
+
+    # as the player, at them: the spikes bite back
+    function weapons:node/gravis/spiked_armour/sting:
+        hit(SPIKED_FACTOR)
+        execute at @e[tag=weapons.struck]:
+            vfx("spikes", "frost", kind="stand", size=1.2, ticks=2)
+        execute at @e[tag=weapons.struck, sort=nearest, limit=1]:
+            impact("cut", 1)

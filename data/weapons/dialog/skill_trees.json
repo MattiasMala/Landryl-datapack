@@ -1,0 +1,80 @@
+{
+  "type": "minecraft:multi_action",
+  "title": "Skill Trees",
+  "pause": false,
+  "after_action": "none",
+  "body": {
+    "type": "minecraft:plain_message",
+    "width": 248,
+    "contents": {
+      "text": "",
+      "color": "gray",
+      "extra": [
+        {
+          "text": "Every weapon category has its own mastery level and skill tree."
+        },
+        {
+          "text": "\nEsc closes.",
+          "color": "dark_gray"
+        }
+      ]
+    }
+  },
+  "actions": [
+    {
+      "label": "Acies",
+      "width": 100,
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.tree set 1010"
+      },
+      "tooltip": "Fists, claws, daggers, short swords"
+    },
+    {
+      "label": "Gladius",
+      "width": 100,
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.tree set 1020"
+      },
+      "tooltip": "Longswords, katanas, sabres, rapiers"
+    },
+    {
+      "label": "Gravis",
+      "width": 100,
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.tree set 1030"
+      },
+      "tooltip": "Greatswords, axes, hammers, maces"
+    },
+    {
+      "label": "Hasta",
+      "width": 100,
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.tree set 1040"
+      },
+      "tooltip": "Spears, halberds, scythes, tridents"
+    },
+    {
+      "label": "Telum",
+      "width": 100,
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.tree set 1050"
+      },
+      "tooltip": "Bows, crossbows, throwing weapons"
+    },
+    {
+      "label": "Focus",
+      "width": 100,
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.tree set 1060"
+      },
+      "tooltip": "Staffs, wands, grimoires, relics"
+    }
+  ],
+  "columns": 3
+}

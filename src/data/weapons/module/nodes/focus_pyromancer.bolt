@@ -1,0 +1,238 @@
+# Sub effects and keystone of the Pyromancer style of the Focus skill tree
+# (definitions/tree_focus.bolt; which of them are made: landryl/nodes.py; the readings chosen:
+# docs/spells/nodes/focus_pyromancer.md).
+# make_pyromancer() is run by weapons:ability/focus, after its abilities and ultimates are made.
+# What each node does:
+#   Wildfire   an enemy burning (the mark of the Flame Wall) sets fire to the enemies within
+#              2 blocks of it: they burn as it does, BURN_TICKS at a time
+#   Fuel       an enemy that dies in the flames of a Meteor crater feeds them: the crater
+#              burns 1 block wider (FUEL_WIDER_MOST more at most) and lasts 2 s longer
+#   Steam      a Fireball that bursts on water, or a Meteor that strikes it, raises a cloud
+#              of steam 4 blocks wide for 5 s: the enemies in it take 60% each second
+#   Backdraft  an enemy that dies while burning explodes: 100% within 3 blocks, a hit of who
+#              set the fire
+#   Pyre       the Fire part of every hit of the player deals 30% more; while an enemy burns
+#              because of them, they lose 1% of their max health each second
+# The numbers the texts do not give are choices to tune.
+from beet import ErrorMessage
+from weapons:abilities import KINDS, around, counter, hook, icon, kind, mark_here, node, settle, spawn, thing_hit
+from weapons:ability/focus import BURNING, BURNING_BY, BURN_TICKS, CRATER_REACH
+from weapons:vfx import dress, vfx
+from weapons:impact import impact
+from landryl.combat import ATTACKS
+
+WILDFIRE_REACH = 2  # blocks the fire spreads (the text)
+FUEL_WIDER_MOST = 4  # blocks a crater can grow at most (the selectors need a bound)
+FUEL_LONGER = 40  # ticks a fed crater lasts longer (the text: 2 s)
+STEAM_WIDE = 4  # blocks across the cloud of steam (the text)
+STEAM_TICKS = 100  # ticks the cloud stays (the text: 5 s)
+STEAM_FACTOR = 600  # the hit of the steam each second (the text: 60%)
+BACKDRAFT_REACH = 3  # blocks around the explosion (the text)
+BACKDRAFT_FACTOR = 1000  # the hit of the explosion (the text: 100%)
+PYRE_MORE = 300  # thousandths more the Fire part of a hit deals (the text: 30%)
+
+
+def make_pyromancer():
+    ATTACK = ATTACKS["focus"]
+
+    # the number of the Meteor crater's kind (weapons:ability/focus), for the things of Fuel
+    CRATER_NUMBER = 0
+    for crater_index, crater_kind in enumerate(KINDS):
+        if crater_kind[0] == "focus/crater":
+            CRATER_NUMBER = crater_index + 1
+    if CRATER_NUMBER == 0:
+        raise ErrorMessage("The Meteor crater (kind focus/crater) is not made: Fuel needs it.")
+
+    # -------------------------------------------------------------- Wildfire
+    # Every tick, each burning enemy whose fire-setter has the node and holds a focus weapon
+    # sets fire to the enemies next to it: they get the same burning mark, left by the same
+    # player, so the fire spreads on from them too.
+    WILDFIRE = node("focus", "wildfire")
+
+    hook("each_tick", "weapons:node/focus/wildfire/tick")
+
+    # every tick, as the server: each burning enemy may spread its fire
+    function weapons:node/focus/wildfire/tick:
+        execute as @e[tag=weapons.marked] if score @s BURNING matches 1.. at @s run function weapons:node/focus/wildfire/spread
+
+    # as a burning enemy, at its position: when who set it on fire has the node and holds a
+    # focus weapon, the enemies within WILDFIRE_REACH blocks that do not burn yet catch fire
+    function weapons:node/focus/wildfire/spread:
+        scoreboard players operation #wf.by weapons.calc = @s BURNING_BY
+        scoreboard players set #wf weapons.calc 0
+        execute as @a if score @s weapons.pid = #wf.by weapons.calc if score @s WILDFIRE matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #wf weapons.calc 1
+        execute unless score #wf weapons.calc matches 1 run return 0
+        tag @e[distance=..(WILDFIRE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.kindling
+        tag @e[type=minecraft:armor_stand, tag=weapons.kindling, tag=!weapons.dummy] remove weapons.kindling
+        execute as @e[tag=weapons.kindling] if score @s BURNING matches 1.. run tag @s remove weapons.kindling
+        execute as @e[tag=weapons.kindling] at @s run function weapons:node/focus/wildfire/catch
+        tag @e[tag=weapons.kindling] remove weapons.kindling
+
+    # as an enemy next to the burning one, at its position: it burns as the first does
+    function weapons:node/focus/wildfire/catch:
+        scoreboard players operation #mark.by weapons.calc = #wf.by weapons.calc
+        mark_here(BURNING, BURN_TICKS)
+        icon("flame", "fire", 0, "burning", ())
+        execute positioned ~ ~1 ~:
+            vfx("spark", "fire", size=1.0)
+        playsound minecraft:item.firecharge.use player @a ~ ~ ~ 0.4 1.4
+
+    # -------------------------------------------------------------- Fuel
+    # An enemy that dies within the flames of a Meteor crater feeds them (hook slain): the
+    # crater remembers how much wider it burns (FUEL_WIDER, on the crater) and lives longer;
+    # its burn tick reads the width back (weapons:ability/focus/meteor/burn calls fuel/wider).
+    FUEL = node("focus", "fuel")
+    FUEL_WIDER = counter("fuel_wider")  # on a crater: blocks its flames grew
+
+    hook("slain", "weapons:node/focus/fuel/slain")
+
+    # as an enemy that just died, at its position: the craters whose flames it died in feed
+    function weapons:node/focus/fuel/slain:
+        execute as @e[tag=weapons.thing, distance=..(CRATER_REACH + FUEL_WIDER_MOST)] if score @s weapons.t.kind matches (CRATER_NUMBER) run function weapons:node/focus/fuel/feed
+
+    # as a crater near the dead enemy (the position is still the enemy's): when the enemy died
+    # in its flames and its owner holds a focus weapon with the node, the crater grows
+    function weapons:node/focus/fuel/feed:
+        execute unless score @s FUEL_WIDER matches 0.. run scoreboard players set @s FUEL_WIDER 0
+        scoreboard players set #fuel weapons.calc 0
+        for fed_extra in range(FUEL_WIDER_MOST + 1):
+            FED_EXTRA = fed_extra
+            execute if score @s FUEL_WIDER matches (FED_EXTRA).. if entity @s[distance=..(CRATER_REACH + FED_EXTRA)] run scoreboard players set #fuel weapons.calc 1
+        execute unless score #fuel weapons.calc matches 1 run return 0
+        scoreboard players operation #fuel.owner weapons.calc = @s weapons.t.owner
+        scoreboard players set #fuel weapons.calc 0
+        execute as @a if score @s weapons.pid = #fuel.owner weapons.calc if score @s FUEL matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #fuel weapons.calc 1
+        execute unless score #fuel weapons.calc matches 1 run return 0
+        execute if score @s FUEL_WIDER matches ..(FUEL_WIDER_MOST - 1) run scoreboard players add @s FUEL_WIDER 1
+        scoreboard players add @s weapons.t.life FUEL_LONGER
+        execute at @s positioned ~ ~0.3 ~:
+            vfx("burst", "fire", size=3.0)
+        playsound minecraft:block.fire.ambient player @a ~ ~ ~ 1 0.7
+
+    # as a fed crater on a burn tick, at its position: its flames reach wider
+    function weapons:node/focus/fuel/wider:
+        for wide_extra in range(1, FUEL_WIDER_MOST + 1):
+            WIDE_EXTRA = wide_extra
+            execute if score @s FUEL_WIDER matches (WIDE_EXTRA).. run tag @e[distance=..(CRATER_REACH + WIDE_EXTRA), type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+
+    # -------------------------------------------------------------- Steam
+    # A Fireball that bursts on water or a Meteor that strikes it (their functions call
+    # steam/fireball and steam/meteor from weapons:ability/focus) raises the cloud, a thing
+    # of the caster that stays where the spell hit.
+    STEAM = node("focus", "steam")
+    STEAM_KIND = kind("focus/steam", tick="weapons:node/focus/steam/tick", setup="weapons:node/focus/steam/setup", lasting=True)
+
+    # as the ball of a Fireball where it burst (its owner tagged weapons.owner): water here
+    # raises the steam
+    function weapons:node/focus/steam/fireball:
+        scoreboard players set #steam weapons.calc 0
+        execute if block ~ ~ ~ minecraft:water run scoreboard players set #steam weapons.calc 1
+        execute positioned ^ ^ ^0.75 if block ~ ~ ~ minecraft:water run scoreboard players set #steam weapons.calc 1
+        execute if block ~ ~-1 ~ minecraft:water run scoreboard players set #steam weapons.calc 1
+        execute unless score #steam weapons.calc matches 1 run return 0
+        execute as @a[tag=weapons.owner, limit=1] run function weapons:node/focus/steam/raise
+
+    # as the meteor where it struck (its owner tagged weapons.master): water here raises the steam
+    function weapons:node/focus/steam/meteor:
+        scoreboard players set #steam weapons.calc 0
+        execute if block ~ ~ ~ minecraft:water run scoreboard players set #steam weapons.calc 1
+        execute if block ~ ~-1 ~ minecraft:water run scoreboard players set #steam weapons.calc 1
+        execute unless score #steam weapons.calc matches 1 run return 0
+        execute as @a[tag=weapons.master, limit=1] run function weapons:node/focus/steam/raise
+
+    # as the player who cast the fire spell, at the point it hit the water
+    function weapons:node/focus/steam/raise:
+        execute unless score @s STEAM matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        spawn(STEAM_KIND, STEAM_TICKS)
+        playsound minecraft:block.fire.extinguish player @a ~ ~ ~ 1 1.1
+
+    # as the new cloud: down to the surface, and the steam that stays with it
+    function weapons:node/focus/steam/setup:
+        settle()
+        dress("puff", "fire", size=(STEAM_WIDE * 1.0), ticks=3, forever=True, offset=(0.0, 0.8, 0.0))
+
+    # as the steam, every tick: mist; each second the enemies in it are scalded
+    function weapons:node/focus/steam/tick:
+        particle minecraft:cloud ~ ~0.8 ~ 1.4 0.5 1.4 0.01 3
+        scoreboard players operation #t weapons.calc = @s weapons.t.age
+        scoreboard players set #n weapons.calc 20
+        scoreboard players operation #t weapons.calc %= #n weapons.calc
+        execute unless score #t weapons.calc matches 0 run return 0
+        around(STEAM_WIDE / 2)
+        thing_hit(STEAM_FACTOR, away=False)
+        execute at @e[tag=weapons.struck] positioned ~ ~1 ~:
+            vfx("spark", "fire", size=1.0)
+
+    # -------------------------------------------------------------- Backdraft
+    # The killing blow cannot strike again while it is still being dealt (as Bloodburst of
+    # Acies): a thing of one tick stands where the burning enemy died and explodes on the next.
+    BACKDRAFT = node("focus", "backdraft")
+    BOOM_KIND = kind("focus/backdraft", end="weapons:node/focus/backdraft/burst")
+
+    hook("slain", "weapons:node/focus/backdraft/slain")
+
+    # as an enemy that died while burning, at its position: who set the fire, with the node
+    # and a focus weapon in hand, leaves the explosion there
+    function weapons:node/focus/backdraft/slain:
+        execute unless score @s BURNING matches 1.. run return 0
+        scoreboard players operation #bd.by weapons.calc = @s BURNING_BY
+        execute as @a if score @s weapons.pid = #bd.by weapons.calc if score @s BACKDRAFT matches 1.. if score @s weapons.attack matches (ATTACK) run tag @s add weapons.burner
+        execute unless entity @a[tag=weapons.burner] run return 0
+        execute as @a[tag=weapons.burner, limit=1]:
+            spawn(BOOM_KIND, 1)
+        tag @a[tag=weapons.burner] remove weapons.burner
+
+    # as the thing, one tick later: the explosion, a hit of the fire-setter's weapon
+    function weapons:node/focus/backdraft/burst:
+        around(BACKDRAFT_REACH)
+        execute positioned ~ ~1 ~:
+            vfx("burst", "fire", size=6.0)
+        impact("blast", 1)
+        execute unless entity @e[tag=weapons.target] run return 0
+        thing_hit(BACKDRAFT_FACTOR)
+
+    # -------------------------------------------------------------- Pyre
+    PYRE = node("focus", "pyre")
+    PYRE_T = counter("pyre_t")  # ticks an enemy has burnt towards the player's next loss
+
+    hook("payload", "weapons:node/focus/pyre/payload", PYRE)
+
+    # as a player with the keystone whose hit was just rolled: the Fire part of the hit
+    # (#hit.fire) deals PYRE_MORE more, and its part in the element wheel grows alike
+    function weapons:node/focus/pyre/payload:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players set #t weapons.calc PYRE_MORE
+        scoreboard players operation #pyre weapons.calc = #hit.fire weapons.calc
+        scoreboard players operation #pyre weapons.calc *= #t weapons.calc
+        scoreboard players operation #pyre weapons.calc /= #thousand weapons.calc
+        execute unless score #pyre weapons.calc matches 1.. run return 0
+        scoreboard players operation #p.damage weapons.calc += #pyre weapons.calc
+        scoreboard players add #t weapons.calc 1000
+        scoreboard players operation #p.fire weapons.calc *= #t weapons.calc
+        scoreboard players operation #p.fire weapons.calc /= #thousand weapons.calc
+
+    hook("each_tick", "weapons:node/focus/pyre/tick")
+
+    # every tick, as the server: each player with the keystone and a focus weapon in hand pays
+    # for the fire they keep alive; the count rests while the weapon is away
+    function weapons:node/focus/pyre/tick:
+        execute as @a if score @s PYRE matches 1.. if score @s weapons.attack matches (ATTACK) at @s run function weapons:node/focus/pyre/smoulder
+        execute as @a if score @s PYRE matches 1.. unless score @s weapons.attack matches (ATTACK) run scoreboard players set @s PYRE_T 0
+
+    # as a player with the keystone, at their position: while an enemy burns because of them,
+    # each full second costs 1% of their max health
+    function weapons:node/focus/pyre/smoulder:
+        scoreboard players operation #pyre.by weapons.calc = @s weapons.pid
+        scoreboard players set #pyre weapons.calc 0
+        execute as @e[tag=weapons.marked] if score @s BURNING matches 1.. if score @s BURNING_BY = #pyre.by weapons.calc run scoreboard players set #pyre weapons.calc 1
+        execute unless score #pyre weapons.calc matches 1 run return run scoreboard players set @s PYRE_T 0
+        scoreboard players add @s PYRE_T 1
+        execute unless score @s PYRE_T matches 20.. run return 0
+        scoreboard players set @s PYRE_T 0
+        scoreboard players operation #pyre.loss weapons.calc = @s weapons.max_hp
+        scoreboard players operation #pyre.loss weapons.calc /= #hundred weapons.calc
+        scoreboard players operation @s weapons.hp -= #pyre.loss weapons.calc
+        execute positioned ~ ~2.1 ~:
+            vfx("flame", "fire", size=0.6, ticks=2)
+        playsound minecraft:block.fire.ambient player @s ~ ~ ~ 0.5 0.6

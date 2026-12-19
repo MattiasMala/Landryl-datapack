@@ -1,0 +1,147 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "leaf_h",
+   "from": [
+    4,
+    8,
+    -12
+   ],
+   "to": [
+    12,
+    8,
+    2
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "leaf_v",
+   "from": [
+    8,
+    4,
+    -12
+   ],
+   "to": [
+    8,
+    12,
+    2
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    44,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "spine",
+   "from": [
+    7.6,
+    7.6,
+    -11
+   ],
+   "to": [
+    8.4,
+    8.4,
+    1
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    72,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "collar",
+   "from": [
+    7,
+    7,
+    -0.5
+   ],
+   "to": [
+    9,
+    9,
+    1.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    98,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "shaft",
+   "from": [
+    7.5,
+    7.5,
+    1
+   ],
+   "to": [
+    8.5,
+    8.5,
+    27
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    22
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "butt",
+   "from": [
+    7.1,
+    7.1,
+    26.5
+   ],
+   "to": [
+    8.9,
+    8.9,
+    28
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    54,
+    22
+   ]
+  },
+  {
+   "op": "add_texture",
+   "name": "spear",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAYAAADS1n9/AAACHElEQVR4nO3bW3LCIBSAYXHcjDNuR1fhysx2HLdDh460lEoghITL+b8nGxJt5HDCzcOhAP2WWz4SrbV+vV7Z92q/K/Mea94n1WntG5h/dpqmn9dKKbWkHHWtCgBbuZfL5ftv89qt5Fg5fvkZ8nw+/zm+1Xd2zL3QbdkuW8mx8tzPRWOPAJRRKytmZwCMgQAQ7rgmZV2v13/HzTFTFivP/Vw02Ad4Pp+rytHpI8Bv5X7rjpVjgAxgKnRurBorR110AoUr0iJjLbznDKB3mrSq9d0wERTRY9AuMczNuS01tdJ0xjWjGSID2Ip0Vx1THknT+3wzOpG6SNX9DfuV6bJDUHd1MvVcKU69d8psZdolZ3fyyc8IbsX750/eudboAdH9zZEBhAdA6Jm+tA8gobV/MswNMwoAWmZ2uN7v9923gpXYZasTZgN73ebGWsDCR4p7POWc1nU3DNxrl60KlPvL3UuubREZ4INYC075oUsvWWDYDLCmFarM7FDq8/dEBljYgkN9gJRrW0QABIQ6daE+QK8riwRAgi1Tvg2cT1ljrqwUAqAyGzih/ZShslIIgIr8lj3Xv9gqCxAAFfkte26OoblfB2OduRHEnqOLYecBWqcyZhG3yAJkgIroAwin6ANAMw8gm2IeADXRCRSOABCOABCOABCOABCOABCOABCOABBOPR6PbjYwLnG73brZlwcAAAAAAAAAAAAAwKGsL9e7rRUxKA9OAAAAAElFTkSuQmCC",
+   "width": 128,
+   "height": 64
+  },
+  {
+   "op": "assign_texture",
+   "texture": "spear",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

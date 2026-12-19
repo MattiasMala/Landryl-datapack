@@ -1,0 +1,349 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "f2_n",
+   "from": [
+    5.5,
+    7.5,
+    -1.5
+   ],
+   "to": [
+    10.5,
+    8.5,
+    -0.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "f2_s",
+   "from": [
+    5.5,
+    7.5,
+    4.5
+   ],
+   "to": [
+    10.5,
+    8.5,
+    5.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "f2_w",
+   "from": [
+    5.5,
+    7.5,
+    -0.5
+   ],
+   "to": [
+    6.5,
+    8.5,
+    4.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    12,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "f2_e",
+   "from": [
+    9.5,
+    7.5,
+    -0.5
+   ],
+   "to": [
+    10.5,
+    8.5,
+    4.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    12,
+    0
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "s6_t",
+   "from": [
+    7.5,
+    9.5,
+    3.5
+   ],
+   "to": [
+    8.5,
+    10.5,
+    8.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    24,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "s6_b",
+   "from": [
+    7.5,
+    5.5,
+    3.5
+   ],
+   "to": [
+    8.5,
+    6.5,
+    8.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    36,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "s6_n",
+   "from": [
+    7.5,
+    6.5,
+    2.5
+   ],
+   "to": [
+    8.5,
+    9.5,
+    3.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    48,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "s6_s",
+   "from": [
+    7.5,
+    6.5,
+    8.5
+   ],
+   "to": [
+    8.5,
+    9.5,
+    9.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    48,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "f10_n",
+   "from": [
+    5.5,
+    7.5,
+    6.5
+   ],
+   "to": [
+    10.5,
+    8.5,
+    7.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "f10_s",
+   "from": [
+    5.5,
+    7.5,
+    12.5
+   ],
+   "to": [
+    10.5,
+    8.5,
+    13.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "f10_w",
+   "from": [
+    5.5,
+    7.5,
+    7.5
+   ],
+   "to": [
+    6.5,
+    8.5,
+    12.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    12,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "f10_e",
+   "from": [
+    9.5,
+    7.5,
+    7.5
+   ],
+   "to": [
+    10.5,
+    8.5,
+    12.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    12,
+    0
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "s14_t",
+   "from": [
+    7.5,
+    9.5,
+    11.5
+   ],
+   "to": [
+    8.5,
+    10.5,
+    16.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    24,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "s14_b",
+   "from": [
+    7.5,
+    5.5,
+    11.5
+   ],
+   "to": [
+    8.5,
+    6.5,
+    16.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    36,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "s14_n",
+   "from": [
+    7.5,
+    6.5,
+    10.5
+   ],
+   "to": [
+    8.5,
+    9.5,
+    11.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    48,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "s14_s",
+   "from": [
+    7.5,
+    6.5,
+    16.5
+   ],
+   "to": [
+    8.5,
+    9.5,
+    17.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    48,
+    0
+   ]
+  },
+  {
+   "op": "add_texture",
+   "name": "chain",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAICAYAAABJYvnfAAAAnUlEQVR4nGNgYGBg+P////9r166BMYxtYWGBgRlwAJAefPLY1Ofk5BCtHqQWn/kw9zKQAVhWrVr1f/Xq1XCBK1eugOmioiJs6v+HhYUxogtev36dYaAAyP0gN0Pdi9V9+AALqRqGG2CihiGampoMQxWwUMOQgcwClKZgRlI1YCu87OzscKrX0dEhyfxp06aRpH7KlCkjOguPAgYKAQCWclHwR1C/KQAAAABJRU5ErkJggg==",
+   "width": 64,
+   "height": 8
+  },
+  {
+   "op": "assign_texture",
+   "texture": "chain",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,98 @@
+{
+  "type": "minecraft:multi_action",
+  "title": "Abilities",
+  "pause": false,
+  "after_action": "none",
+  "columns": 3,
+  "body": {
+    "type": "minecraft:plain_message",
+    "width": 248,
+    "contents": {
+      "text": "",
+      "color": "gray",
+      "extra": [
+        {
+          "text": "Every weapon category has its own abilities and ultimate: Left click, Q, F, and Shift held."
+        },
+        {
+          "text": "\nEsc closes.",
+          "color": "dark_gray"
+        }
+      ]
+    }
+  },
+  "actions": [
+    {
+      "label": "Acies",
+      "width": 100,
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.loadout set 3000"
+      },
+      "tooltip": "Fists, claws, daggers, short swords"
+    },
+    {
+      "label": "Gladius",
+      "width": 100,
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.loadout set 4000"
+      },
+      "tooltip": "Longswords, katanas, sabres, rapiers"
+    },
+    {
+      "label": "Gravis",
+      "width": 100,
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.loadout set 5000"
+      },
+      "tooltip": "Greatswords, axes, hammers, maces"
+    },
+    {
+      "label": "Hasta",
+      "width": 100,
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.loadout set 6000"
+      },
+      "tooltip": "Spears, halberds, scythes, tridents"
+    },
+    {
+      "label": "Telum",
+      "width": 100,
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.loadout set 2000"
+      },
+      "tooltip": "Bows, crossbows, throwing weapons"
+    },
+    {
+      "label": "Focus",
+      "width": 100,
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.loadout set 1000"
+      },
+      "tooltip": "Staffs, wands, grimoires, relics"
+    },
+    {
+      "label": "Equipped weapon",
+      "width": 100,
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.loadout set 1"
+      },
+      "tooltip": "The abilities and the ultimate of the weapon in your hand"
+    },
+    {
+      "label": "Skill tree",
+      "width": 100,
+      "tooltip": "The skill trees",
+      "action": {
+        "type": "minecraft:run_command",
+        "command": "trigger weapons.tree set 1"
+      }
+    }
+  ]
+}

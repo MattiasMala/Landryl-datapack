@@ -1,0 +1,16 @@
+execute if score #body weapons.calc matches 9 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/9_0
+execute if score #body weapons.calc matches 9 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/9_1
+execute if score #body weapons.calc matches 10 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/10_0
+execute if score #body weapons.calc matches 10 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/10_1
+execute if score #body weapons.calc matches 11 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/11_0
+execute if score #body weapons.calc matches 11 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/11_1
+execute if score #body weapons.calc matches 12 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/12_0
+execute if score #body weapons.calc matches 12 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/12_1
+execute if score #body weapons.calc matches 13 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/13_0
+execute if score #body weapons.calc matches 13 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/13_1
+execute if score #body weapons.calc matches 14 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/14_0
+execute if score #body weapons.calc matches 14 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/14_1
+execute if score #body weapons.calc matches 15 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/15_0
+execute if score #body weapons.calc matches 15 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/15_1
+execute if score #body weapons.calc matches 16 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/16_0
+execute if score #body weapons.calc matches 16 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/16_1

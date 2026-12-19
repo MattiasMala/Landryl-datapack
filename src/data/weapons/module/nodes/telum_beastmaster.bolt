@@ -1,0 +1,481 @@
+# Sub effects, keystone and passives of the Beastmaster style of the Telum skill tree
+# (definitions/tree_telum.bolt, docs/spells/nodes/telum_beastmaster.md; which of them are
+# made: landryl/nodes.py). make_beastmaster() is run by weapons:ability/telum, after its
+# abilities and ultimates are made.
+# The style lives on the pets of the archer: the wolves of Call Wolf, the hawk of Hawk
+# Strike, the wild animals of Wild Call, the beasts of Stampede. Every strike of a pet
+# starts with the marker weapons:node/telum/pets (one line at each pet strike site of
+# weapons:ability/telum), and the payload hook sorts every hit the pack rolls into #p.pet:
+# 0 the player's own, 1 a pet's, 2 another thing's (a ballista, a bomb). A projectile
+# remembers its value (landryl/combat.py PROJECTILE_PARAMS "pet").
+from beet import EntityTypeTag
+from weapons:abilities import CAST, brand, cap, counter, hook, icon, make_crit, mark, mark_here, node, spawn, unicon
+from weapons:vfx import vfx
+from landryl.combat import ATTACKS
+from landryl.nodes import MONSTERS
+
+# numbers of the texts
+KINSHIP_LEVEL = 80  # thousandths of the archer's hit a pet gains per level (text: +8%)
+PACK_LESS = 750  # thousandths the archer's own arrows keep with Pack Leader (text: 25% less)
+WILD_RANGE = 12  # blocks around the archer the call reaches (text)
+WILD_TICKS = 400  # ticks the wild animals fight on the archer's side (text: 20 s)
+COMMAND_SHARE = 2500  # thousandths of its own damage a pet leaps for (the text of Kill Command: 250%)
+FEED_EXTEND = 100  # ticks a summoned pet stays longer when it feeds (text: 5 s)
+POUNCE_BLOCK = 100  # thousandths more per block of height (text: +10%)
+POUNCE_CAP = 1000  # thousandths more at most (text: up to 100%)
+# numbers the texts do not give, to tune
+WILD_REACH = 2.5  # blocks within which an allied wild animal bites
+WILD_EVERY = 20  # ticks between two bites of an allied wild animal
+WILD_SPEED = 0.35  # blocks a tick an allied wild animal walks
+WILD_FACTOR = 300  # thousandths of the archer's hit an allied wild animal deals
+WILD_LEASH = 32  # blocks within which an allied wild animal holds to the pack's prey
+WILD_SEEK = 12  # blocks around itself an allied animal with no prey looks for a hostile mob
+WILD_NEAR = 3  # blocks of the archer an allied animal with no prey stays within
+WILD_LOST = 16  # blocks behind the archer after which an idle allied animal is put back at their side
+TRACK_TICKS = 200  # ticks an enemy an arrow hit stays tracked
+TRACK_EVERY = 20  # ticks between two tries to put idle wolves on a tracked enemy
+FEED_RANGE = 8  # blocks around a kill within which the pets feed
+
+# the monsters of the game, the enemies an allied wild animal of Wild Call hunts by itself:
+# the entity types whose MobCategory is MONSTER, read from the game's own registry
+# (landryl/monster_types.txt, written by tools/build_monsters.py; tools/check_load.py fails
+# when the file is no longer what the registry says)
+MONSTER_TYPES = []
+for monster_name in MONSTERS:
+    MONSTER_TYPES.append(f"minecraft:{monster_name}")
+ctx.data["weapons:monster"] = EntityTypeTag({"values": MONSTER_TYPES})
+
+
+def second_wolf(wolf_kind, wolf_ticks):
+    """In the start of Call Wolf, as the archer, after the old call went: with Pack Leader
+    the call brings a second wolf, exactly like the first (the kind and the life that
+    weapons:ability/telum/call_wolf/start passes are the ones of its own wolf)."""
+    PACK_LEADER = node("telum", "pack_leader")
+    WOLF_KIND = wolf_kind
+    WOLF_LIFE = wolf_ticks
+    execute if score @s PACK_LEADER matches 1.. run function weapons:node/telum/pack_leader/second
+    # as the archer calling: whatever single wolf was still out goes too (a new call replaces
+    # the pair), and the second of the pair stands at the archer's right
+    function weapons:node/telum/pack_leader/second:
+        cap("weapons.wolf", 1)
+        execute rotated ~ 0 positioned ^1.2 ^ ^:
+            spawn(WOLF_KIND, WOLF_LIFE)
+
+
+def make_beastmaster():
+    TELUM = ATTACKS["telum"]
+
+    # ------------------------------------------------------------------ the hits of the pets
+    # as a pet about to strike, at its position: the next hit the pack rolls is a pet's,
+    # leaping from this height (the call sites are the pet strikes of weapons:ability/telum)
+    function weapons:node/telum/pets:
+        scoreboard players set #pet.next weapons.calc 1
+        execute store result score #pet.y weapons.calc run data get entity @s Pos[1] 1
+
+    # as a player whose hit was just rolled (weapons:combat/payload): whose hit it is
+    hook("payload", "weapons:node/telum/pets/sort")
+    function weapons:node/telum/pets/sort:
+        scoreboard players set #p.pet weapons.calc 0
+        execute if entity @s[tag=weapons.master] run scoreboard players set #p.pet weapons.calc 2
+        execute if score #pet.next weapons.calc matches 1 run scoreboard players set #p.pet weapons.calc 1
+        scoreboard players set #pet.next weapons.calc 0
+
+    # every tick, as the server: a marker no strike consumed (a pet whose strike found
+    # nothing to hit) does not outlive its tick
+    hook("each_tick", "weapons:node/telum/pets/reset")
+    function weapons:node/telum/pets/reset:
+        scoreboard players set #pet.next weapons.calc 0
+
+    # ------------------------------------------------------------------ Kinship
+    # "Your pets deal +8% of your damage per level."
+    KINSHIP = node("telum", "kinship")
+    hook("payload", "weapons:node/telum/kinship/more", KINSHIP)
+    # as a player whose pet's hit was just rolled, before it is scaled: the pet's share of
+    # the archer's hit grows by KINSHIP_LEVEL per level of the node
+    function weapons:node/telum/kinship/more:
+        execute unless score #p.pet weapons.calc matches 1 run return 0
+        execute unless score @s weapons.attack matches (TELUM) run return 0
+        scoreboard players set #kinship weapons.calc KINSHIP_LEVEL
+        scoreboard players operation #kinship weapons.calc *= @s KINSHIP
+        scoreboard players operation #s.factor weapons.calc += #kinship weapons.calc
+
+    # ------------------------------------------------------------------ Tracker
+    # "Your pets find the enemies your arrows have hit through walls and around corners,
+    #  and their first bite on them is a critical hit."
+    TRACKER = node("telum", "tracker")
+    TRACKED = mark("tracked", each="weapons:node/telum/tracker/found")
+    TRACKED_BY = f"{TRACKED}.by"
+    TRACKED_FIRST = counter("tracked_first")
+
+    # as an arrow where it hit, the enemies it hit tagged weapons.target: its archer tracks them
+    hook("arrow", "weapons:node/telum/tracker/arrow")
+    function weapons:node/telum/tracker/arrow:
+        execute as @a if score @s weapons.pid = #p.owner weapons.calc if score @s TRACKER matches 1.. if score @s weapons.attack matches (TELUM) run function weapons:node/telum/tracker/mark
+
+    # as the archer: the enemies the arrow hit are tracked; a freshly tracked one owes the
+    # pets its first bite
+    function weapons:node/telum/tracker/mark:
+        execute as @e[tag=weapons.target] unless score @s TRACKED matches 1.. run scoreboard players set @s TRACKED_FIRST 1
+        brand(TRACKED, TRACK_TICKS, "weapons.target")
+        execute as @e[tag=weapons.target] at @s:
+            icon("claw", "nature", TRACK_TICKS, "tracked")
+
+    # as a tracked enemy, at it, every tick of the mark: now and then the idle wolves of its
+    # tracker are put on it; the anger of a wolf needs no line of sight, so they find it
+    # through walls and around corners
+    function weapons:node/telum/tracker/found:
+        scoreboard players operation #track.t weapons.calc = @s TRACKED
+        scoreboard players set #track.n weapons.calc TRACK_EVERY
+        scoreboard players operation #track.t weapons.calc %= #track.n weapons.calc
+        execute unless score #track.t weapons.calc matches 1 run return 0
+        scoreboard players operation #track.owner weapons.calc = @s TRACKED_BY
+        scoreboard players set #track.go weapons.calc 0
+        execute as @a if score @s weapons.pid = #track.owner weapons.calc if score @s TRACKER matches 1.. if score @s weapons.attack matches (TELUM) run scoreboard players set #track.go weapons.calc 1
+        execute unless score #track.go weapons.calc matches 1 run return 0
+        tag @s add weapons.prey
+        execute as @e[type=minecraft:wolf, tag=weapons.wolf] if score @s weapons.t.owner = #track.owner weapons.calc run function weapons:node/telum/tracker/put
+        tag @s remove weapons.prey
+
+    # as a wolf of the tracker: one that hunts nothing alive goes for the tracked enemy
+    function weapons:node/telum/tracker/put:
+        execute on target if entity @s run return 0
+        function weapons:ability/telum/call_wolf/send
+
+    # as a tracked enemy a hit is about to reach: the first bite of a pet of its tracker is
+    # a critical hit
+    hook("mark_hit", "weapons:node/telum/tracker/bite", TRACKED)
+    function weapons:node/telum/tracker/bite:
+        execute unless score #p.pet weapons.calc matches 1 run return 0
+        execute unless score @s TRACKED_FIRST matches 1 run return 0
+        execute unless score @s TRACKED_BY = #p.owner weapons.calc run return 0
+        scoreboard players set @s TRACKED_FIRST 0
+        make_crit()
+
+    # ------------------------------------------------------------------ Wild Call
+    # "When you call your wolf, the wolves, foxes and other wild animals within 12 blocks
+    #  fight on your side for 20 s."
+    WILD = node("telum", "wild_call")
+    WILD_MARK = mark("wild", each="weapons:node/telum/wild_call/drive", end="weapons:node/telum/wild_call/free")
+    WILD_BITE = counter("wild_bite")
+    WILD_QUARRY = counter("wild_quarry")  # on an enemy: the pid of the archer whose pack hunts it
+    CALL_WOLF_CAST = CAST.index(("telum", "call_wolf")) + 1
+    KILL_COMMAND_CAST = CAST.index(("telum", "kill_command")) + 1
+
+    # as the archer, at them, when an ability of theirs starts: Call Wolf also calls the
+    # wild animals around (the type tag weapons:wild; never a tamed one, never a thing)
+    hook("begun", "weapons:node/telum/wild_call/called", WILD)
+    function weapons:node/telum/wild_call/called:
+        execute unless score #cast.number weapons.calc matches (CALL_WOLF_CAST) run return 0
+        execute unless score @s weapons.attack matches (TELUM) run return 0
+        scoreboard players operation #mark.by weapons.calc = @s weapons.pid
+        execute as @e[type=#weapons:wild, distance=..(WILD_RANGE), tag=!weapons.thing] unless data entity @s Owner at @s run function weapons:node/telum/wild_call/join
+
+    # as a wild animal near the call, at it: on the archer's side for WILD_TICKS. It is a
+    # companion (an ally for the abilities, never hit by the pack: weapons:combat/strike)
+    # and cannot be hurt while it fights, so it comes out unharmed
+    function weapons:node/telum/wild_call/join:
+        tag @s add weapons.wild_ally
+        tag @s add weapons.pet
+        tag @s add weapons.companion
+        scoreboard players operation @s weapons.t.owner = #mark.by weapons.calc
+        scoreboard players set @s WILD_BITE 0
+        mark_here(WILD_MARK, WILD_TICKS)
+        effect give @s minecraft:resistance infinite 255 true
+        # its own mind would walk it against the pack (a fox flees players, a wolf wanders):
+        # its walking speed is brought to 0 while it is allied; gravity and knockback stay
+        attribute @s minecraft:movement_speed modifier add weapons:wild_still -1 add_multiplied_total
+        # a fox that sleeps or sits wakes to fight
+        execute if entity @s[type=minecraft:fox] run data merge entity @s {Sleeping: 0b, Sitting: 0b}
+        # a wolf angry at something (the archer who grazed it) lets that anger go
+        execute if entity @s[type=minecraft:wolf] run data remove entity @s angry_at
+        function weapons:node/telum/thick_fur/pet
+        execute positioned ~ ~0.4 ~:
+            vfx("puff", "nature", size=1.2)
+
+    # as an arrow of the archer where it hit, the enemies it hit tagged weapons.target: the
+    # pack hunts what the archer shoots, the way the wolf of Call Wolf is sent (an animal of
+    # the game takes no order to attack, so the pack is driven by hand every tick)
+    hook("arrow", "weapons:node/telum/wild_call/arrow")
+    function weapons:node/telum/wild_call/arrow:
+        scoreboard players set #wild.pack weapons.calc 0
+        execute as @e[tag=weapons.wild_ally] if score @s weapons.t.owner = #p.owner weapons.calc run scoreboard players set #wild.pack weapons.calc 1
+        execute unless score #wild.pack weapons.calc matches 1 run return 0
+        scoreboard players set #wild.go weapons.calc 0
+        execute as @a if score @s weapons.pid = #p.owner weapons.calc if score @s WILD matches 1.. if score @s weapons.attack matches (TELUM) run scoreboard players set #wild.go weapons.calc 1
+        execute unless score #wild.go weapons.calc matches 1 run return 0
+        execute as @e[tag=weapons.wild_quarry] if score @s WILD_QUARRY = #p.owner weapons.calc at @s run function weapons:node/telum/wild_call/unmark
+        tag @e[tag=weapons.target, sort=nearest, limit=1] add weapons.wild_aim
+        execute as @e[tag=weapons.wild_aim, limit=1] at @s run function weapons:node/telum/wild_call/quarry
+        tag @e[tag=weapons.wild_aim] remove weapons.wild_aim
+
+    # as the enemy the arrow hit, at it: the prey of the archer's pack, a claw icon over it
+    # while it stays the prey. One the arrow has just killed is none: the game keeps a dying
+    # enemy selectable through its death ticks, but it takes no hit any more, so the pack
+    # goes on by itself instead
+    function weapons:node/telum/wild_call/quarry:
+        execute store result score #wild.left weapons.calc run data get entity @s Health 1000
+        execute unless score #wild.left weapons.calc matches 1.. run return 0
+        tag @s add weapons.wild_quarry
+        scoreboard players operation @s WILD_QUARRY = #p.owner weapons.calc
+        icon("claw", "nature", 0, "wild")
+
+    # as an enemy that stops being the prey (a new arrow chose another, or the archer's last
+    # allied animal went free), at it: the claw icon goes
+    function weapons:node/telum/wild_call/unmark:
+        tag @s remove weapons.wild_quarry
+        scoreboard players reset @s WILD_QUARRY
+        unicon("wild")
+
+    # as an allied wild animal, at it, every tick of its time: its bite wait passes; with the
+    # archer's prey within WILD_LEASH it hunts it, before any mob it chose itself; without
+    # one it hunts the nearest hostile mob around it, and only with nothing to fight it
+    # keeps to the archer's side
+    function weapons:node/telum/wild_call/drive:
+        execute if score @s WILD_BITE matches 1.. run scoreboard players remove @s WILD_BITE 1
+        scoreboard players operation #wild.owner weapons.calc = @s weapons.t.owner
+        scoreboard players set #wild.go weapons.calc 0
+        execute as @a if score @s weapons.pid = #wild.owner weapons.calc if score @s WILD matches 1.. if score @s weapons.attack matches (TELUM) run scoreboard players set #wild.go weapons.calc 1
+        execute unless score #wild.go weapons.calc matches 1 run return 0
+        execute as @e[distance=..(WILD_LEASH), tag=weapons.wild_quarry] if score @s WILD_QUARRY = #wild.owner weapons.calc at @s run function weapons:node/telum/wild_call/alive
+        execute unless entity @e[tag=weapons.wild_prey] run function weapons:node/telum/wild_call/seek
+        execute if entity @e[tag=weapons.wild_prey] run function weapons:node/telum/wild_call/hunt
+        execute unless entity @e[tag=weapons.wild_prey] run function weapons:node/telum/wild_call/heel
+        tag @e[tag=weapons.wild_prey] remove weapons.wild_prey
+
+    # as the quarry of the animal's archer, at it: the prey while it lives; one that is dying
+    # (the game keeps it selectable through its death ticks) stops being the prey, and the
+    # pack goes on by itself
+    function weapons:node/telum/wild_call/alive:
+        execute store result score #wild.left weapons.calc run data get entity @s Health 1000
+        execute if score #wild.left weapons.calc matches 1.. run return run tag @s add weapons.wild_prey
+        function weapons:node/telum/wild_call/unmark
+
+    # as the animal, at it, with no prey from the archer: the nearest hostile mob within
+    # WILD_SEEK becomes its prey, and the next one when that dies
+    function weapons:node/telum/wild_call/seek:
+        execute as @e[distance=..(WILD_SEEK), type=!player, type=!#weapons:not_target, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] run function weapons:node/telum/wild_call/foe
+        tag @e[tag=weapons.wild_foe, sort=nearest, limit=1] add weapons.wild_prey
+        tag @e[tag=weapons.wild_foe] remove weapons.wild_foe
+
+    # as a mob near the animal: hostile when it is a monster of the game (the type tag
+    # weapons:monster, from the game's own registry) or when it is after the archer or one
+    # of their companions; never a player, a companion, a training dummy or a thing of an
+    # ability (the selector of the seek), and never one that is already dying
+    function weapons:node/telum/wild_call/foe:
+        scoreboard players set #wild.mad weapons.calc 0
+        execute if entity @s[type=#weapons:monster] run scoreboard players set #wild.mad weapons.calc 1
+        execute on target if entity @s[type=minecraft:player] if score @s weapons.pid = #wild.owner weapons.calc run scoreboard players set #wild.mad weapons.calc 1
+        execute on target if entity @s[tag=weapons.companion] if score @s weapons.t.owner = #wild.owner weapons.calc run scoreboard players set #wild.mad weapons.calc 1
+        execute unless score #wild.mad weapons.calc matches 1 run return 0
+        execute store result score #wild.left weapons.calc run data get entity @s Health 1000
+        execute unless score #wild.left weapons.calc matches 1.. run return 0
+        tag @s add weapons.wild_foe
+
+    # as the animal, at it, the prey tagged weapons.wild_prey: a step towards it when it is
+    # out of reach (the step turns the animal on it), the bite when it is close and its wait
+    # is over
+    function weapons:node/telum/wild_call/hunt:
+        execute unless entity @e[tag=weapons.wild_prey, distance=..(WILD_REACH)] facing entity @e[tag=weapons.wild_prey, limit=1] feet rotated ~ 0 run function weapons:node/telum/wild_call/walk
+        execute if entity @e[tag=weapons.wild_prey, distance=..(WILD_REACH)] if score @s WILD_BITE matches ..0 run function weapons:node/telum/wild_call/bite
+
+    # one step of its walk (as the animal, turned to its goal): WILD_SPEED blocks ahead
+    # through free space, up one block onto a step; a wall two blocks high stops it (the
+    # same walk as weapons:ability/acies/shadow_double/walk)
+    function weapons:node/telum/wild_call/walk:
+        execute positioned ^ ^ ^WILD_SPEED if block ~ ~ ~ #weapons:passable if block ~ ~1 ~ #weapons:passable run return run function weapons:node/telum/wild_call/stride
+        execute if block ~ ~2 ~ #weapons:passable positioned ^ ^1 ^WILD_SPEED if block ~ ~ ~ #weapons:passable if block ~ ~1 ~ #weapons:passable run tp @s ~ ~ ~ ~ ~
+
+    # as the animal, the context at the free spot one step ahead: the step, then down to the
+    # ground under it (6 blocks at most) when there is none
+    function weapons:node/telum/wild_call/stride:
+        tp @s ~ ~ ~ ~ ~
+        scoreboard players set #drop weapons.calc 12
+        execute at @s run function weapons:ability/look/drop
+
+    # as the animal, at it, with no prey: its archer is tagged for the walk after them
+    function weapons:node/telum/wild_call/heel:
+        execute as @a if score @s weapons.pid = #wild.owner weapons.calc run tag @s add weapons.wild_master
+        function weapons:node/telum/wild_call/follow
+        tag @a[tag=weapons.wild_master] remove weapons.wild_master
+
+    # as the animal, at it: it stays within WILD_NEAR blocks of its archer, walking after
+    # them; left more than WILD_LOST behind, it is put back at their side
+    function weapons:node/telum/wild_call/follow:
+        execute unless entity @a[tag=weapons.wild_master] run return 0
+        execute if entity @a[tag=weapons.wild_master, distance=..(WILD_NEAR)] run return 0
+        execute if entity @a[tag=weapons.wild_master, distance=(WILD_LOST)..] at @a[tag=weapons.wild_master, limit=1] run return run function weapons:node/telum/wild_call/rejoin
+        execute facing entity @a[tag=weapons.wild_master, limit=1] feet rotated ~ 0 run function weapons:node/telum/wild_call/walk
+
+    # as the animal, the position and rotation of its archer: put back at their side
+    function weapons:node/telum/wild_call/rejoin:
+        execute at @s positioned ~ ~0.4 ~ run particle minecraft:smoke ~ ~ ~ 0.2 0.3 0.2 0.01 4
+        execute rotated ~ 0 positioned ^1 ^ ^-0.5 if block ~ ~ ~ #weapons:passable if block ~ ~1 ~ #weapons:passable run tp @s ~ ~ ~ ~ ~
+        execute unless entity @s[distance=..1.5] run tp @s ~ ~ ~ ~ ~
+        execute at @s positioned ~ ~0.4 ~ run particle minecraft:smoke ~ ~ ~ 0.2 0.3 0.2 0.01 4
+
+    # as an allied wild animal on its prey: a bite of the pack, a share of the archer's hit.
+    # The hit of no damage comes after the strike (whose real damage angers the enemy at the
+    # archer, weapons:combat/deal), so the enemy turns on the animal and fights back as far
+    # as the game allows (the animal itself cannot be hurt while it is allied)
+    function weapons:node/telum/wild_call/bite:
+        scoreboard players set @s WILD_BITE WILD_EVERY
+        tag @e[tag=weapons.wild_prey, limit=1] add weapons.target
+        function weapons:node/telum/pets
+        scoreboard players set #s.factor weapons.calc WILD_FACTOR
+        execute as @a if score @s weapons.pid = #wild.owner weapons.calc run function weapons:combat/strike
+        damage @e[tag=weapons.wild_prey, limit=1] 0 weapons:taunt by @s
+        execute at @e[tag=weapons.wild_prey, limit=1] positioned ~ ~0.8 ~:
+            vfx("claw", "nature", size=1.2)
+
+    # as the archer of a Kill Command or a Pack Volley: their wild allies join the pack
+    # (own() of weapons:abilities finds only things; a wild ally is a pet that is no thing).
+    # For Kill Command it runs from the begun hook below, before the pack gate of
+    # weapons:ability/telum/kill_command/start; Pack Volley calls it itself
+    function weapons:node/telum/wild_call/muster:
+        scoreboard players operation #wild.owner weapons.calc = @s weapons.pid
+        execute as @e[tag=weapons.wild_ally] if score @s weapons.t.owner = #wild.owner weapons.calc run tag @s add weapons.pack
+
+    # as the archer, when an ability of theirs starts, before it acts
+    hook("begun", "weapons:node/telum/wild_call/commanded", WILD)
+    function weapons:node/telum/wild_call/commanded:
+        execute unless score #cast.number weapons.calc matches (KILL_COMMAND_CAST) run return 0
+        function weapons:node/telum/wild_call/muster
+
+    # as a wild ally of the pack, at the prey of a Kill Command or a Pack Volley (tagged
+    # weapons.prey, the archer tagged weapons.master): on it at once as the wolf is, the
+    # target becomes the prey of the whole pack, and its hit: COMMAND_SHARE of its own share
+    # of the archer's hit on the command, its plain share on a volley (#leap 1,
+    # weapons:ability/telum/kill_command)
+    function weapons:node/telum/wild_call/leap:
+        execute facing entity @s feet rotated ~ 0 positioned ^ ^ ^1.2 if block ~ ~ ~ #weapons:passable run tp @s ~ ~ ~ facing entity @e[tag=weapons.prey, limit=1] feet
+        scoreboard players set @s WILD_BITE WILD_EVERY
+        scoreboard players operation #wild.owner weapons.calc = @s weapons.t.owner
+        execute as @e[tag=weapons.prey, limit=1] unless score @s WILD_QUARRY = #wild.owner weapons.calc at @s run function weapons:node/telum/wild_call/claim
+        tag @e[tag=weapons.prey] add weapons.target
+        scoreboard players set #s.factor weapons.calc (WILD_FACTOR * COMMAND_SHARE // 1000)
+        execute if score #leap weapons.calc matches 1 run scoreboard players set #s.factor weapons.calc WILD_FACTOR
+        scoreboard players set #s.push weapons.calc 0
+        function weapons:node/telum/pets
+        execute as @a[tag=weapons.master, limit=1] run function weapons:combat/strike
+        damage @e[tag=weapons.prey, limit=1] 0 weapons:taunt by @s
+
+    # as the enemy a Kill Command or a Pack Volley points the pack at, when it is not the
+    # pack's prey already, at it: the old prey of this archer lets the claw go, this one
+    # becomes the prey of the pack
+    function weapons:node/telum/wild_call/claim:
+        tag @s add weapons.wild_claim
+        execute as @e[tag=weapons.wild_quarry, tag=!weapons.wild_claim] if score @s WILD_QUARRY = #wild.owner weapons.calc at @s run function weapons:node/telum/wild_call/unmark
+        tag @s remove weapons.wild_claim
+        scoreboard players operation #p.owner weapons.calc = #wild.owner weapons.calc
+        function weapons:node/telum/wild_call/quarry
+
+    # as the animal on the last tick of its mark: wild again, unharmed and where it is; when
+    # it was the last of its archer's pack, the prey stops being the prey
+    function weapons:node/telum/wild_call/free:
+        tag @s remove weapons.wild_ally
+        tag @s remove weapons.pet
+        tag @s remove weapons.companion
+        effect clear @s minecraft:resistance
+        attribute @s minecraft:movement_speed modifier remove weapons:wild_still
+        function weapons:node/telum/thick_fur/shed
+        execute positioned ~ ~0.4 ~:
+            vfx("puff", "nature", size=1.2)
+        scoreboard players operation #wild.owner weapons.calc = @s weapons.t.owner
+        scoreboard players set #wild.pack weapons.calc 0
+        execute as @e[tag=weapons.wild_ally] if score @s weapons.t.owner = #wild.owner weapons.calc run scoreboard players set #wild.pack weapons.calc 1
+        execute if score #wild.pack weapons.calc matches 1 run return 0
+        execute as @e[tag=weapons.wild_quarry] if score @s WILD_QUARRY = #wild.owner weapons.calc at @s run function weapons:node/telum/wild_call/unmark
+
+    # ------------------------------------------------------------------ Thick Fur
+    # "+10% health of your pets per level."
+    THICK_FUR = node("telum", "thick_fur")
+
+    # as a new pet of flesh (the wolf of a call: weapons:ability/telum/call_wolf/setup; a
+    # wild ally when it joins), its owner's number in weapons.t.owner: its health grows by
+    # a tenth of its own per level, and the new health is full
+    function weapons:node/telum/thick_fur/pet:
+        scoreboard players operation #fur.owner weapons.calc = @s weapons.t.owner
+        scoreboard players set #fur weapons.calc 0
+        execute as @a if score @s weapons.pid = #fur.owner weapons.calc if score @s weapons.attack matches (TELUM) run scoreboard players operation #fur weapons.calc = @s THICK_FUR
+        execute if score #fur weapons.calc matches ..0 run return 0
+        execute if score #fur weapons.calc matches 4.. run scoreboard players set #fur weapons.calc 3
+        for fur_level in (1, 2, 3):
+            FUR_LEVEL = fur_level
+            FUR_GAIN = fur_level / 10
+            execute if score #fur weapons.calc matches (FUR_LEVEL) run attribute @s minecraft:max_health modifier add f"weapons:thick_fur_{FUR_LEVEL}" FUR_GAIN add_multiplied_base
+        execute store result entity @s Health float 1 run attribute @s minecraft:max_health get
+
+    # as a wild ally going free: the fur bonus goes with the pack (the game clamps the
+    # health back under the old max)
+    function weapons:node/telum/thick_fur/shed:
+        for shed_level in (1, 2, 3):
+            SHED_LEVEL = shed_level
+            attribute @s minecraft:max_health modifier remove f"weapons:thick_fur_{SHED_LEVEL}"
+
+    # ------------------------------------------------------------------ Feeding Frenzy
+    # "When an enemy dies next to your pets they feed: they are healed in full, and a
+    #  summoned one stays 5 s longer."
+    FRENZY = node("telum", "feeding_frenzy")
+
+    # as an enemy a hit of the pack just killed, at its position: the pets near it feed
+    hook("slain", "weapons:node/telum/feeding_frenzy/slain")
+    function weapons:node/telum/feeding_frenzy/slain:
+        execute as @e[distance=..(FEED_RANGE), tag=weapons.pet] at @s run function weapons:node/telum/feeding_frenzy/feed
+
+    # as a pet near the kill, at it: healed in full when it has health (the hawk has none);
+    # a summoned one (a thing: a wolf, the hawk) stays FEED_EXTEND longer
+    function weapons:node/telum/feeding_frenzy/feed:
+        scoreboard players operation #feed.owner weapons.calc = @s weapons.t.owner
+        scoreboard players set #feed weapons.calc 0
+        execute as @a if score @s weapons.pid = #feed.owner weapons.calc if score @s FRENZY matches 1.. if score @s weapons.attack matches (TELUM) run scoreboard players set #feed weapons.calc 1
+        execute unless score #feed weapons.calc matches 1 run return 0
+        execute if data entity @s Health store result entity @s Health float 1 run attribute @s minecraft:max_health get
+        execute if entity @s[tag=weapons.thing] run scoreboard players add @s weapons.t.life FEED_EXTEND
+        particle minecraft:heart ~ ~0.8 ~ 0.3 0.3 0.3 0 3
+
+    # ------------------------------------------------------------------ Pack Leader (arrows)
+    # "A second wolf answers your call. Your own arrows deal 25% less damage."
+    # The second wolf: second_wolf(), called by weapons:ability/telum/call_wolf/start.
+    PACK_LEADER = node("telum", "pack_leader")
+
+    # as an enemy about to take a hit: an arrow the archer with Pack Leader shot themselves
+    # (#p.pet 0: not a pet's hit, not a ballista's or another thing's) deals a quarter less
+    hook("hit", "weapons:node/telum/pack_leader/arrow")
+    function weapons:node/telum/pack_leader/arrow:
+        execute unless score #p.arrow weapons.calc matches 1 run return 0
+        execute unless score #p.pet weapons.calc matches 0 run return 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s PACK_LEADER matches 1.. if score @s weapons.attack matches (TELUM) run function weapons:node/telum/pack_leader/less
+
+    # as the archer: the hit keeps PACK_LESS of its damage
+    function weapons:node/telum/pack_leader/less:
+        scoreboard players set #t weapons.calc PACK_LESS
+        scoreboard players operation #hit_damage weapons.calc *= #t weapons.calc
+        scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
+
+    # ------------------------------------------------------------------ Pounce
+    # "Your pets jump down on the enemies from above: +10% damage for each block of height,
+    #  up to 100%."
+    POUNCE = node("telum", "pounce")
+
+    # as an enemy about to take a pet's hit: the height the pet struck from (#pet.y, set by
+    # the marker at the strike) weighs on the hit
+    hook("hit", "weapons:node/telum/pounce/hit")
+    function weapons:node/telum/pounce/hit:
+        execute unless score #p.pet weapons.calc matches 1 run return 0
+        execute store result score #pounce.y weapons.calc run data get entity @s Pos[1] 1
+        execute as @a[tag=weapons.owner, limit=1] if score @s POUNCE matches 1.. if score @s weapons.attack matches (TELUM) run function weapons:node/telum/pounce/scale
+
+    # as the archer: +POUNCE_BLOCK per whole block the pet stood above the enemy, POUNCE_CAP
+    # at most
+    function weapons:node/telum/pounce/scale:
+        scoreboard players operation #pounce.d weapons.calc = #pet.y weapons.calc
+        scoreboard players operation #pounce.d weapons.calc -= #pounce.y weapons.calc
+        execute if score #pounce.d weapons.calc matches ..0 run return 0
+        execute if score #pounce.d weapons.calc matches ((POUNCE_CAP // POUNCE_BLOCK) + 1).. run scoreboard players set #pounce.d weapons.calc (POUNCE_CAP // POUNCE_BLOCK)
+        scoreboard players set #t weapons.calc POUNCE_BLOCK
+        scoreboard players operation #pounce.d weapons.calc *= #t weapons.calc
+        scoreboard players add #pounce.d weapons.calc 1000
+        scoreboard players operation #hit_damage weapons.calc *= #pounce.d weapons.calc
+        scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
+        execute positioned ~ ~1 ~:
+            vfx("spark", "nature", size=1.1)

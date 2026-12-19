@@ -1,0 +1,5 @@
+scoreboard players operation #loss weapons.calc = #delta weapons.calc
+scoreboard players operation #loss weapons.calc *= @s weapons.max_hp
+scoreboard players set #t weapons.calc 2000
+scoreboard players operation #loss weapons.calc /= #t weapons.calc
+scoreboard players operation @s weapons.hp += #loss weapons.calc

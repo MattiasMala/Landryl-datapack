@@ -1,0 +1,272 @@
+# Effects (docs/combat; what an effect is, the models and the textures: landryl/vfx.py; the
+# sprites: art/vfx; the 3D models: art/models). An effect is a sprite on a flat item display,
+# animated frame by frame, or a 3D model (kind="model": the sprite is the name of the model).
+# The functions of the abilities and of the attacks ask for effects with
+#   vfx(sprite, palette, kind=..., size=..., ...)    a new display, at the position and with the
+#                                                     rotation of the command
+#   dress(sprite, palette, ...)                       the item display running the command becomes
+#                                                     the effect (a projectile, a thing an ability left)
+#   model(name, scale=..., glow=...)                  the item display running the command shows the
+#                                                     3D model art/models/<name> as it is (a thing
+#                                                     an ability left that neither moves nor changes)
+#   sky_beam(palette, width, height, ticks)           a pillar of light from the sky down to the
+#                                                     position of the command
+#   frame(number)                                     the effect display running the command shows
+#                                                     that frame of its sprite or of its model
+#   cracks(palette, ...) / dress_cracks(palette, ...) vfx() / dress() with one of the sprites of
+#                                                     cracks (CRACKS) by chance
+#   wake(sprite, palette, ...)                        the value of the option `wake` of an effect
+#                                                     that flies: what it leaves where it is,
+#                                                     every tick
+# (the options are the fields of landryl.vfx.Effect). make_vfx(), run by weapons:load once every
+# function that asks for effects is compiled, generates for the effects in use
+#   weapons:vfx/new/<n>    as a new display: becomes effect n
+#   weapons:vfx/set/<n>    as a display: takes the look and the animation of effect n
+#   weapons:vfx/run/<p>    as an effect display, every tick: its animation
+#   weapons:vfx/tick       as an effect display, every tick: runs its animation
+#   item modifiers weapons:vfx/frame_<n>, predicate weapons:riding
+#   the files of the resource pack (landryl.vfx.VfxAssets) and previews/vfx.png
+from beet import ItemModifier, Predicate
+from landryl.vfx import DISPLAYS, MAX_FRAMES, OPTIONS, TUMBLE_TICKS, Effect, VfxAssets, thing_model, vfx_preview
+from weapons:forge import ASSETS, PREVIEWS
+
+# the effects in use: the number of an effect is its place + 1
+EFFECTS = []
+# numbers of the effects made as new displays (the others only dress an existing one)
+SUMMONED = []
+VFX_ASSETS = VfxAssets(ASSETS.folder)
+
+
+def effect_number(sprite, palette, options):
+    made = Effect(sprite, palette, **options)
+    if made.wake is not None:
+        # what it leaves behind is an effect too, made as a new display
+        if made.wake not in EFFECTS:
+            EFFECTS.append(made.wake)
+        LEFT = EFFECTS.index(made.wake) + 1
+        if LEFT not in SUMMONED:
+            SUMMONED.append(LEFT)
+    if made not in EFFECTS:
+        EFFECTS.append(made)
+    return EFFECTS.index(made) + 1
+
+
+def wake(sprite, palette=None, **options):
+    """What an effect that flies leaves where it is, every tick (its option `wake`): an effect
+    as vfx() makes them, with its own life, turned as what leaves it is (not level, unless
+    asked). A copy of a model that flies too fast to be seen, a streak of light behind it."""
+    if "level" not in options:
+        options["level"] = False
+    return Effect(sprite, palette, **options)
+
+
+def vfx(sprite, palette=None, **options):
+    """A new effect at the position and with the rotation of the command. One that follows
+    (follow="owner" or "turn") is asked for by the player it follows; one that rides
+    (follow="ride") by the entity it rides."""
+    NUMBER = effect_number(sprite, palette, options)
+    if NUMBER not in SUMMONED:
+        SUMMONED.append(NUMBER)
+    FOLLOWS = EFFECTS[NUMBER - 1].follow
+    if FOLLOWS == "owner" or FOLLOWS == "turn":
+        scoreboard players operation #vfx.owner weapons.calc = @s weapons.pid
+    if FOLLOWS == "ride":
+        tag @s add weapons.vfx_mount
+    # not when the option of the world says no display is made only to be seen (landryl/vfx.py DISPLAYS)
+    execute unless score DISPLAYS OPTIONS matches 0 summon minecraft:item_display run function f"weapons:vfx/new/{NUMBER}"
+    if FOLLOWS == "ride":
+        tag @s remove weapons.vfx_mount
+
+
+def dress(sprite, palette=None, **options):
+    """The item display running the command takes the look and the animation of an effect; it
+    keeps its place and its rotation."""
+    NUMBER = effect_number(sprite, palette, options)
+    function f"weapons:vfx/set/{NUMBER}"
+
+
+def model(name, scale=1.0, glow=False):
+    """The item display running the command shows the 3D model art/models/<name>, standing on
+    its position, with its rotation (the model's -z ahead), `scale` times its size."""
+    VFX_ASSETS.model(name)
+    MODEL_DATA = thing_model(name, scale, glow)
+    data merge entity @s MODEL_DATA
+
+
+SKY_BEAM_WIDE = 10  # units (16 a block) across the model sky_beam, without its flash
+
+
+def sky_beam(palette, width=1.25, height=32.0, ticks=2):
+    """A pillar of light from the sky down to the position of the command (the model
+    sky_beam, tools/things/sky_beam.py: a hot core in a see-through body): `width` blocks
+    across, `height` blocks tall. It strikes, widens, flashes and fades in five steps of
+    `ticks` ticks. The sound and the shake of the blow are asked for apart (impact())."""
+    SIZE = width * 16 / SKY_BEAM_WIDE
+    vfx("sky_beam", palette, kind="model", size=SIZE, stretch=(1.0, height / (2.0 * SIZE), 1.0), ticks=ticks)
+
+
+def frame(number):
+    """The effect display running the command shows a frame of its sprite or of its model
+    (one whose frames are not played by its animation: frames=(0,), hold=True)."""
+    if number >= MAX_FRAMES:
+        raise ValueError(f"frame {number}: an effect has {MAX_FRAMES} frames at most")
+    item modify entity @s contents f"weapons:vfx/frame_{number}"
+
+
+# the sprites of cracks: the same thing drawn three ways, so that two blows do not crack the
+# ground alike (art/vfx/README.md)
+CRACKS = ("crack", "crack_b", "crack_c")
+QUARTER_TURNS = (0, 90, 180, -90)
+
+
+def cracks(palette, **options):
+    """Cracks at the position of the command: vfx() with one of the sprites of CRACKS by
+    chance. Flat on the ground (kind="ground") they are also turned by a quarter turn or
+    more by chance."""
+    turns = (0,)
+    if options.get("kind") == "ground":
+        turns = QUARTER_TURNS
+    execute store result score #vfx.pick weapons.calc run random value 0..(len(CRACKS) * len(turns) - 1)
+    for cracks_index, cracks_sprite in enumerate(CRACKS):
+        CRACKS_NUMBER = effect_number(cracks_sprite, palette, options)
+        if CRACKS_NUMBER not in SUMMONED:
+            SUMMONED.append(CRACKS_NUMBER)
+        for cracks_turn_index, cracks_turn in enumerate(turns):
+            CRACKS_PICK = cracks_index * len(turns) + cracks_turn_index
+            CRACKS_TURN = cracks_turn
+            execute if score #vfx.pick weapons.calc matches (CRACKS_PICK) unless score DISPLAYS OPTIONS matches 0 rotated ~CRACKS_TURN ~ summon minecraft:item_display run function f"weapons:vfx/new/{CRACKS_NUMBER}"
+
+
+def dress_cracks(palette, **options):
+    """The item display running the command becomes cracks: dress() with one of the sprites
+    of CRACKS by chance."""
+    execute store result score #vfx.pick weapons.calc run random value 0..(len(CRACKS) - 1)
+    for dressed_index, dressed_sprite in enumerate(CRACKS):
+        DRESSED_NUMBER = effect_number(dressed_sprite, palette, options)
+        execute if score #vfx.pick weapons.calc matches (dressed_index) run function f"weapons:vfx/set/{DRESSED_NUMBER}"
+
+
+def make_vfx():
+    programs = []
+    for effect_index, made in enumerate(EFFECTS):
+        NUMBER = effect_index + 1
+        sprite = VFX_ASSETS.sprite(made)
+        VFX_ASSETS.add(made)
+        program = made.program(sprite)
+        if program not in programs:
+            programs.append(program)
+        PROGRAM = programs.index(program) + 1
+        START = made.start(sprite)
+        FOLLOWS = made.follow
+        LABEL = made.label
+        function f"weapons:vfx/set/{NUMBER}":
+            data merge entity @s START
+            tag @s add weapons.vfx
+            if LABEL:
+                tag @s add LABEL
+            scoreboard players set @s weapons.vfx PROGRAM
+            scoreboard players set @s weapons.vfx.age 0
+            if FOLLOWS == "owner" or FOLLOWS == "turn":
+                scoreboard players operation @s weapons.vfx.owner = #vfx.owner weapons.calc
+            if FOLLOWS == "ride":
+                ride @s mount @e[tag=weapons.vfx_mount, limit=1, sort=nearest]
+        if NUMBER in SUMMONED:
+            LEVEL = program.level
+            function f"weapons:vfx/new/{NUMBER}":
+                if LEVEL:
+                    tp @s ~ ~ ~ ~ 0
+                else:
+                    tp @s ~ ~ ~ ~ ~
+                function f"weapons:vfx/set/{NUMBER}"
+
+    for program_index, program in enumerate(programs):
+        PROGRAM = program_index + 1
+        FOLLOWS = program.follow
+        LEVEL = program.level
+        GROWS = program.grows
+        LOOPS = program.loops
+        PERIOD = program.period
+        SPIN = program.spin
+        LIFE = program.life
+        DUST = program.dust
+        TUMBLES = program.tumbles()
+        LEAVES = program.wake
+        function f"weapons:vfx/run/{PROGRAM}":
+            if TUMBLES:
+                # a model that tumbles: its next turn every TUMBLE_TICKS, from its second tick
+                # (the first only shows it), each reached smoothly
+                scoreboard players operation #tumble weapons.calc = @s weapons.vfx.age
+                scoreboard players remove #tumble weapons.calc 1
+                scoreboard players set #t weapons.calc (TUMBLE_TICKS * len(TUMBLES))
+                scoreboard players operation #tumble weapons.calc %= #t weapons.calc
+                for tumbled in TUMBLES:
+                    TUMBLE_TICK = tumbled[0]
+                    TUMBLE_DATA = tumbled[1]
+                    execute if score #tumble weapons.calc matches (TUMBLE_TICK) run data merge entity @s TUMBLE_DATA
+            if GROWS:
+                # from its second tick it moves to its full size and to the end of its drift
+                execute if score @s weapons.vfx.age matches 1 run data modify entity @s {} merge from entity @s item.components."minecraft:custom_data".grow
+            if FOLLOWS == "owner" or FOLLOWS == "turn":
+                scoreboard players operation #owner weapons.calc = @s weapons.vfx.owner
+                execute as @a if score @s weapons.pid = #owner weapons.calc run tag @s add weapons.vfx_owner
+                execute unless entity @a[tag=weapons.vfx_owner] run return run kill @s
+                if FOLLOWS == "owner":
+                    execute at @a[tag=weapons.vfx_owner, limit=1] run tp @s ~ ~ ~
+                elif LEVEL:
+                    execute at @a[tag=weapons.vfx_owner, limit=1] run tp @s ~ ~ ~ ~ 0
+                else:
+                    execute at @a[tag=weapons.vfx_owner, limit=1] run tp @s ~ ~ ~ ~ ~
+                tag @a[tag=weapons.vfx_owner] remove weapons.vfx_owner
+            if FOLLOWS == "ride":
+                # the entity it rode is gone
+                execute unless predicate weapons:riding run return run kill @s
+            if LOOPS:
+                scoreboard players operation #frame_tick weapons.calc = @s weapons.vfx.age
+                scoreboard players set #t weapons.calc PERIOD
+                scoreboard players operation #frame_tick weapons.calc %= #t weapons.calc
+                for looped in program.changes():
+                    LOOP_TICK = looped[0]
+                    execute if score #frame_tick weapons.calc matches (LOOP_TICK) run item modify entity @s contents f"weapons:vfx/frame_{looped[1]}"
+            else:
+                for change in program.changes():
+                    CHANGE_TICK = change[0]
+                    execute if score @s weapons.vfx.age matches (CHANGE_TICK) run item modify entity @s contents f"weapons:vfx/frame_{change[1]}"
+            if SPIN:
+                if FOLLOWS == "ride":
+                    # a /tp makes a passenger get off what it rides (Entity.teleport); a
+                    # rotate turns it and keeps it riding (RotateCommand, forceSetRotation)
+                    execute at @s run rotate @s ~SPIN ~
+                else:
+                    # from where it is now: it may just have followed its owner
+                    execute at @s run tp @s ~ ~ ~ ~SPIN ~
+            if DUST:
+                DUST_COLOUR = list(DUST)
+                execute at @s run particle minecraft:dust{color: DUST_COLOUR, scale: 1.0} ~ ~ ~ 0.1 0.1 0.1 0 1 force
+            if LEAVES is not None:
+                # what it leaves behind: a new effect where it is now, turned as it is
+                LEFT_NUMBER = EFFECTS.index(LEAVES) + 1
+                execute unless score DISPLAYS OPTIONS matches 0 at @s summon minecraft:item_display run function f"weapons:vfx/new/{LEFT_NUMBER}"
+            if LIFE:
+                execute if score @s weapons.vfx.age matches (LIFE).. run kill @s
+
+    # the animation of a display is found in two steps: its group of 16, then its program
+    GROUP = 16
+    function weapons:vfx/tick:
+        scoreboard players add @s weapons.vfx.age 1
+        for group_start in range(1, len(programs) + 1, GROUP):
+            GROUP_END = min(group_start + GROUP - 1, len(programs))
+            execute if score @s weapons.vfx matches (group_start)..(GROUP_END) run return run function f"weapons:vfx/group/{group_start}"
+    for group_first in range(1, len(programs) + 1, GROUP):
+        function f"weapons:vfx/group/{group_first}":
+            for number in range(group_first, min(group_first + GROUP, len(programs) + 1)):
+                execute if score @s weapons.vfx matches (number) run return run function f"weapons:vfx/run/{number}"
+
+    for frame_number in range(MAX_FRAMES):
+        ctx.data[f"weapons:vfx/frame_{frame_number}"] = ItemModifier({"function": "minecraft:set_components", "components": {"minecraft:custom_model_data": {"floats": [frame_number]}}})
+    ctx.data["weapons:riding"] = Predicate({"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"vehicle": {}}})
+
+    VFX_ASSETS.particles()
+    if EFFECTS:
+        vfx_preview(VFX_ASSETS, EFFECTS).save(PREVIEWS / "vfx.png")
+    if VFX_ASSETS.missing:
+        print(f"WARNING: effect sprites that are not drawn yet (art/vfx/sprites), shown as placeholders: {', '.join(VFX_ASSETS.missing)}")

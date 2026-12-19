@@ -1,0 +1,1 @@
+execute if score @s weapons.node.gravis.tectonic_shift matches 1.. if score @s weapons.attack matches 5 unless score #slam.replay weapons.calc matches 1 run function weapons:node/gravis/tectonic_shift/take

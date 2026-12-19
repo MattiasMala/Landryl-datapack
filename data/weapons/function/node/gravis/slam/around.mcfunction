@@ -1,0 +1,10 @@
+execute if score #slam.at weapons.calc matches 4 run return run function weapons:node/gravis/slam/around/4
+execute if score #slam.at weapons.calc matches 6 run return run function weapons:node/gravis/slam/around/6
+execute if score #slam.at weapons.calc matches 8 run return run function weapons:node/gravis/slam/around/8
+execute if score #slam.at weapons.calc matches 9 run return run function weapons:node/gravis/slam/around/9
+execute if score #slam.at weapons.calc matches 10 run return run function weapons:node/gravis/slam/around/10
+execute if score #slam.at weapons.calc matches 12 run return run function weapons:node/gravis/slam/around/12
+execute if score #slam.at weapons.calc matches 15 run return run function weapons:node/gravis/slam/around/15
+execute if score #slam.at weapons.calc matches 16 run return run function weapons:node/gravis/slam/around/16
+execute if score #slam.at weapons.calc matches 18 run return run function weapons:node/gravis/slam/around/18
+execute if score #slam.at weapons.calc matches 24 run return run function weapons:node/gravis/slam/around/24

@@ -1,0 +1,16 @@
+execute if score @s weapons.vfx matches 1 run return run function weapons:vfx/run/1
+execute if score @s weapons.vfx matches 2 run return run function weapons:vfx/run/2
+execute if score @s weapons.vfx matches 3 run return run function weapons:vfx/run/3
+execute if score @s weapons.vfx matches 4 run return run function weapons:vfx/run/4
+execute if score @s weapons.vfx matches 5 run return run function weapons:vfx/run/5
+execute if score @s weapons.vfx matches 6 run return run function weapons:vfx/run/6
+execute if score @s weapons.vfx matches 7 run return run function weapons:vfx/run/7
+execute if score @s weapons.vfx matches 8 run return run function weapons:vfx/run/8
+execute if score @s weapons.vfx matches 9 run return run function weapons:vfx/run/9
+execute if score @s weapons.vfx matches 10 run return run function weapons:vfx/run/10
+execute if score @s weapons.vfx matches 11 run return run function weapons:vfx/run/11
+execute if score @s weapons.vfx matches 12 run return run function weapons:vfx/run/12
+execute if score @s weapons.vfx matches 13 run return run function weapons:vfx/run/13
+execute if score @s weapons.vfx matches 14 run return run function weapons:vfx/run/14
+execute if score @s weapons.vfx matches 15 run return run function weapons:vfx/run/15
+execute if score @s weapons.vfx matches 16 run return run function weapons:vfx/run/16

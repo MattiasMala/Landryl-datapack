@@ -1,0 +1,387 @@
+# Attack moves (docs/combat; poses, animations, areas and the list of moves: landryl/moves.py).
+# An attack is shown by an item display that follows the player's eyes and holds the weapon
+# (model weapons:hold/<id>, landryl/hold.py), while the weapon in the hand is hidden. This module generates
+#   weapons:move/start/<move>     as a player: starts the move (weapons:move/begin)
+#   weapons:move/body             as a player at the start of a move that moves the body: the
+#                                 weapon in the hand says which animation (landryl/body.py)
+#   weapons:move/image/pass       as an image of a player whose body plays an animation
+#                                 (image_plays), every tick: its weapon display goes through
+#                                 the move (weapons:move/image/*)
+#   weapons:move/run/<move>       as a player, every tick of the move: moves the display and runs
+#                                 the functions of the move at their ticks (weapons:move/<category>/*)
+#   weapons:move/dispatch         runs the move in progress (weapons.move)
+#   weapons:move/area/<area>      tags the entities in a hit area with weapons.target
+#   weapons:combat/projectile/trail   the trail of a projectile, from the weapon that shot it
+#   predicates weapons:sneaking, weapons:sprinting, weapons:airborne
+#   item modifiers weapons:move/hide, weapons:move/show (the weapon in the hand),
+#                  weapons:move/body/<animation>_<0|1> (hidden, and what the body plays) and
+#                  weapons:move/stage_<n> (the draw of a bow on the display)
+#   the player models of the resource pack that move the body (landryl/body.py write_body)
+#   previews/moves_<category>.png the frames of every move
+#   previews/holds.png            how each weapon model is held (landryl/hold.py)
+#   previews/body_<category>.png  the body through the moves that move it (landryl/body.py)
+# and gives the functions of the moves their helpers (owned, style_of, every, strike, shoot,
+# charge_factor), and the abilities image_plays; check_nodes(), make_trails() and
+# make_images() are run by weapons:load once every move is compiled.
+# The rest of the system is in src/data/weapons/function/move/.
+
+from beet import ErrorMessage, ItemModifier, Predicate
+from nbtlib import Float
+from landryl.body import BODY_ANIMATIONS, body_modifier, body_number, body_preview, write_body
+from landryl.moves import ANIMATIONS, DISPLAY_LIFE, LINGER_TICKS
+from landryl.combat import PROJECTILE_STEP
+from landryl.hold import HOLD, PULL_STAGES, hold_preview
+from landryl.moves import AREAS, CHARGE_FACTOR, CHARGE_TICKS, IMPLEMENTED, MOVES, TRAIL_START, event_function, move_id, points, preview, rays, trail
+from landryl.tree import node_objective
+from landryl.weapon import BASE_MODEL, CATEGORIES, Armour
+from weapons:forge import ASSETS, DEFINITIONS, PREVIEWS, load_weapons
+from weapons:tree import load_trees
+
+# (category, node key) the functions of the moves read
+USED_NODES = []
+# (move the weapon is in, yaw, pitch) of each kind of shot: its number (weapons.p.trail) is its place + 1
+TRAILS = []
+
+
+def node_entry(category_name, node_key):
+    for entry in load_trees()[category_name].entries:
+        if entry.key == node_key:
+            return entry
+    raise ErrorMessage(f"The {category_name} skill tree has no node {node_key!r} (weapons:move/{category_name}).")
+
+
+def owned(category_name, node_key):
+    """Scoreboard of a moveset node: 1 or more when the player bought it."""
+    if node_key not in IMPLEMENTED[category_name]:
+        raise ErrorMessage(f"Node {node_key!r} of {category_name} is used by a move: add it to IMPLEMENTED in landryl/moves.py.")
+    node_entry(category_name, node_key)
+    if (category_name, node_key) not in USED_NODES:
+        USED_NODES.append((category_name, node_key))
+    return node_objective(category_name, node_key)
+
+
+def style_of(category_name, node_key):
+    """Number of the style of a node: the value of weapons.ultimate.<category> when that style's ultimate is in use."""
+    return node_entry(category_name, node_key).style + 1
+
+
+def check_nodes():
+    """Every node listed as implemented is read by a move."""
+    for category_name, node_keys in IMPLEMENTED.items():
+        for node_key in node_keys:
+            if (category_name, node_key) not in USED_NODES:
+                raise ErrorMessage(f"Node {node_key!r} of {category_name} is in IMPLEMENTED (landryl/moves.py) but no move reads it.")
+
+
+def every(count):
+    """#n = the attacks in a row of the player, modulo count (0 on every count-th attack)."""
+    scoreboard players operation #n weapons.calc = @s weapons.combo
+    scoreboard players set #t weapons.calc count
+    scoreboard players operation #n weapons.calc %= #t weapons.calc
+
+
+def strike(factor, push=0):
+    """The entities tagged weapons.target take the hit of the weapon × factor (thousandths),
+    with `push` more levels of Knockback (weapons:move/strike)."""
+    scoreboard players set #s.factor weapons.calc factor
+    scoreboard players set #s.push weapons.calc push
+    function weapons:move/strike
+
+
+def shoot(leaves, yaw=0, pitch=0):
+    """A projectile from the eyes with the values in #p.<name>, turned from the view. Its trail
+    starts at the weapon, held as on the first tick of the move `leaves` (landryl/moves.py trail)."""
+    kind = (leaves, yaw, pitch)
+    if kind not in TRAILS:
+        TRAILS.append(kind)
+    TRAIL = TRAILS.index(kind) + 1
+    scoreboard players set #p.trail weapons.calc TRAIL
+    execute anchored eyes positioned ^ ^ ^TRAIL_START rotated ~yaw ~pitch summon minecraft:marker run function weapons:combat/projectile/new
+
+
+def make_trails():
+    """weapons:combat/projectile/trail, once every move is compiled: as a projectile on one of
+    its first steps (weapons.p.steps; weapons:combat/projectile/check), at its position, draws
+    its trail where the kind of shot it is (weapons.p.trail) puts it."""
+    function weapons:combat/projectile/trail:
+        for kind_index in range(len(TRAILS)):
+            KIND = kind_index + 1
+            execute if score @s weapons.p.trail matches (KIND) run return run function f"weapons:combat/projectile/trail/{KIND}"
+    for shot_index, shot_kind in enumerate(TRAILS):
+        SHOT = shot_index + 1
+        function f"weapons:combat/projectile/trail/{SHOT}":
+            for spot in trail(shot_kind[0], shot_kind[1], shot_kind[2], PROJECTILE_STEP):
+                STEP = spot[0]
+                ASIDE = spot[1]
+                ABOVE = spot[2]
+                execute if score @s weapons.p.steps matches (STEP) run return run particle minecraft:end_rod ^ASIDE ^ABOVE ^ 0 0 0 0 1 force
+
+
+def charge_factor(category_name):
+    """#m.factor from the ticks of charge of the player: 100% with none, the full damage at the full charge."""
+    FULL_TICKS = CHARGE_TICKS[category_name]
+    EXTRA = CHARGE_FACTOR[category_name] - 1000
+    scoreboard players operation #m.factor weapons.calc = @s weapons.charge
+    scoreboard players set #t weapons.calc EXTRA
+    scoreboard players operation #m.factor weapons.calc *= #t weapons.calc
+    scoreboard players set #t weapons.calc FULL_TICKS
+    scoreboard players operation #m.factor weapons.calc /= #t weapons.calc
+    scoreboard players add #m.factor weapons.calc 1000
+
+
+load_weapons()
+
+ctx.data["weapons:sneaking"] = Predicate({"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"flags": {"is_sneaking": True}}})
+ctx.data["weapons:sprinting"] = Predicate({"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"flags": {"is_sprinting": True}}})
+# in the air: not standing, not flying (creative), not in water
+ctx.data["weapons:airborne"] = Predicate({"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"flags": {"is_on_ground": False, "is_flying": False, "is_in_water": False}}})
+
+# the weapon in the hand is not drawn while the first flag is set (landryl/assets.py)
+ctx.data["weapons:move/hide"] = ItemModifier({"function": "minecraft:set_components", "components": {"minecraft:custom_model_data": {"flags": [True]}}})
+ctx.data["weapons:move/show"] = ItemModifier({"function": "minecraft:set_components", "components": {"!minecraft:custom_model_data": {}}})
+for stage_number in range(PULL_STAGES + 1):
+    ctx.data[f"weapons:move/stage_{stage_number}"] = ItemModifier({"function": "minecraft:set_components", "components": {"minecraft:custom_model_data": {"floats": [stage_number]}}})
+# hidden as well, with the flags the player model reads (landryl/body.py): which animation of the
+# body, and a flag that is turned over at each start
+for body_place in range(len(BODY_ANIMATIONS)):
+    for body_turn in range(2):
+        ctx.data[f"weapons:move/body/{body_place + 1}_{body_turn}"] = ItemModifier(body_modifier(body_place + 1, body_turn))
+
+# as a player at the start of a move that moves the body (#body: the number of its animation).
+# The item modifier of an animation is found in two steps: its group, then the animation
+BODY_GROUP = 8
+function weapons:move/body:
+    scoreboard players add @s weapons.body 1
+    execute unless score @s weapons.body matches 0..1 run scoreboard players set @s weapons.body 0
+    for body_group in range(1, len(BODY_ANIMATIONS) + 1, BODY_GROUP):
+        GROUP_LAST = min(body_group + BODY_GROUP - 1, len(BODY_ANIMATIONS))
+        execute if score #body weapons.calc matches (body_group)..(GROUP_LAST) run return run function f"weapons:move/body/{body_group}"
+for body_first in range(1, len(BODY_ANIMATIONS) + 1, BODY_GROUP):
+    function f"weapons:move/body/{body_first}":
+        for body_listed in range(body_first, min(body_first + BODY_GROUP, len(BODY_ANIMATIONS) + 1)):
+            for flag_turn in range(2):
+                execute if score #body weapons.calc matches (body_listed) if score @s weapons.body matches (flag_turn) run return run item modify entity @s weapon.mainhand f"weapons:move/body/{body_listed}_{flag_turn}"
+
+
+# names of the moves images play (image_plays): weapons:move/image/run/<move>, make_images()
+IMAGE_MOVES = []
+
+
+def image_plays(move_name, ticks=None):
+    """The image of a player running the command (a mannequin that holds their weapon:
+    weapons:ability/thing/image) plays a move as a player does (landryl/moves.py MOVES): a
+    weapon display of its own at its eyes goes through the animation
+    (weapons:move/image/pass), the weapon in its hand is hidden meanwhile and says the
+    animation and that it starts now, with a player's flags (landryl/body.py). `ticks`: for how
+    long the image stays in it (a pose that is held); otherwise for the length of the
+    animation, and as long after it as a display stays after a move. Then the display goes
+    and the weapon is shown in the hand again."""
+    IMAGE_NUMBER = 0
+    image_length = 0
+    for image_move in MOVES:
+        if image_move.name == move_name:
+            IMAGE_NUMBER = body_number(image_move)
+            image_length = ANIMATIONS[image_move.animation or image_move.name].end
+    if not IMAGE_NUMBER:
+        raise ErrorMessage(f"image_plays: {move_name!r} is not a move that moves the body (landryl/moves.py MOVES, landryl/body.py BODY_ANIMATIONS).")
+    if move_name not in IMAGE_MOVES:
+        IMAGE_MOVES.append(move_name)
+    IMAGE_MOVE = move_id(move_name)
+    # one more: the count goes down on the tick it is set as well
+    IMAGE_TICKS = (ticks or image_length) + LINGER_TICKS + 1
+    scoreboard players set @s weapons.move IMAGE_MOVE
+    scoreboard players set @s weapons.move_t 0
+    scoreboard players set @s weapons.body_t IMAGE_TICKS
+    scoreboard players add @s weapons.body 1
+    execute unless score @s weapons.body matches 0..1 run scoreboard players set @s weapons.body 0
+    for image_turn in range(2):
+        execute if score @s weapons.body matches (image_turn) run item modify entity @s weapon.mainhand f"weapons:move/body/{IMAGE_NUMBER}_{image_turn}"
+
+
+# as an image whose body plays an animation, every tick, at its position (weapons:combat/tick):
+# its weapon display (made now when it has none) goes through the poses of the move at the
+# same ticks as a player's (weapons:move/image/dispatch, written by make_images) and is put
+# at the image's eyes, turned as the image is plus the aim the move asked for. When its time
+# is over the display goes and the weapon in the hand is shown again
+function weapons:move/image/pass:
+    scoreboard players remove @s weapons.body_t 1
+    execute if score @s weapons.body_t matches ..0 run return run function weapons:move/image/over
+    function weapons:move/image/mine
+    execute unless entity @e[type=minecraft:item_display, tag=weapons.image.mine, limit=1] run function weapons:move/image/new
+    data modify storage weapons:tmp lead set value {x: 0.0d, y: 0.0d, z: 0.0d, yaw: 0.0f, pitch: 0.0f}
+    function weapons:move/image/dispatch
+    tag @e[type=minecraft:item_display, tag=weapons.image.mine, limit=1] add weapons.mine
+    function weapons:move/display/place with storage weapons:tmp lead
+    tag @e[tag=weapons.mine] remove weapons.mine
+    tag @e[tag=weapons.image.mine] remove weapons.image.mine
+    scoreboard players add @s weapons.move_t 1
+
+# as an image: tags its display weapons.image.mine (weapons.image: the image's number) and
+# keeps it alive (a display nobody claims for DISPLAY_LIFE ticks is removed, weapons:combat/tick)
+function weapons:move/image/mine:
+    scoreboard players operation #me weapons.calc = @s weapons.t.a
+    execute as @e[type=minecraft:item_display, tag=weapons.image.display] if score @s weapons.image = #me weapons.calc run tag @s add weapons.image.mine
+    scoreboard players set @e[type=minecraft:item_display, tag=weapons.image.mine] weapons.life DISPLAY_LIFE
+
+# as an image, at its position (#me: its number): a new display at its eyes, holding a copy
+# of the weapon in its hand, without the flags that hide it (weapons:move/bare)
+function weapons:move/image/new:
+    execute anchored eyes positioned ^ ^ ^ summon minecraft:item_display run function weapons:move/image/setup
+    item replace entity @e[type=minecraft:item_display, tag=weapons.image.mine, limit=1] contents from entity @s weapon.mainhand weapons:move/bare
+
+# as the new display of an image: its tags and its number; it moves to each new place in one
+# tick, so it glides, as a player's does (weapons:move/display/setup)
+function weapons:move/image/setup:
+    tag @s add weapons.display
+    tag @s add weapons.image.display
+    tag @s add weapons.image.mine
+    scoreboard players operation @s weapons.image = #me weapons.calc
+    scoreboard players set @s weapons.life DISPLAY_LIFE
+    data merge entity @s {item_display: "head", teleport_duration: 1}
+
+# as an image whose animation and its linger are over: the display goes and the weapon in
+# the hand is shown again; its body is the game's
+function weapons:move/image/over:
+    scoreboard players set @s weapons.move 0
+    function weapons:move/image/mine
+    kill @e[type=minecraft:item_display, tag=weapons.image.mine]
+    item modify entity @s weapon.mainhand weapons:move/show
+
+# as an image that goes (weapons:ability/thing/remove): its display goes with it at once
+function weapons:move/image/gone:
+    function weapons:move/image/mine
+    kill @e[type=minecraft:item_display, tag=weapons.image.mine]
+
+
+def make_images():
+    """weapons:move/image/dispatch and weapons:move/image/run/<move>, once every ability is
+    compiled (weapons:load): as an image whose body plays a move, the poses, the aims and the
+    draw stages of the move's animation on its display (weapons.image.mine), at the same
+    ticks as a player's (weapons:move/run/<move>), without the events of the move: the
+    image's hits are its own functions."""
+    function weapons:move/image/dispatch:
+        for image_name in IMAGE_MOVES:
+            IMAGE_RUN_ID = move_id(image_name)
+            execute if score @s weapons.move matches (IMAGE_RUN_ID) run return run function f"weapons:move/image/run/{image_name}"
+    for image_played in IMAGE_MOVES:
+        image_frames = None
+        for listed_move in MOVES:
+            if listed_move.name == image_played:
+                image_frames = listed_move.frames
+        function f"weapons:move/image/run/{image_played}":
+            for image_step in image_frames.steps():
+                IMAGE_STEP_TICK = image_step.tick
+                IMAGE_STEP_DATA = image_step.nbt
+                execute if score @s weapons.move_t matches (IMAGE_STEP_TICK) run data merge entity @e[type=minecraft:item_display, tag=weapons.image.mine, limit=1] IMAGE_STEP_DATA
+            for image_aim in image_frames.aims():
+                IMAGE_AIM_FIRST = image_aim.first
+                IMAGE_AIM_LAST = image_aim.last
+                IMAGE_AIM_DATA = {"yaw": Float(image_aim.yaw), "pitch": Float(image_aim.pitch)}
+                execute if score @s weapons.move_t matches (IMAGE_AIM_FIRST)..(IMAGE_AIM_LAST) run data modify storage weapons:tmp lead merge value IMAGE_AIM_DATA
+            for image_stage in image_frames.stages():
+                IMAGE_STAGE_TICK = image_stage[0]
+                execute if score @s weapons.move_t matches (IMAGE_STAGE_TICK) run item modify entity @e[type=minecraft:item_display, tag=weapons.image.mine, limit=1] contents f"weapons:move/stage_{image_stage[1]}"
+
+# the copy of the weapon a display holds keeps what draws it: not the tooltip, not the data of the copy
+ctx.data["weapons:move/bare"] = ItemModifier({"function": "minecraft:set_components", "components": {"!minecraft:lore": {}, "!minecraft:custom_data": {}, "!minecraft:custom_model_data": {}, "!minecraft:custom_name": {}, "!minecraft:attribute_modifiers": {}}})
+
+# --- hit areas: as the attacking player, at the eyes (circle: at the chest, looking level)
+for area_name, area_entry in AREAS.items():
+    SHAPE = area_entry.shape
+    function f"weapons:move/area/{area_name}":
+        if SHAPE == "single":
+            scoreboard players set #found weapons.calc 0
+        for ray_entry in rays(area_entry):
+            RAY_YAW = ray_entry[0]
+            RAY_SIDE = ray_entry[1]
+            scoreboard players set #blocked weapons.calc 0
+            for reach in points(area_entry):
+                execute unless score #blocked weapons.calc matches 1 rotated ~RAY_YAW ~ positioned ^RAY_SIDE ^ ^reach unless block ~ ~ ~ #weapons:passable run scoreboard players set #blocked weapons.calc 1
+                if SHAPE == "single":
+                    execute unless score #blocked weapons.calc matches 1 if score #found weapons.calc matches 0 rotated ~RAY_YAW ~ positioned ^RAY_SIDE ^ ^reach positioned ~-0.5 ~-0.5 ~-0.5 as @e[dx=0, dy=0, dz=0, type=!#weapons:not_target, type=!player, sort=nearest, limit=1] run function weapons:move/area/found
+                elif SHAPE == "circle":
+                    execute unless score #blocked weapons.calc matches 1 rotated ~RAY_YAW ~ positioned ^RAY_SIDE ^ ^reach positioned ~-0.5 ~-1 ~-0.5 as @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player] run tag @s add weapons.target
+                else:
+                    execute unless score #blocked weapons.calc matches 1 rotated ~RAY_YAW ~ positioned ^RAY_SIDE ^ ^reach positioned ~-0.5 ~-0.5 ~-0.5 as @e[dx=0, dy=0, dz=0, type=!#weapons:not_target, type=!player] run tag @s add weapons.target
+        # armor stands only count when they are training dummies
+        tag @e[type=minecraft:armor_stand, tag=weapons.target, tag=!weapons.dummy] remove weapons.target
+
+function weapons:move/area/found:
+    tag @s add weapons.target
+    scoreboard players set #found weapons.calc 1
+
+# --- the moves
+for move_entry in MOVES:
+    MOVE_ID = move_id(move_entry.name)
+    BUSY = move_entry.busy
+    FRAMES = move_entry.frames
+    LAST = FRAMES.end
+    HOLDS = move_entry.hold
+    BODY = body_number(move_entry)
+
+    function f"weapons:move/start/{move_entry.name}":
+        scoreboard players set @s weapons.move MOVE_ID
+        scoreboard players set @s weapons.busy BUSY
+        scoreboard players set #body weapons.calc BODY
+        if HOLDS:
+            # no cooldown starts with it
+            scoreboard players set #cool weapons.calc 0
+        function weapons:move/begin
+        return 1
+
+    function f"weapons:move/run/{move_entry.name}":
+        if HOLDS:
+            scoreboard players set @s weapons.busy 2
+            execute if score @s weapons.move_t matches (LAST + 1).. run scoreboard players set @s weapons.move_t LAST
+        for step_entry in FRAMES.steps():
+            STEP_TICK = step_entry.tick
+            STEP_DATA = step_entry.nbt
+            execute if score @s weapons.move_t matches (STEP_TICK) run data merge entity @e[type=minecraft:item_display, tag=weapons.mine, limit=1] STEP_DATA
+        for aim_entry in FRAMES.aims():
+            AIM_FIRST = aim_entry.first
+            AIM_LAST = aim_entry.last
+            AIM_DATA = {"yaw": Float(aim_entry.yaw), "pitch": Float(aim_entry.pitch)}
+            execute if score @s weapons.move_t matches (AIM_FIRST)..(AIM_LAST) run data modify storage weapons:tmp lead merge value AIM_DATA
+        for stage_entry in FRAMES.stages():
+            STAGE_TICK = stage_entry[0]
+            execute if score @s weapons.move_t matches (STAGE_TICK) run item modify entity @e[type=minecraft:item_display, tag=weapons.mine, limit=1] contents f"weapons:move/stage_{stage_entry[1]}"
+        for event_entry in move_entry.events:
+            EVENT_TICK = event_entry[0]
+            EVENT_FUNCTION = event_function(event_entry[1])
+            if EVENT_TICK is None:
+                function EVENT_FUNCTION
+            else:
+                execute if score @s weapons.move_t matches (EVENT_TICK) run function EVENT_FUNCTION
+        if not HOLDS:
+            execute if score @s weapons.move_t matches (LAST).. run function weapons:move/finish
+
+function weapons:move/dispatch:
+    scoreboard players operation #run weapons.calc = @s weapons.move
+    for move_entry in MOVES:
+        MOVE_ID = move_id(move_entry.name)
+        execute if score #run weapons.calc matches (MOVE_ID) run function f"weapons:move/run/{move_entry.name}"
+
+# --- previews: the moves of each category with the first weapon of the category (without one:
+# with the base item)
+for category_name in CATEGORIES:
+    shown = None
+    for definition in DEFINITIONS:
+        if shown is None and not isinstance(definition, Armour) and definition.category == category_name:
+            shown = definition.shown_model
+    if shown is None:
+        shown = BASE_MODEL
+    grip_to_tip = HOLD[category_name].length * (1 - HOLD[category_name].grip)
+    preview(ASSETS.pack, shown, ASSETS.hold(shown, category_name), grip_to_tip, category_name).save(PREVIEWS / f"moves_{category_name}.png")
+
+# --- previews: how the model of each weapon is held
+held_entries = []
+for definition in DEFINITIONS:
+    if not isinstance(definition, Armour):
+        held_entries.append((definition.id, definition.category, definition.shown_model))
+hold_preview(ASSETS.pack, held_entries).save(PREVIEWS / "holds.png")
+
+# --- the body of the player during the moves that move it: the player models of the resource
+# pack (read by the mods Entity Model Features and Entity Texture Features), and their preview
+write_body(ASSETS.folder)
+for category_name in CATEGORIES:
+    body_preview(category_name).save(PREVIEWS / f"body_{category_name}.png")

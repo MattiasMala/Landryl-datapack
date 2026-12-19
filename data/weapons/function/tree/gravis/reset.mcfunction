@@ -1,0 +1,53 @@
+scoreboard players reset @s weapons.node.gravis.berserk
+scoreboard players reset @s weapons.node.gravis.leap_slam
+scoreboard players reset @s weapons.node.gravis.bloodlust
+scoreboard players reset @s weapons.node.gravis.reckless_swing
+scoreboard players reset @s weapons.node.gravis.tremor
+scoreboard players reset @s weapons.node.gravis.bloodthirst
+scoreboard players reset @s weapons.node.gravis.backswing
+scoreboard players reset @s weapons.node.gravis.ragdoll
+scoreboard players reset @s weapons.node.gravis.bloodbath
+scoreboard players reset @s weapons.node.gravis.brutality
+scoreboard players reset @s weapons.node.gravis.thick_hide
+scoreboard players reset @s weapons.node.gravis.death_wish
+scoreboard players reset @s weapons.node.gravis.savagery
+scoreboard players reset @s weapons.node.gravis.intimidating_cry
+scoreboard players reset @s weapons.node.gravis.collateral
+scoreboard players reset @s weapons.node.gravis.unbreakable
+scoreboard players reset @s weapons.node.gravis.bull_rush
+scoreboard players reset @s weapons.node.gravis.bulwark
+scoreboard players reset @s weapons.node.gravis.shoulder_check
+scoreboard players reset @s weapons.node.gravis.battering_ram
+scoreboard players reset @s weapons.node.gravis.brace
+scoreboard players reset @s weapons.node.gravis.planted_feet
+scoreboard players reset @s weapons.node.gravis.deflect
+scoreboard players reset @s weapons.node.gravis.choke_point
+scoreboard players reset @s weapons.node.gravis.plating
+scoreboard players reset @s weapons.node.gravis.recovery
+scoreboard players reset @s weapons.node.gravis.living_fortress
+scoreboard players reset @s weapons.node.gravis.stubborn
+scoreboard players reset @s weapons.node.gravis.challenge
+scoreboard players reset @s weapons.node.gravis.spiked_armour
+scoreboard players reset @s weapons.node.gravis.cataclysm
+scoreboard players reset @s weapons.node.gravis.fissure
+scoreboard players reset @s weapons.node.gravis.stonebreaker
+scoreboard players reset @s weapons.node.gravis.ground_pound
+scoreboard players reset @s weapons.node.gravis.aftershock
+scoreboard players reset @s weapons.node.gravis.ancestral_totem
+scoreboard players reset @s weapons.node.gravis.overhead_smash
+scoreboard players reset @s weapons.node.gravis.rubble
+scoreboard players reset @s weapons.node.gravis.totemic_link
+scoreboard players reset @s weapons.node.gravis.stormcaller
+scoreboard players reset @s weapons.node.gravis.deep_roots
+scoreboard players reset @s weapons.node.gravis.tectonic_shift
+scoreboard players reset @s weapons.node.gravis.wide_reach
+scoreboard players reset @s weapons.node.gravis.thunderclap
+scoreboard players reset @s weapons.node.gravis.conductive
+scoreboard players reset @s weapons.ultimate.gravis
+scoreboard players reset @s weapons.slot.gravis.1
+scoreboard players reset @s weapons.slot.gravis.2
+scoreboard players reset @s weapons.slot.gravis.3
+scoreboard players set @s weapons.picked 0
+scoreboard players set @s weapons.held_uid -1
+playsound minecraft:block.grindstone.use master @s ~ ~ ~ 1 1
+function weapons:tree/gravis/open

@@ -1,0 +1,239 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "cranium",
+   "from": [
+    3.5,
+    6,
+    4
+   ],
+   "to": [
+    12.5,
+    13,
+    12
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "jaw",
+   "from": [
+    4.8,
+    2.8,
+    4.2
+   ],
+   "to": [
+    11.2,
+    5.8,
+    9.8
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    34,
+    0
+   ],
+   "origin": [
+    8,
+    5.8,
+    9.5
+   ],
+   "rotation": [
+    -26,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "flame_a",
+   "from": [
+    7.5,
+    4.5,
+    12
+   ],
+   "to": [
+    8.5,
+    11.5,
+    18
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    15
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "flame_b",
+   "from": [
+    7.25,
+    5.5,
+    17.5
+   ],
+   "to": [
+    8.25,
+    10.5,
+    22
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    14,
+    15
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "flame_c",
+   "from": [
+    7.75,
+    6,
+    21.5
+   ],
+   "to": [
+    8.75,
+    9.5,
+    24.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    26,
+    15
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "flame_d",
+   "from": [
+    7.5,
+    6.75,
+    24
+   ],
+   "to": [
+    8.5,
+    8.75,
+    26
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    34,
+    15
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "cheek_w",
+   "from": [
+    2.875,
+    7.4,
+    3.4
+   ],
+   "to": [
+    4.875,
+    9.2,
+    6
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    40,
+    15
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "cheek_e",
+   "from": [
+    11.125,
+    7.4,
+    3.4
+   ],
+   "to": [
+    13.125,
+    9.2,
+    6
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    40,
+    15
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "eye_e",
+   "from": [
+    9.7,
+    9.3,
+    3.5
+   ],
+   "to": [
+    11.1,
+    10.7,
+    4.3
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    50,
+    15
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "eye_w",
+   "from": [
+    4.9,
+    9.3,
+    3.5
+   ],
+   "to": [
+    6.3,
+    10.7,
+    4.3
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    50,
+    15
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_texture",
+   "name": "soul_skull",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAACDUlEQVR4nO2YMa7CMAxAnaiXoWJkYOot4ACMiImDMCFGDgC36MTAWIXj5MsVRsY/bpPq8xXUPgk1jZ22jh3bwkAPl8vFz+dzVd40DRwOh77HwO12MzCA5XLpNdlisVDXHY/HqPfZPoUu42PkuWNh5FgYORZGjoWRU0AmYLXRkuxms4Hz+fzrihVIW3O/331oTVmWb9XB5FIGtQ34a9br9fsG7HY7v91ug8qn06m9avIYHZLnguwPjHPu4zuPm1BVlSqv6zq6cfloDmjEmaLQx/OD4Bki5Jy2NncKLZEgUhbS1dZ3PTcnLIafRM7t9/v2h1DC43PaOm0uuz6g7vhwLiPjedYP6UlZzhQ06DKgqxajDl+rGZ3rZhj4IqhiUWmVlcN738ofj0d7L5uepE7QPV8W85DUNdT0yKZk6Hu58chsNnvNGWPMoA0oEz8gJfNrJRKNx/fSJtA9fJBiiJc0Ymq/NFLO45jkeA21yNRUVVX1atP7PJ28AfMBjUxfBKBRpINXvhnS0yHP4xpMpryr7OsyB+OfxOiGvBnSQW+SR2lM85ALLsIYKeNGkFFSHloDGWC0sxka87AkGYX0arVqzyFGzfV6fTtGqJOSS/4d59wrFHno05i8qnk2JQJyw0pPapCcJzIeEeRh7mme1SFTLH1c7P//qC91YzJ49jgWrtoYxoBLqAITExMT8OX8ADCz5/0558wVAAAAAElFTkSuQmCC",
+   "width": 64,
+   "height": 32
+  },
+  {
+   "op": "assign_texture",
+   "texture": "soul_skull",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

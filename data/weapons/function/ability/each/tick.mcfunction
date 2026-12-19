@@ -1,0 +1,15 @@
+function weapons:node/acies/death_from_above/track
+function weapons:node/acies/return_to_sender/tick
+function weapons:node/acies/footwork/tick
+function weapons:node/acies/back_to_the_wall/tick
+function weapons:node/acies/lurker/tick
+function weapons:node/focus/wildfire/tick
+function weapons:node/focus/pyre/tick
+function weapons:node/focus/leyline/tick
+function weapons:node/focus/lantern/sweep
+function weapons:node/gladius/wall_kick/track
+function weapons:node/gladius/cushion_of_air/track
+function weapons:ability/hasta/army_of_the_dead/graves
+function weapons:node/hasta/quench/stones
+function weapons:node/hasta/rainmaker/tick
+function weapons:node/telum/pets/reset

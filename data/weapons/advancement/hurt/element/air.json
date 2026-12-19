@@ -1,0 +1,37 @@
+{
+  "criteria": {
+    "by_attacker": {
+      "trigger": "minecraft:entity_hurt_player",
+      "conditions": {
+        "damage": {
+          "type": {
+            "source_entity": {
+              "nbt": "{Tags:[\"weapons.element.air\"]}"
+            }
+          }
+        }
+      }
+    },
+    "by_projectile": {
+      "trigger": "minecraft:entity_hurt_player",
+      "conditions": {
+        "damage": {
+          "type": {
+            "direct_entity": {
+              "nbt": "{Tags:[\"weapons.element.air\"]}"
+            }
+          }
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "by_attacker",
+      "by_projectile"
+    ]
+  ],
+  "rewards": {
+    "function": "weapons:health/hit/element/air"
+  }
+}

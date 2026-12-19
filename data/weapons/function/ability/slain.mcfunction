@@ -1,0 +1,17 @@
+function weapons:node/acies/cold_blood/slain
+function weapons:node/acies/bloodburst/slain
+function weapons:node/acies/lethal_echo/slain
+function weapons:node/acies/scavenger/drop
+function weapons:node/acies/echo_of_night/slain
+function weapons:node/acies/one_by_one/slain
+function weapons:node/acies/dark_pool/slain
+function weapons:node/focus/fuel/slain
+function weapons:node/focus/backdraft/slain
+function weapons:node/gladius/hallowed_ground/slain
+function weapons:node/gravis/ragdoll/slain
+function weapons:node/gravis/bloodbath/slain
+function weapons:ability/hasta/army_of_the_dead/fallen
+function weapons:node/hasta/corpse_explosion/slain
+function weapons:node/hasta/night_harvest/slain
+function weapons:node/telum/pin/slain
+function weapons:node/telum/feeding_frenzy/slain

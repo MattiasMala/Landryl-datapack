@@ -1,0 +1,331 @@
+# Sub effects, keystone and passives of the Saboteur style of the Telum skill tree
+# (definitions/tree_telum.bolt, docs/spells/nodes/telum_saboteur.md; which of them are made:
+# landryl/nodes.py). make_saboteur() is run by weapons:ability/telum, after its abilities and
+# ultimates are made.
+#
+# Every explosion of the style goes through one funnel: a blast site runs
+# weapons:node/telum/blasts/begin {reach: <blocks x 1000>} as its owner right before it picks
+# its targets, and weapons:node/telum/blasts/done as its owner, at the centre, right after its
+# hit (what it struck still tagged). The blasts that count (Proposed): the bomb of Explosive
+# Arrow, a mine of Blast Mine, each blast of Blast Rain, and the burst of the Lob
+# (weapons:move/telum/attack, through the landing weapons:node/telum/blasts/lob_landed).
+# A ballista's bolts and the plain arrows are shots, not explosions.
+#   Scorched Earth  a blast leaves the ground burning for 4 s: a thing dressed as fire; the
+#                   enemies on it burn every SCORCH_EVERY ticks for SCORCH_FACTOR
+#   Blast Wave      the enemies a blast struck are thrown away from its centre; one with a
+#                   wall within WAVE_WALL blocks behind it crashes and takes WAVE_MORE of the
+#                   blast's damage more
+#   Demolitionist   a blast reaches DEMO_MORE percent further, on top of the Spell Range of
+#                   its owner; an owner standing in their own blast loses a quarter of its
+#                   damage
+#   Chain Reaction  a blast sets off the owner's other bombs (fuses) and mines within it, cuts
+#                   short the fuse of any primed TNT there, and lights the TNT blocks within
+#                   CHAIN_BLOCKS blocks of the centre
+#   Salvage         a ballista or a mine whose time runs out without blowing up leaves its
+#                   parts for 10 s; picked up, the next Ballista or Blast Mine starts with no
+#                   cooldown (free = no cooldown and no mana; Ballista and Blast Mine cost
+#                   no mana, so the cooldown is all there is to forgive)
+# The numbers the texts do not give are choices to tune.
+from weapons:abilities import CAST, around, cooldown_objective, counter, dots, finish, hook, kind, landing, node, settle, shove, spawn, thing_hit
+from weapons:vfx import dress, vfx
+from weapons:impact import impact
+from landryl.combat import ATTACKS
+from landryl.tree import node_objective
+from nbtlib import Short
+
+SCORCH_TICKS = 80  # 4 s, from the text
+SCORCH_REACH = 2.5  # blocks of burning ground around the blast's centre, to tune
+SCORCH_EVERY = 10  # ticks between two burns of the ground, to tune
+SCORCH_FACTOR = 150  # thousandths of a hit each burn deals, to tune
+SCORCH_SIZE = 1.8  # times its own size the fire is shown, to tune
+WAVE_SHOVE = 0.9  # blocks a tick an enemy is thrown away, to tune
+WAVE_LIFT = 0.25  # blocks a tick it is lifted, to tune
+WAVE_WALL = 2  # blocks behind the enemy, along the throw, in which a wall counts, to tune
+WAVE_MORE = 600  # thousandths of the blast's damage: the text's 60% more
+DEMO_MORE = 40  # percent the blast grows: the text's 40% larger
+DEMO_SHARE = 4  # the owner loses the blast's damage divided by this: the text's quarter
+CHAIN_BLOCKS = 3  # blocks around the centre in which TNT blocks are set off, to tune
+CHAIN_FUSE = 10  # ticks of fuse left to the TNT that is set off, to tune
+SALVAGE_TICKS = 200  # 10 s, from the text
+SALVAGE_PICKUP = 1.2  # blocks: walking this close to the parts picks them up, to tune
+LOB_BIG = 3  # blocks of the Lob's burst with Demolitionist: its 2 x 1.4, whole (the burst table holds whole blocks)
+TNT_FUSE = Short(CHAIN_FUSE)
+
+# the objective of the keystone, read by weapons:move/telum/attack for the Lob's burst
+DEMOLITIONIST = node_objective("telum", "demolitionist")
+# what the Lob's arrow does where it stops: its burst is a blast of the style
+LOB_LANDS = landing("weapons:node/telum/blasts/lob_landed")
+
+
+def make_saboteur():
+    ATTACK = ATTACKS["telum"]
+    SCORCHED_EARTH = node("telum", "scorched_earth")
+    BLAST_WAVE = node("telum", "blast_wave")
+    DEMOLITIONIST = node("telum", "demolitionist")
+    CHAIN_REACTION = node("telum", "chain_reaction")
+    SALVAGE = node("telum", "salvage")
+    DEMO_ADDED = counter("demolitionist_added")  # on a player: what their blast added to weapons.range_more
+    SALVAGED = counter("salvage_ready")  # on a player: 1 while their next ballista or mine is free
+    SCORCH = kind("telum/scorch", tick="weapons:node/telum/scorched_earth/tick", setup="weapons:node/telum/scorched_earth/setup", lasting=True)
+    PARTS = kind("telum/salvage", tick="weapons:node/telum/salvage/tick", setup="weapons:node/telum/salvage/setup")
+    BALLISTA_CAST = CAST.index(("telum", "ballista")) + 1
+    MINE_CAST = CAST.index(("telum", "blast_mine")) + 1
+    BALLISTA_CD = cooldown_objective("telum", "ballista")
+    MINE_CD = cooldown_objective("telum", "blast_mine")
+
+    # ---------------------------------------------------------------- the funnel of the blasts
+    # as the owner of a blast about to pick its targets, at its centre: {reach} is the written
+    # radius of the blast in thousandths of a block
+    function weapons:node/telum/blasts/begin:
+        $scoreboard players set #blast.reach weapons.calc $(reach)
+        function weapons:node/telum/blasts/ready
+
+    # as the owner, at the centre: Demolitionist grows the blast, and how far it reaches
+    # (#blast.far, with the Spell Range of the owner) is kept for the nodes that act after it
+    function weapons:node/telum/blasts/ready:
+        execute if score @s DEMOLITIONIST matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/telum/demolitionist/grow
+        function weapons:ability/range
+        scoreboard players operation #blast.far weapons.calc = #blast.reach weapons.calc
+        scoreboard players operation #blast.far weapons.calc *= #range weapons.calc
+        scoreboard players operation #blast.far weapons.calc /= #hundred weapons.calc
+        execute store result storage weapons:tmp saboteur.far double 0.001 run scoreboard players get #blast.far weapons.calc
+
+    # as the owner of a blast, at its centre, right after its hit (what it struck still
+    # tagged): what the bought nodes add. #blast.own 1: the caller tagged weapons.node.blasted
+    # itself (the Lob, whose targets never pass through weapons:combat/strike)
+    function weapons:node/telum/blasts/done:
+        scoreboard players operation #blast.factor weapons.calc = #s.factor weapons.calc
+        execute if score @s DEMOLITIONIST matches 1.. run function weapons:node/telum/demolitionist/shrink
+        execute unless score #blast.own weapons.calc matches 1 run tag @e[tag=weapons.struck] add weapons.node.blasted
+        scoreboard players set #blast.own weapons.calc 0
+        execute if score @s SCORCHED_EARTH matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/telum/scorched_earth/leave
+        execute if score @s BLAST_WAVE matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/telum/blast_wave/wave
+        execute if score @s DEMOLITIONIST matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/telum/demolitionist/backfire
+        execute if score @s CHAIN_REACTION matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/telum/chain_reaction/sweep
+        tag @e[tag=weapons.node.blasted] remove weapons.node.blasted
+
+    # as the Lob's arrow where it stopped (weapons:combat/projectile/impact): its burst is a
+    # blast of the style. The entities it hit keep their tag for what the impact still does
+    function weapons:node/telum/blasts/lob_landed:
+        execute if score #landed weapons.calc matches 3 run return 0
+        tag @e[tag=weapons.target] add weapons.node.blasted
+        tag @e[tag=weapons.target] add weapons.node.kept
+        tag @e[tag=weapons.target] remove weapons.target
+        scoreboard players set #blast.own weapons.calc 1
+        execute as @a[tag=weapons.owner, limit=1] run function weapons:node/telum/blasts/lob
+        tag @e[tag=weapons.node.kept] add weapons.target
+        tag @e[tag=weapons.node.kept] remove weapons.node.kept
+
+    # as the archer of the Lob, at the point it landed: the blast is as wide as the burst
+    # (#p.burst; Demolitionist already made it LOB_BIG in weapons:move/telum/attack)
+    function weapons:node/telum/blasts/lob:
+        scoreboard players operation #s.factor weapons.calc = #p.factor weapons.calc
+        scoreboard players operation #blast.far weapons.calc = #p.burst weapons.calc
+        scoreboard players operation #blast.far weapons.calc *= #thousand weapons.calc
+        execute store result storage weapons:tmp saboteur.far double 0.001 run scoreboard players get #blast.far weapons.calc
+        function weapons:node/telum/blasts/done
+
+    # ---------------------------------------------------------------- Scorched Earth
+    # as the owner, at the centre: the ground burns for 4 s (longer with Spell Duration)
+    function weapons:node/telum/scorched_earth/leave:
+        spawn(SCORCH, SCORCH_TICKS)
+        playsound minecraft:item.firecharge.use player @a ~ ~ ~ 0.8 0.9
+
+    # as the new burning ground: down to the ground, dressed as fire
+    function weapons:node/telum/scorched_earth/setup:
+        tag @s add weapons.scorch
+        settle()
+        dress("fire", "fire", kind="model", size=SCORCH_SIZE, ticks=2, forever=True)
+
+    # as the burning ground, every tick: every SCORCH_EVERY ticks the enemies on it burn
+    function weapons:node/telum/scorched_earth/tick:
+        scoreboard players operation #t weapons.calc = @s weapons.t.age
+        scoreboard players set #n weapons.calc SCORCH_EVERY
+        scoreboard players operation #t weapons.calc %= #n weapons.calc
+        execute unless score #t weapons.calc matches 1 run return 0
+        around(SCORCH_REACH)
+        thing_hit(SCORCH_FACTOR, away=False)
+        execute at @e[tag=weapons.struck] positioned ~ ~0.4 ~:
+            vfx("flame", "fire", size=1.0, ticks=2)
+
+    # ---------------------------------------------------------------- Blast Wave
+    # as the owner, at the centre, after the blast's hit: the enemies it struck are thrown
+    # away from it; the ones thrown into a wall take WAVE_MORE of the blast's damage more
+    function weapons:node/telum/blast_wave/wave:
+        execute unless entity @e[tag=weapons.node.blasted] run return 0
+        execute as @e[tag=weapons.node.blasted] facing entity @s feet rotated ~ 0 positioned as @s run function weapons:node/telum/blast_wave/throw
+        execute unless entity @e[tag=weapons.node.walled] run return 0
+        scoreboard players operation #wave weapons.calc = #blast.factor weapons.calc
+        scoreboard players set #t weapons.calc WAVE_MORE
+        scoreboard players operation #wave weapons.calc *= #t weapons.calc
+        scoreboard players operation #wave weapons.calc /= #thousand weapons.calc
+        scoreboard players operation #s.factor weapons.calc = #wave weapons.calc
+        tag @e[tag=weapons.node.walled] add weapons.target
+        execute at @e[tag=weapons.node.walled] positioned ~ ~1 ~:
+            vfx("burst", "fire", size=1.4)
+        execute at @e[tag=weapons.node.walled, sort=nearest, limit=1]:
+            impact("slam", 1, shake=0)
+        tag @e[tag=weapons.node.walled] remove weapons.node.walled
+        function weapons:combat/strike
+
+    # as an enemy the blast struck, at its own place, turned away from the centre: thrown;
+    # a wall within WAVE_WALL blocks behind the throw means it is thrown into it
+    function weapons:node/telum/blast_wave/throw:
+        shove(WAVE_SHOVE, WAVE_LIFT)
+        for wave_step in range(1, WAVE_WALL + 1):
+            WAVE_STEP = wave_step
+            execute positioned ^ ^0.5 ^WAVE_STEP unless block ~ ~ ~ #weapons:passable run tag @s add weapons.node.walled
+
+    # ---------------------------------------------------------------- Demolitionist
+    # as the owner: the blast reaches DEMO_MORE percent further, on top of their Spell Range
+    # (weapons.range_more, given back in shrink as the pack asks: never set, only added)
+    function weapons:node/telum/demolitionist/grow:
+        scoreboard players operation #demo weapons.calc = @s weapons.id.spellRange
+        scoreboard players set #t weapons.calc DEMO_MORE
+        scoreboard players operation #demo weapons.calc *= #t weapons.calc
+        scoreboard players operation #demo weapons.calc /= #hundred weapons.calc
+        scoreboard players add #demo weapons.calc DEMO_MORE
+        scoreboard players operation @s weapons.range_more += #demo weapons.calc
+        execute unless score @s DEMO_ADDED matches -2147483648.. run scoreboard players set @s DEMO_ADDED 0
+        scoreboard players operation @s DEMO_ADDED += #demo weapons.calc
+
+    # as the owner, once the blast picked its targets: what grow added is taken back
+    function weapons:node/telum/demolitionist/shrink:
+        execute unless score @s DEMO_ADDED matches 1.. run return 0
+        scoreboard players operation @s weapons.range_more -= @s DEMO_ADDED
+        scoreboard players set @s DEMO_ADDED 0
+
+    # as the owner, at the centre: standing in their own blast, they are hurt too
+    function weapons:node/telum/demolitionist/backfire:
+        function weapons:node/telum/demolitionist/inside with storage weapons:tmp saboteur
+
+    function weapons:node/telum/demolitionist/inside:
+        $execute if entity @s[distance=..$(far)] run function weapons:node/telum/demolitionist/hurt
+
+    # as the owner caught in their blast: a quarter of the blast's rolled damage, straight
+    # off their virtual health (their own blast: no reductions soften it)
+    function weapons:node/telum/demolitionist/hurt:
+        function weapons:combat/inputs/player
+        scoreboard players set #mode weapons.calc 0
+        function weapons:combat/damage
+        scoreboard players operation #total weapons.calc *= #blast.factor weapons.calc
+        scoreboard players operation #total weapons.calc /= #thousand weapons.calc
+        scoreboard players set #t weapons.calc DEMO_SHARE
+        scoreboard players operation #total weapons.calc /= #t weapons.calc
+        scoreboard players operation @s weapons.hp -= #total weapons.calc
+        execute at @s positioned ~ ~1 ~:
+            vfx("burst", "fire", size=1.6)
+        playsound minecraft:entity.player.hurt player @a ~ ~ ~ 0.7 1.0
+
+    # ---------------------------------------------------------------- Chain Reaction
+    # as the owner, at the centre: the blast sets off their other fuses and mines within it,
+    # and any TNT
+    function weapons:node/telum/chain_reaction/sweep:
+        scoreboard players operation #chain.owner weapons.calc = @s weapons.pid
+        function weapons:node/telum/chain_reaction/reach with storage weapons:tmp saboteur
+        execute as @e[tag=weapons.node.fused, tag=weapons.bomb] if score @s weapons.t.owner = #chain.owner weapons.calc if score @s weapons.t.age < @s weapons.t.life run scoreboard players operation @s weapons.t.age = @s weapons.t.life
+        execute as @e[tag=weapons.node.fused, tag=weapons.blast_mine] if score @s weapons.t.owner = #chain.owner weapons.calc at @s run function weapons:node/telum/chain_reaction/mine
+        tag @e[tag=weapons.node.fused] remove weapons.node.fused
+        function weapons:node/telum/chain_reaction/blocks
+
+    # the bombs and mines within the blast (the owner is checked after), and the primed TNT there
+    function weapons:node/telum/chain_reaction/reach:
+        $tag @e[distance=..$(far), tag=weapons.bomb] add weapons.node.fused
+        $tag @e[distance=..$(far), tag=weapons.blast_mine] add weapons.node.fused
+        $execute as @e[type=minecraft:tnt, distance=..$(far)] run function weapons:node/telum/chain_reaction/shorten
+
+    # as a mine of the owner within the blast, at it: it goes off at once; when the blast did
+    # not run with the owner tagged (the Lob), the tag is lent for the mine's hit
+    function weapons:node/telum/chain_reaction/mine:
+        execute if score @s weapons.t.age >= @s weapons.t.life run return 0
+        execute if entity @a[tag=weapons.master] run return run function weapons:ability/telum/blast_mine/blow
+        execute as @a if score @s weapons.pid = #chain.owner weapons.calc run tag @s add weapons.master
+        function weapons:ability/telum/blast_mine/blow
+        tag @a[tag=weapons.master] remove weapons.master
+
+    # as a primed TNT in the blast: its fuse is cut short (never lengthened)
+    function weapons:node/telum/chain_reaction/shorten:
+        execute store result score #fuse weapons.calc run data get entity @s fuse
+        execute if score #fuse weapons.calc matches ..(CHAIN_FUSE) run return 0
+        data merge entity @s {fuse: TNT_FUSE}
+        playsound minecraft:entity.tnt.primed player @a ~ ~ ~ 1 1.4
+
+    # at the centre: the TNT blocks within CHAIN_BLOCKS blocks are lit
+    function weapons:node/telum/chain_reaction/blocks:
+        for chain_x in range(-CHAIN_BLOCKS, CHAIN_BLOCKS + 1):
+            for chain_y in range(-CHAIN_BLOCKS, CHAIN_BLOCKS + 1):
+                for chain_z in range(-CHAIN_BLOCKS, CHAIN_BLOCKS + 1):
+                    if chain_x * chain_x + chain_y * chain_y + chain_z * chain_z <= CHAIN_BLOCKS * CHAIN_BLOCKS:
+                        CHAIN_X = chain_x
+                        CHAIN_Y = chain_y
+                        CHAIN_Z = chain_z
+                        execute if block ~CHAIN_X ~CHAIN_Y ~CHAIN_Z minecraft:tnt positioned ~CHAIN_X ~CHAIN_Y ~CHAIN_Z run function weapons:node/telum/chain_reaction/ignite
+
+    # at a TNT block: the block becomes a primed TNT with a short fuse
+    function weapons:node/telum/chain_reaction/ignite:
+        setblock ~ ~ ~ minecraft:air
+        execute align xyz positioned ~0.5 ~ ~0.5 summon minecraft:tnt run data merge entity @s {fuse: TNT_FUSE}
+        playsound minecraft:entity.tnt.primed player @a ~ ~ ~ 1 1
+
+    # ---------------------------------------------------------------- Salvage
+    # the end of a mine (wired on its kind in weapons:ability/telum): one that blew up
+    # (weapons.node.blown) is spent; one whose time ran out leaves its parts
+    function weapons:node/telum/salvage/mine_gone:
+        execute if entity @s[tag=weapons.node.blown] run return 0
+        function weapons:node/telum/salvage/leave
+
+    # the ballista leaves its parts too when its time is over
+    append function weapons:ability/telum/ballista/gone:
+        function weapons:node/telum/salvage/leave
+
+    # as a ballista or a mine whose time is over, at it: the parts drop when its owner has
+    # the node and a telum weapon in hand
+    function weapons:node/telum/salvage/leave:
+        scoreboard players set #salvage.on weapons.calc 0
+        execute as @a[tag=weapons.master, limit=1] if score @s SALVAGE matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #salvage.on weapons.calc 1
+        execute unless score #salvage.on weapons.calc matches 1 run return 0
+        execute as @a[tag=weapons.master, limit=1] run function weapons:node/telum/salvage/drop
+
+    # as the owner, at the thing that fell apart: the parts, for 10 s
+    function weapons:node/telum/salvage/drop:
+        spawn(PARTS, SALVAGE_TICKS)
+        playsound minecraft:block.wood.break player @a ~ ~ ~ 0.7 0.9
+
+    # as the new parts: on the ground, shown as a little ballista kit
+    function weapons:node/telum/salvage/setup:
+        tag @s add weapons.salvage
+        settle()
+        dress("ballista", None, kind="board", size=0.7, forever=True, offset=(0.0, 0.4, 0.0))
+
+    # as the parts, every tick: a glint; the owner walking over them picks them up
+    function weapons:node/telum/salvage/tick:
+        dots("fire", 1, 0.2, 0.5, size=0.6)
+        execute if entity @a[tag=weapons.master, distance=..(SALVAGE_PICKUP)] run function weapons:node/telum/salvage/picked
+
+    # as the parts: picked up, the next ballista or mine is free
+    function weapons:node/telum/salvage/picked:
+        scoreboard players set @a[tag=weapons.master, limit=1] SALVAGED 1
+        playsound minecraft:entity.item.pickup player @a ~ ~ ~ 0.8 1.4
+        execute positioned ~ ~0.5 ~:
+            vfx("spark", "fire", size=1.0)
+        finish()
+
+    # as a player whose ability begins while they carry picked-up parts: a new Ballista or
+    # Blast Mine starts with its cooldown over (weapons:ability/begin/<n> set it first; they
+    # cost no mana, so the cooldown is the whole price "free" waives)
+    hook("begun", "weapons:node/telum/salvage/spend", SALVAGED)
+
+    function weapons:node/telum/salvage/spend:
+        execute unless score @s SALVAGE matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute unless score #cast_real weapons.calc matches 1 run return 0
+        execute if score #cast.number weapons.calc matches (BALLISTA_CAST) run scoreboard players set @s BALLISTA_CD 0
+        execute if score #cast.number weapons.calc matches (MINE_CAST) run scoreboard players set @s MINE_CD 0
+        execute if score #cast.number weapons.calc matches (BALLISTA_CAST) run function weapons:node/telum/salvage/spent
+        execute if score #cast.number weapons.calc matches (MINE_CAST) run function weapons:node/telum/salvage/spent
+
+    function weapons:node/telum/salvage/spent:
+        scoreboard players set @s SALVAGED 0
+        playsound minecraft:entity.experience_orb.pickup player @a ~ ~ ~ 0.7 1.6
+        execute positioned ~ ~1 ~:
+            vfx("spark", "fire", size=1.2)

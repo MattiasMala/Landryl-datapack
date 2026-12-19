@@ -1,0 +1,167 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "blade",
+   "from": [
+    6.5,
+    8,
+    -2
+   ],
+   "to": [
+    9.5,
+    8,
+    3
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "blade_v",
+   "from": [
+    8,
+    6.5,
+    -2
+   ],
+   "to": [
+    8,
+    9.5,
+    3
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    16,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "spine",
+   "from": [
+    7.7,
+    7.7,
+    -2
+   ],
+   "to": [
+    8.3,
+    8.3,
+    3
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    26,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "shaft",
+   "from": [
+    7.5,
+    7.5,
+    2
+   ],
+   "to": [
+    8.5,
+    8.5,
+    18
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "fletch_v",
+   "from": [
+    8,
+    5.5,
+    13
+   ],
+   "to": [
+    8,
+    10.5,
+    18
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    34,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "fletch_h",
+   "from": [
+    5.5,
+    8,
+    13
+   ],
+   "to": [
+    10.5,
+    8,
+    18
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    44,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "nock",
+   "from": [
+    7.2,
+    7.2,
+    17
+   ],
+   "to": [
+    8.8,
+    8.8,
+    18
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    25
+   ]
+  },
+  {
+   "op": "add_texture",
+   "name": "arrow",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAABEklEQVR4nO2Y0Q2EIAyG2+amcR+Zwsl0Hxynl14kIaRcvFMUC98LsRpSavsXAMjAzKyNZyJzeu9Pn/cXKOfYsixFF18LtOcjCUZzARjHEVrglXuBiCipH49gEDw6QawPaZCOaMdVAcejE8zzzFrppLrhnMOmMwCNlhBIH5+mqYo2GWcjb4gt8HcbfAJh8WGUjAtlKGMuAwkMkOqQPGs2swFwicDKs2YzqwH8pd5zf766APDmtOZwsJU4kxBULGQ52yVb4atJN07agkscyggqIT18aUJW5QHNP1wDTHQBEyVwFwSNQ9A4BI1D0DhYfK+8k7tujDDur+u6fozDMNi8vVHA3ObC7BVWAt3tQKfT6cCNvAE1RugcxxwCCwAAAABJRU5ErkJggg==",
+   "width": 64,
+   "height": 32
+  },
+  {
+   "op": "assign_texture",
+   "texture": "arrow",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

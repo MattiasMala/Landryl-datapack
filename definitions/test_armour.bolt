@@ -1,0 +1,76 @@
+# Test armour set: one piece per slot, to try elements, archetypes, skill points and Apex.
+# One armour(...) call per piece; /function weapons:give/<name> gives it (also from weapons:list).
+# After every change: build.bat, then /reload in game.
+from weapons:forge import armour
+
+armour(
+    name="Cinder Helm",
+    tier="solis",           # cinis | viridis | aether | arcanum | solis | apex: colours, emblem frame,
+                            # substat slots (3-7; apex: its fixed substats), Health (50 → 750;
+                            # apex: health=...) and skill points
+    slot="helmet",          # helmet | chestplate | leggings | boots
+    # item="leather_helmet", # base item (default: the leather piece of the slot, dyed in the tier colour)
+    # model="minecraft:item/cit/...",   # item model, as for weapons
+    # element: 1-4 of earth | thunder | water | fire | air, or light alone, darkness alone,
+    # elemental alone; all five base elements together become elemental
+    element=["fire"],
+    # vigor (Strength) | fluxus (Dexterity) | mens (Intelligence) | aegis (Defence) | celer (Agility):
+    # the primary skill; the secondary is chosen in the admin panel, the tertiary is rolled
+    archetype="vigor",
+    # Substats: same catalog and roll rules as weapons (docs/sub-effects/current-catalog.md)
+    stats=[
+        ("Fire Damage", "+5%", "+30%"),
+        ("Fire Damage", "+27", "+40"),
+        ("Fire Defence", "+5%", "+20%"),
+        ("Water Defence", "+5%", "+20%"),
+        ("Critical Rate", "+2%", "+5%"),
+        ("Healing Efficiency", "+5%", "+20%"),
+    ],
+)
+
+armour(
+    name="Bastion Plate",
+    tier="solis",
+    slot="chestplate",
+    element=["earth", "water"],
+    archetype="aegis",
+    stats=[
+        ("Earth Defence", "+5%", "+20%"),
+        ("Thunder Defence", "+5%", "+20%"),
+        ("Water Damage", "+5%", "+30%"),
+        ("Earth Damage", "+27", "+40"),
+        ("Health Regen", "+5%", "+20%"),
+        ("Health", "+150", "+350"),
+    ],
+)
+
+armour(
+    name="Umbral Greaves",
+    tier="solis",
+    slot="leggings",
+    element="darkness",
+    archetype="celer",
+    stats=[
+        ("Darkness Damage", "+10%", "+45%"),
+        ("Darkness Damage", "+27", "+40"),
+        ("Critical Damage Bonus", "+5%", "+15%"),
+        ("Spell Cooldown", "-3%", "-10%"),
+    ],
+)
+
+armour(
+    name="Dawn Treads",
+    tier="apex",
+    slot="boots",
+    element="light",
+    archetype="mens",
+    # Apex: the three skill points, fixed (the archetype's stat among them)
+    skills={"intelligence": 30, "strength": 25, "agility": 15},
+    health=900,             # Apex: its own Health (placeholder)
+    # Apex: one fixed value per substat
+    stats=[
+        ("Light Damage", "+40%"),
+        ("Light Defence", "+20%"),
+        ("Healing Efficiency", "+20%"),
+    ],
+)

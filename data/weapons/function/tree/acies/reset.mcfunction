@@ -1,0 +1,53 @@
+scoreboard players reset @s weapons.node.acies.death_sentence
+scoreboard players reset @s weapons.node.acies.puncture
+scoreboard players reset @s weapons.node.acies.keen_edge
+scoreboard players reset @s weapons.node.acies.deep_cuts
+scoreboard players reset @s weapons.node.acies.twin_fangs
+scoreboard players reset @s weapons.node.acies.pinned
+scoreboard players reset @s weapons.node.acies.whirling_blades
+scoreboard players reset @s weapons.node.acies.death_from_above
+scoreboard players reset @s weapons.node.acies.killer_instinct
+scoreboard players reset @s weapons.node.acies.bloodburst
+scoreboard players reset @s weapons.node.acies.eviscerate
+scoreboard players reset @s weapons.node.acies.lethal_echo
+scoreboard players reset @s weapons.node.acies.cold_blood
+scoreboard players reset @s weapons.node.acies.perfect_crime
+scoreboard players reset @s weapons.node.acies.coup_de_grace
+scoreboard players reset @s weapons.node.acies.killing_spree
+scoreboard players reset @s weapons.node.acies.blade_flurry
+scoreboard players reset @s weapons.node.acies.sleight_of_hand
+scoreboard players reset @s weapons.node.acies.quick_draw
+scoreboard players reset @s weapons.node.acies.finishing_flourish
+scoreboard players reset @s weapons.node.acies.scavenger
+scoreboard players reset @s weapons.node.acies.riposte
+scoreboard players reset @s weapons.node.acies.return_to_sender
+scoreboard players reset @s weapons.node.acies.footwork
+scoreboard players reset @s weapons.node.acies.back_to_the_wall
+scoreboard players reset @s weapons.node.acies.fan_of_knives
+scoreboard players reset @s weapons.node.acies.ricochet
+scoreboard players reset @s weapons.node.acies.lucky_coin
+scoreboard players reset @s weapons.node.acies.gambler_s_luck
+scoreboard players reset @s weapons.node.acies.slide_cut
+scoreboard players reset @s weapons.node.acies.nightfall
+scoreboard players reset @s weapons.node.acies.shadowstep
+scoreboard players reset @s weapons.node.acies.umbral_edge
+scoreboard players reset @s weapons.node.acies.veil
+scoreboard players reset @s weapons.node.acies.vanishing_strike
+scoreboard players reset @s weapons.node.acies.lurker
+scoreboard players reset @s weapons.node.acies.shadow_double
+scoreboard players reset @s weapons.node.acies.echo_of_night
+scoreboard players reset @s weapons.node.acies.slip_away
+scoreboard players reset @s weapons.node.acies.one_by_one
+scoreboard players reset @s weapons.node.acies.umbral_blades
+scoreboard players reset @s weapons.node.acies.dark_pool
+scoreboard players reset @s weapons.node.acies.dusk
+scoreboard players reset @s weapons.node.acies.unseen
+scoreboard players reset @s weapons.node.acies.long_shadow
+scoreboard players reset @s weapons.ultimate.acies
+scoreboard players reset @s weapons.slot.acies.1
+scoreboard players reset @s weapons.slot.acies.2
+scoreboard players reset @s weapons.slot.acies.3
+scoreboard players set @s weapons.picked 0
+scoreboard players set @s weapons.held_uid -1
+playsound minecraft:block.grindstone.use master @s ~ ~ ~ 1 1
+function weapons:tree/acies/open

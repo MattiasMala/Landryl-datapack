@@ -1,0 +1,53 @@
+scoreboard players reset @s weapons.node.gladius.bladestorm
+scoreboard players reset @s weapons.node.gladius.mortal_strike
+scoreboard players reset @s weapons.node.gladius.weapon_master
+scoreboard players reset @s weapons.node.gladius.collision
+scoreboard players reset @s weapons.node.gladius.third_stroke
+scoreboard players reset @s weapons.node.gladius.earthsplitter
+scoreboard players reset @s weapons.node.gladius.sweeping_edge
+scoreboard players reset @s weapons.node.gladius.iron_grip
+scoreboard players reset @s weapons.node.gladius.cut_the_line
+scoreboard players reset @s weapons.node.gladius.wide_arc
+scoreboard players reset @s weapons.node.gladius.vortex
+scoreboard players reset @s weapons.node.gladius.follow_through
+scoreboard players reset @s weapons.node.gladius.unstoppable_force
+scoreboard players reset @s weapons.node.gladius.sunder
+scoreboard players reset @s weapons.node.gladius.second_wind
+scoreboard players reset @s weapons.node.gladius.avenging_wrath
+scoreboard players reset @s weapons.node.gladius.zeal
+scoreboard players reset @s weapons.node.gladius.judgment
+scoreboard players reset @s weapons.node.gladius.faith
+scoreboard players reset @s weapons.node.gladius.aegis
+scoreboard players reset @s weapons.node.gladius.beacon
+scoreboard players reset @s weapons.node.gladius.crusader_strike
+scoreboard players reset @s weapons.node.gladius.daybreak
+scoreboard players reset @s weapons.node.gladius.hallowed_ground
+scoreboard players reset @s weapons.node.gladius.guard_stance
+scoreboard players reset @s weapons.node.gladius.retribution
+scoreboard players reset @s weapons.node.gladius.consecration
+scoreboard players reset @s weapons.node.gladius.divine_storm
+scoreboard players reset @s weapons.node.gladius.devotion
+scoreboard players reset @s weapons.node.gladius.selfless
+scoreboard players reset @s weapons.node.gladius.hundred_cuts
+scoreboard players reset @s weapons.node.gladius.wind_slash
+scoreboard players reset @s weapons.node.gladius.gale_edge
+scoreboard players reset @s weapons.node.gladius.deflecting_wind
+scoreboard players reset @s weapons.node.gladius.wall_kick
+scoreboard players reset @s weapons.node.gladius.aerial_combo
+scoreboard players reset @s weapons.node.gladius.dash_strike
+scoreboard players reset @s weapons.node.gladius.slipstream
+scoreboard players reset @s weapons.node.gladius.light_feet
+scoreboard players reset @s weapons.node.gladius.flowing_blade
+scoreboard players reset @s weapons.node.gladius.momentum
+scoreboard players reset @s weapons.node.gladius.cushion_of_air
+scoreboard players reset @s weapons.node.gladius.eye_of_the_storm
+scoreboard players reset @s weapons.node.gladius.rising_cut
+scoreboard players reset @s weapons.node.gladius.breath_control
+scoreboard players reset @s weapons.ultimate.gladius
+scoreboard players reset @s weapons.slot.gladius.1
+scoreboard players reset @s weapons.slot.gladius.2
+scoreboard players reset @s weapons.slot.gladius.3
+scoreboard players set @s weapons.picked 0
+scoreboard players set @s weapons.held_uid -1
+playsound minecraft:block.grindstone.use master @s ~ ~ ~ 1 1
+function weapons:tree/gladius/open

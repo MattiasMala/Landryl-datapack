@@ -1,0 +1,69 @@
+scoreboard players add @s weapons.mastery.focus 0
+scoreboard players operation #mastery weapons.calc = @s weapons.mastery.focus
+scoreboard players set #spent weapons.calc 0
+execute if score @s weapons.node.focus.meteor matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.focus.fireball matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.charged_bolt matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.ember matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.focus.ember matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.ember matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.focus.wildfire matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.focus.fuel matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.focus.fan_the_flames matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.focus.fan_the_flames matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.fan_the_flames matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.focus.flame_wall matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.focus.flame_fan matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.steam matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.combustion matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.combustion matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.backdraft matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.inner_fire matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.focus.inner_fire matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.pyre matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.focus.incinerate matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.focus.arcane_surge matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.focus.arcane_missiles matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.leyline matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.focus.arcane_barrage matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.deep_well matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.focus.deep_well matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.deep_well matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.focus.blink matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.focus.displacement matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.focus.efficiency matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.efficiency matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.flow matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.focus.flow matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.flow matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.focus.wand_beam matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.refraction matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.arcane_orb matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.focus.seeker matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.focus.seeker matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.spell_eater matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.mind_over_matter matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.focus.divine_hymn matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.focus.smite matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.consecrated_ground matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.focus.halo matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.grace matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.focus.grace matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.grace matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.focus.sanctuary matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.focus.sunlit matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.blessing matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.blessing matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.radiance matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.focus.radiance matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.radiance matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.focus.mending_bolt matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.guiding_light matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.focus.divine_ire matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.focus.vigil matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.focus.vigil matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.focus.lantern matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.focus.benediction matches 1.. run scoreboard players add #spent weapons.calc 5
+scoreboard players set #points weapons.calc 1
+scoreboard players operation #points weapons.calc *= #mastery weapons.calc
+scoreboard players operation #points weapons.calc -= #spent weapons.calc

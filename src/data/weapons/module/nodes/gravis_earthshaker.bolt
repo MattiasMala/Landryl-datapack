@@ -1,0 +1,328 @@
+# Sub effects, keystone and passives of the Earthshaker style of the Gravis skill tree
+# (definitions/tree_gravis.bolt, docs/spells; which of them are made: landryl/nodes.py).
+# make_earthshaker() is run by weapons:ability/gravis, after its abilities and ultimates are made.
+#
+# The slams of the Gravis tree are its blows that strike the ground: the slam of Leap Slam,
+# Fissure, each slam of the Ancestral Totem, the eruption of Cataclysm, Thunderclap, and the
+# attacks of Ground Pound and Overhead Smash. Each of them tells weapons:node/gravis/slam at
+# the place it struck, with its radius in half blocks (#slam.r; a line: a circle at its
+# middle, half its length as the radius) and its number (#slam.n, SLAM_BODIES). Aftershock,
+# Rubble, Totemic Link and Tectonic Shift all hang on that one point:
+#   weapons:node/gravis/slam/claim  before the blow: 1 when Tectonic Shift takes it (a marker
+#                                   left at the place strikes TECTONIC_DELAY ticks later,
+#                                   SLAM_GROWTH half blocks of tagging per half block), 0 when
+#                                   the slam lands now
+#   weapons:node/gravis/slam        after the blow: what the other nodes add where it landed
+from weapons:abilities import around, cap, hit, hook, kind, mark, mark_here, node, own, settle, spawn, thing_hit
+from weapons:vfx import cracks, model, vfx
+from weapons:impact import impact
+from landryl.combat import ATTACKS
+from beet import Predicate
+
+# numbers of the texts (definitions/tree_gravis.bolt)
+AFTERSHOCK_DELAY = 20  # "a second later"
+AFTERSHOCK_FACTOR = 500  # "for 50% damage"
+ROCK_LIFE = 120  # the rocks "stay for 6 s"
+ROCK_FACTOR = 1000  # "Enemies pushed into them take 100% damage"
+TECTONIC_DELAY = 10  # the slams "land half a second late"
+# numbers the texts do not give (to tune)
+ROCK_MOST = 6  # rocks of a player standing at once: the oldest crumbles first
+ROCK_SCALE = 0.4  # size of a rock (the model meteor, shown small)
+ROCK_CRASH = 2.0  # blocks from a rock within which a pushed enemy crashes into it
+SHATTER_NEAR = 3.5  # blocks from the player within which a swing shatters their rocks
+SHARD_REACH = 3.0  # blocks around a shattered rock its shards hit
+SHARD_FACTOR = 500  # thousandths of a hit the shards deal
+CONDUCT_REACH = 12  # blocks around Thunderclap counted as "the same water"
+
+# the bodies of the slams, by their number (#slam.n): Tectonic Shift replays one late
+SLAM_BODIES = [
+    "weapons:ability/gravis/leap_slam/slam",
+    "weapons:ability/gravis/fissure/open",
+    "weapons:ability/gravis/ancestral_totem/tick",
+    "weapons:ability/gravis/cataclysm/erupt",
+    "weapons:ability/gravis/thunderclap/clap",
+    "weapons:move/gravis/pound",
+    "weapons:move/gravis/smash",
+]
+# every radius a slam is told with, in half blocks, plain and half larger (Tectonic Shift)
+SLAM_HALVES = [4, 6, 8, 9, 10, 12, 15, 16, 18, 24]
+
+
+def make_earthshaker():
+    ATTACK = ATTACKS["gravis"]
+    AFTERSHOCK = node("gravis", "aftershock")
+    RUBBLE = node("gravis", "rubble")
+    TOTEMIC_LINK = node("gravis", "totemic_link")
+    TECTONIC_SHIFT = node("gravis", "tectonic_shift")
+    CONDUCTIVE = node("gravis", "conductive")
+
+    # raining under the open sky ("in the rain", Conductive)
+    ctx.data["weapons:node/raining"] = Predicate({"condition": "minecraft:all_of", "terms": [
+        {"condition": "minecraft:weather_check", "raining": True},
+        {"condition": "minecraft:location_check", "predicate": {"can_see_sky": True}},
+    ]})
+
+    # ---------------------------------------------------------- the common point of the slams
+    # as the slam's blow (the player, or a thing of theirs with its owner tagged
+    # weapons.master), at the place it struck: the owner is told
+    function weapons:node/gravis/slam:
+        execute if entity @s[type=player] run return run function weapons:node/gravis/slam/rang
+        execute as @a[tag=weapons.master, limit=1] run function weapons:node/gravis/slam/rang
+
+    # as the owner of the slam, at its place: what the nodes add there. #slam.f keeps the
+    # factor of the blow (#s.factor, left by its strike), #slam.eff its tagging radius in
+    # half blocks (half larger with Tectonic Shift)
+    function weapons:node/gravis/slam/rang:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players operation #slam.f weapons.calc = #s.factor weapons.calc
+        scoreboard players operation #slam.eff weapons.calc = #slam.r weapons.calc
+        execute if score @s TECTONIC_SHIFT matches 1.. run function weapons:node/gravis/slam/grown
+        execute if score @s AFTERSHOCK matches 1.. run function weapons:node/gravis/aftershock/leave
+        execute if score @s RUBBLE matches 1.. run function weapons:node/gravis/rubble/throw
+        execute if score @s TOTEMIC_LINK matches 1.. unless score #slam.n weapons.calc matches 3 run function weapons:node/gravis/totemic_link/echo
+        execute if score @s CONDUCTIVE matches 1.. if score #slam.n weapons.calc matches 5 run function weapons:node/gravis/conductive/run
+
+    function weapons:node/gravis/slam/grown:
+        scoreboard players set #t weapons.calc 3
+        scoreboard players operation #slam.eff weapons.calc *= #t weapons.calc
+        scoreboard players set #t weapons.calc 2
+        scoreboard players operation #slam.eff weapons.calc /= #t weapons.calc
+
+    # the enemies within #slam.at half blocks of the position of the command get the tag
+    # weapons.target (the radii the slams are told with, so the reach can be a score)
+    function weapons:node/gravis/slam/around:
+        for around_value in SLAM_HALVES:
+            AROUND_VALUE = around_value
+            execute if score #slam.at weapons.calc matches (AROUND_VALUE) run return run function f"weapons:node/gravis/slam/around/{AROUND_VALUE}"
+    for reach_value in SLAM_HALVES:
+        REACH_BLOCKS = reach_value / 2
+        function f"weapons:node/gravis/slam/around/{reach_value}":
+            around(REACH_BLOCKS)
+
+    # Ground Pound strikes a point the player looks at: the point is remembered while the
+    # blow lands (weapons:move/gravis/pound), then the slam is told there
+    function weapons:node/gravis/slam/spot:
+        kill @e[type=minecraft:marker, tag=weapons.slam_spot]
+        execute summon minecraft:marker run tag @s add weapons.slam_spot
+    function weapons:node/gravis/slam/at_spot:
+        execute at @e[type=minecraft:marker, tag=weapons.slam_spot, limit=1] run function weapons:node/gravis/slam
+        kill @e[type=minecraft:marker, tag=weapons.slam_spot]
+
+    # ---------------------------------------------------------- Tectonic Shift (keystone)
+    # "Your slams hit an area 50% larger and land half a second late." The radius of the
+    # tagging is read as half larger (#slam.wide asks each slam site for its wider tagging);
+    # the whole blow and its effects come TECTONIC_DELAY ticks after the strike, from a
+    # marker left at its place.
+    DELAY_KIND = kind("nodes/gravis_tectonic", end="weapons:node/gravis/tectonic_shift/strike", setup="weapons:node/gravis/tectonic_shift/set", entity="minecraft:marker")
+
+    # before a slam's blow: 1 when Tectonic Shift takes it (the site returns at once)
+    function weapons:node/gravis/slam/claim:
+        scoreboard players set #slam.claimed weapons.calc 0
+        execute if entity @s[type=player] run function weapons:node/gravis/tectonic_shift/claim
+        execute unless entity @s[type=player] as @a[tag=weapons.master, limit=1] run function weapons:node/gravis/tectonic_shift/claim
+        return run scoreboard players get #slam.claimed weapons.calc
+
+    # as the owner, at the place of the slam about to land
+    function weapons:node/gravis/tectonic_shift/claim:
+        execute if score @s TECTONIC_SHIFT matches 1.. if score @s weapons.attack matches (ATTACK) unless score #slam.replay weapons.calc matches 1 run function weapons:node/gravis/tectonic_shift/take
+
+    # as the owner: the blow waits in a marker at its place
+    function weapons:node/gravis/tectonic_shift/take:
+        scoreboard players set #slam.claimed weapons.calc 1
+        spawn(DELAY_KIND, TECTONIC_DELAY)
+        execute positioned ~ ~0.08 ~:
+            cracks("earth", kind="ground", size=4.0, ticks=2, life=TECTONIC_DELAY, hold=True)
+
+    # as the new marker, where the slam will land
+    function weapons:node/gravis/tectonic_shift/set:
+        scoreboard players operation @s weapons.t.a = #slam.n weapons.calc
+        scoreboard players operation @s weapons.t.b = #slam.r weapons.calc
+
+    # as the marker whose time is over, at the place: the slam lands now, half larger
+    function weapons:node/gravis/tectonic_shift/strike:
+        scoreboard players operation #slam.n weapons.calc = @s weapons.t.a
+        scoreboard players operation #slam.r weapons.calc = @s weapons.t.b
+        scoreboard players set #slam.replay weapons.calc 1
+        scoreboard players set #slam.wide weapons.calc 1
+        execute as @a[tag=weapons.master, limit=1] run function weapons:node/gravis/tectonic_shift/replay
+        scoreboard players set #slam.replay weapons.calc 0
+        scoreboard players set #slam.wide weapons.calc 0
+
+    # as the owner, at the place of the delayed slam, with its rotation
+    function weapons:node/gravis/tectonic_shift/replay:
+        for body_index, body_name in enumerate(SLAM_BODIES):
+            BODY_NUMBER = body_index + 1
+            BODY_NAME = body_name
+            execute if score #slam.n weapons.calc matches (BODY_NUMBER) run return run function BODY_NAME
+
+    # ---------------------------------------------------------- Aftershock (sub effect)
+    # "Where one of your slams lands, the ground shakes again a second later for 50% damage."
+    # A marker left at the place strikes the slam's area after AFTERSHOCK_DELAY ticks.
+    AFTER_KIND = kind("nodes/gravis_aftershock", end="weapons:node/gravis/aftershock/shake", setup="weapons:node/gravis/aftershock/set", entity="minecraft:marker")
+
+    # as the owner, at the place of the slam
+    function weapons:node/gravis/aftershock/leave:
+        spawn(AFTER_KIND, AFTERSHOCK_DELAY)
+
+    # as the new marker: it keeps the slam's radius
+    function weapons:node/gravis/aftershock/set:
+        scoreboard players operation @s weapons.t.a = #slam.eff weapons.calc
+
+    # as the marker whose time is over, at the place: the ground shakes again
+    function weapons:node/gravis/aftershock/shake:
+        scoreboard players operation #slam.at weapons.calc = @s weapons.t.a
+        function weapons:node/gravis/slam/around
+        thing_hit(AFTERSHOCK_FACTOR)
+        execute positioned ~ ~0.08 ~:
+            cracks("earth", kind="ground", size=5.0, ticks=3)
+            vfx("ring", "earth", kind="ground", size=5.0, ticks=1)
+        impact("slam", 1)
+
+    # ---------------------------------------------------------- Rubble (sub effect)
+    # "Your slams throw up rocks that stay for 6 s. Enemies pushed into them take 100%
+    # damage, and your swings shatter them into shards that hit all around."
+    ROCK_KIND = kind("nodes/gravis_rock", end="weapons:node/gravis/rubble/crumble", setup="weapons:node/gravis/rubble/set")
+    RUBBLE_CRASH = mark("rubble_crash", end="weapons:node/gravis/rubble/crash")
+    RUBBLE_CRASH_BY = f"{RUBBLE_CRASH}.by"
+
+    # as the owner, at the place of the slam: a rock stands up there
+    function weapons:node/gravis/rubble/throw:
+        cap("weapons.rubble_rock", ROCK_MOST)
+        spawn(ROCK_KIND, ROCK_LIFE)
+
+    # as the new rock: on the ground, a small meteor of stone
+    function weapons:node/gravis/rubble/set:
+        settle()
+        model("meteor", scale=ROCK_SCALE)
+        tag @s add weapons.rubble_rock
+        execute positioned ~ ~0.5 ~:
+            vfx("puff", "earth", size=1.2)
+
+    # as a rock whose time is over
+    function weapons:node/gravis/rubble/crumble:
+        vfx("puff", "earth", size=1.2)
+
+    # as any enemy a hit of the pack just hurt: a hit that carries Knockback pushed it; when
+    # the attacker owns Rubble with a Gravis weapon, next tick it may crash into a rock
+    hook("after", "weapons:node/gravis/rubble/pushed")
+    function weapons:node/gravis/rubble/pushed:
+        execute unless score #p.knockback weapons.calc matches 1.. run return 0
+        execute if score #rubble.quiet weapons.calc matches 1 run return 0
+        scoreboard players set #rubble.go weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] run function weapons:node/gravis/rubble/pusher
+        execute unless score #rubble.go weapons.calc matches 1 run return 0
+        mark_here(RUBBLE_CRASH, 1)
+
+    # as the attacker of the pushing hit
+    function weapons:node/gravis/rubble/pusher:
+        execute unless score @s RUBBLE matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players operation #mark.by weapons.calc = @s weapons.pid
+        scoreboard players set #rubble.go weapons.calc 1
+
+    # as the pushed enemy, at its position, on the tick after the push
+    function weapons:node/gravis/rubble/crash:
+        scoreboard players operation #crash.by weapons.calc = @s RUBBLE_CRASH_BY
+        tag @s add weapons.rubble_crashing
+        execute as @a if score @s weapons.pid = #crash.by weapons.calc run function weapons:node/gravis/rubble/crush
+        tag @s remove weapons.rubble_crashing
+
+    # as the pusher, at the pushed enemy: a rock of theirs close by crushes it
+    function weapons:node/gravis/rubble/crush:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        own("weapons.rubble_rock", "weapons.rubble_mine")
+        execute if entity @e[tag=weapons.rubble_mine, distance=..(ROCK_CRASH)] run function weapons:node/gravis/rubble/crash_hit
+        tag @e[tag=weapons.rubble_mine] remove weapons.rubble_mine
+
+    # as the pusher, at the enemy against the rock
+    function weapons:node/gravis/rubble/crash_hit:
+        tag @e[tag=weapons.rubble_crashing] add weapons.target
+        scoreboard players set #rubble.quiet weapons.calc 1
+        hit(ROCK_FACTOR)
+        scoreboard players set #rubble.quiet weapons.calc 0
+        execute positioned ~ ~1 ~:
+            vfx("burst", "earth", size=1.6)
+        impact("slam", 1)
+
+    # as the player, after a melee hit of an attack: the swing shatters their rocks in reach
+    hook("swing", "weapons:node/gravis/rubble/swing", RUBBLE)
+    function weapons:node/gravis/rubble/swing:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        own("weapons.rubble_rock", "weapons.rubble_mine")
+        execute as @e[tag=weapons.rubble_mine, distance=..(SHATTER_NEAR)] run tag @s add weapons.rubble_broken
+        tag @e[tag=weapons.rubble_mine] remove weapons.rubble_mine
+        execute at @e[tag=weapons.rubble_broken] run function weapons:node/gravis/rubble/shatter
+        execute as @e[tag=weapons.rubble_broken] run function weapons:ability/thing/remove
+
+    # as the player, at a rock a swing broke: its shards hit all around it
+    function weapons:node/gravis/rubble/shatter:
+        around(SHARD_REACH)
+        scoreboard players set #rubble.quiet weapons.calc 1
+        hit(SHARD_FACTOR, away=True)
+        scoreboard players set #rubble.quiet weapons.calc 0
+        execute positioned ~ ~0.5 ~:
+            vfx("burst", "earth", size=1.8)
+        impact("slam", 1)
+
+    # ---------------------------------------------------------- Totemic Link (sub effect)
+    # "Each of your slams also erupts around your totem." The slam's blow, with its factor
+    # and its radius, repeats around each standing totem of the player (the totem's own
+    # slams do not echo on themselves).
+    function weapons:node/gravis/totemic_link/echo:
+        own("weapons.gravis_totem", "weapons.linked")
+        execute at @e[tag=weapons.linked] run function weapons:node/gravis/totemic_link/erupt
+        tag @e[tag=weapons.linked] remove weapons.linked
+
+    # as the owner, at their totem: the slam erupts here too
+    function weapons:node/gravis/totemic_link/erupt:
+        scoreboard players operation #slam.at weapons.calc = #slam.eff weapons.calc
+        function weapons:node/gravis/slam/around
+        scoreboard players operation #s.factor weapons.calc = #slam.f weapons.calc
+        scoreboard players set #s.away weapons.calc 1
+        function weapons:combat/strike
+        execute positioned ~ ~0.08 ~:
+            vfx("ring", "earth", kind="ground", size=8.0, ticks=1)
+            cracks("earth", kind="ground", size=4.0, ticks=2)
+        impact("slam", 1)
+
+    # ---------------------------------------------------------- Conductive (sub effect)
+    # "Your lightning runs through water: it hits every enemy standing in the same water,
+    # and in the rain it jumps twice." The lightning is Thunderclap (slam 5); "the same
+    # water" is read as standing in water within CONDUCT_REACH blocks of the clap.
+    # As the owner, at the clap, the enemies it hit still tagged weapons.clapped and the
+    # first jumps weapons.jumped (weapons:ability/gravis/thunderclap/clap).
+    function weapons:node/gravis/conductive/run:
+        scoreboard players set #conduct.wet weapons.calc 0
+        execute as @e[tag=weapons.clapped] at @s if block ~ ~ ~ minecraft:water run scoreboard players set #conduct.wet weapons.calc 1
+        execute if score #conduct.wet weapons.calc matches 1 run function weapons:node/gravis/conductive/flood
+        execute if predicate weapons:node/raining run function weapons:node/gravis/conductive/again
+
+    # the lightning runs through the water to everyone standing in it
+    function weapons:node/gravis/conductive/flood:
+        around(CONDUCT_REACH, "weapons.conducted")
+        execute as @e[tag=weapons.conducted] at @s unless block ~ ~ ~ minecraft:water run tag @s remove weapons.conducted
+        tag @e[tag=weapons.clapped, tag=weapons.conducted] remove weapons.conducted
+        execute unless entity @e[tag=weapons.conducted] run return 0
+        tag @e[tag=weapons.conducted] add weapons.target
+        scoreboard players operation #s.factor weapons.calc = #slam.f weapons.calc
+        function weapons:combat/strike
+        execute at @e[tag=weapons.conducted]:
+            vfx("bolt", "earth", kind="stand", size=0.9, ticks=1)
+        tag @e[tag=weapons.conducted] add weapons.clapped
+        tag @e[tag=weapons.conducted] remove weapons.conducted
+
+    # in the rain the lightning jumps a second time, from the enemies the first jump reached
+    function weapons:node/gravis/conductive/again:
+        tag @e[tag=weapons.jumped] add weapons.jolted
+        tag @e[tag=weapons.jumped] remove weapons.jumped
+        execute as @e[tag=weapons.jolted] at @s run function weapons:ability/gravis/thunderclap/jump
+        tag @e[tag=weapons.jumped] add weapons.target
+        execute if entity @e[tag=weapons.jumped] run function weapons:node/gravis/conductive/strike
+        tag @e[tag=weapons.jolted] remove weapons.jolted
+
+    # as the owner: the second wave of jumps lands
+    function weapons:node/gravis/conductive/strike:
+        scoreboard players operation #s.factor weapons.calc = #slam.f weapons.calc
+        function weapons:combat/strike
+        execute at @e[tag=weapons.jumped] positioned ~ ~1 ~:
+            vfx("spark", "earth", size=1.6)

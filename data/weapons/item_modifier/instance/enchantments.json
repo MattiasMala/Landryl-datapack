@@ -1,0 +1,223 @@
+[
+  {
+    "function": "minecraft:set_enchantments",
+    "add": false,
+    "enchantments": {
+      "minecraft:aqua_affinity": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.aqua_affinity"
+      },
+      "minecraft:bane_of_arthropods": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.bane_of_arthropods"
+      },
+      "minecraft:binding_curse": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.binding_curse"
+      },
+      "minecraft:blast_protection": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.blast_protection"
+      },
+      "minecraft:breach": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.breach"
+      },
+      "minecraft:channeling": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.channeling"
+      },
+      "minecraft:density": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.density"
+      },
+      "minecraft:depth_strider": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.depth_strider"
+      },
+      "minecraft:efficiency": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.efficiency"
+      },
+      "minecraft:feather_falling": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.feather_falling"
+      },
+      "minecraft:fire_aspect": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.fire_aspect"
+      },
+      "minecraft:fire_protection": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.fire_protection"
+      },
+      "minecraft:flame": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.flame"
+      },
+      "minecraft:fortune": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.fortune"
+      },
+      "minecraft:frost_walker": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.frost_walker"
+      },
+      "minecraft:impaling": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.impaling"
+      },
+      "minecraft:infinity": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.infinity"
+      },
+      "minecraft:knockback": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.knockback"
+      },
+      "minecraft:looting": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.looting"
+      },
+      "minecraft:loyalty": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.loyalty"
+      },
+      "minecraft:luck_of_the_sea": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.luck_of_the_sea"
+      },
+      "minecraft:lunge": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.lunge"
+      },
+      "minecraft:lure": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.lure"
+      },
+      "minecraft:mending": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.mending"
+      },
+      "minecraft:multishot": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.multishot"
+      },
+      "minecraft:piercing": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.piercing"
+      },
+      "minecraft:power": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.power"
+      },
+      "minecraft:projectile_protection": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.projectile_protection"
+      },
+      "minecraft:protection": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.protection"
+      },
+      "minecraft:punch": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.punch"
+      },
+      "minecraft:quick_charge": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.quick_charge"
+      },
+      "minecraft:respiration": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.respiration"
+      },
+      "minecraft:riptide": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.riptide"
+      },
+      "minecraft:sharpness": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.sharpness"
+      },
+      "minecraft:silk_touch": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.silk_touch"
+      },
+      "minecraft:smite": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.smite"
+      },
+      "minecraft:soul_speed": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.soul_speed"
+      },
+      "minecraft:sweeping_edge": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.sweeping_edge"
+      },
+      "minecraft:swift_sneak": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.swift_sneak"
+      },
+      "minecraft:thorns": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.thorns"
+      },
+      "minecraft:unbreaking": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.unbreaking"
+      },
+      "minecraft:vanishing_curse": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.vanishing_curse"
+      },
+      "minecraft:wind_burst": {
+        "type": "minecraft:storage",
+        "storage": "weapons:tmp",
+        "path": "real_enchantments.wind_burst"
+      }
+    }
+  }
+]

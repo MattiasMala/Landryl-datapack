@@ -1,0 +1,358 @@
+# Forge: each weapon(...) and armour(...) call in definitions/*.bolt generates
+#   weapons:give/<id>                  gives a new copy (empty slots; Apex: its fixed substats;
+#                                      armour: the tertiary skill rolled)
+#   weapons:<id>/compute               effective substat values into weapons:tmp effective
+#                                      (a substat in several slots: the sum)
+#   weapons:<id>/identifications       as a player: adds the effective values to the weapons.id.<sub effect> scoreboards
+#   weapons:<id>/texts                 dynamic tooltip texts into weapons:tmp text
+#   weapons:<id>/stat/<stat>/value     adds the effective value of the substat in weapons:tmp current
+#   weapons:<id>/stat/<stat>/line      tooltip line of the substat in weapons:tmp current
+#   weapons:<id>/skill/<stat>          armour: skill point line of weapons:tmp skill_points
+#   weapons:<id>/element_count         #element_count: substats of the copy that are an element Damage %
+#   weapons:<id>/lore/<k>              item modifier of the tooltip with k substats set (reads weapons:tmp text)
+#   weapons:<id>/style                 item modifier with the static components (tier change)
+#   loot table weapons:<id>            the item with its static components
+#   previews/<id>.png                  the tooltip: as given and with sample slots
+# and the model (MODELS), which weapons:load writes into storage weapons:db models.<id>.
+# A non-Apex definition is forged at every tier Cinis-Solis: its own tier keeps the id <id>, the
+# others are variants <id>__<tier> (not listed, no preview) that weapons:tier/set switches to.
+# Every weapon also gets resource pack files (landryl/assets.py): its item definition
+# (assets/weapons/items/<id>.json: the model in the hand and in the hotbar, hidden in the hand
+# while an attack display shows it) and the model that display shows; the items with
+# model=... also the icon drawn inside the emblem (font weapons:emblem/<id>).
+#
+# Three data levels:
+#   model     storage weapons:db models.<id>   same for every copy, changes only on build + /reload
+#   instance  item custom_data.weapon          slot contents, uid (armour too)
+#   player    scoreboards weapons.*            recomputed when the held weapon or the worn armour
+#                                              changes (weapons:player/*; combat and health read them)
+# Layout (font widths, alignment, word wrap) lives in landryl/weapon.py; glyphs in landryl/glyphs.py.
+
+from beet import ErrorMessage, ItemModifier, LootTable
+from bolt import Module, Runtime
+from landryl.font import FontMetrics
+from landryl.assets import WeaponAssets
+from landryl.glyphs import Vanilla
+from landryl.preview import draw_tooltip, grid
+from landryl.combat import DAMAGE_INPUTS, HIT_CATEGORIES, PROTECTIONS
+from landryl.identifications import BASE_ELEMENTS, DAMAGE_TYPES, IDENTIFICATIONS, SKILLS, roll_limit
+from landryl.weapon import C_GREEN, ENCHANT_SLOTS, ENCHANTMENTS_MODIFIER, F_EMBLEM_FRAME, F_TEXT, SAVE_MODIFIER, TIERS, UID_MODIFIER, Armour, Layout, create_armour, create_weapon, dps_template, enchantments_modifier, instance_texts, loot_table, lore_modifier, lore_modifier_name, model_data, new_instance, sample_instance, save_modifier, style_components, uid_modifier, value_characters
+
+CONFIG = ctx.meta["weapons"]
+VANILLA = Vanilla(CONFIG["game_jar"])
+METRICS = FontMetrics(ctx.directory / CONFIG["resource_pack"], VANILLA.jar)
+ASSETS = WeaponAssets(ctx.directory / CONFIG["resource_pack"], VANILLA.jar)
+LAYOUT = Layout(METRICS, VANILLA)
+TABLES = LAYOUT.tables()
+PREVIEWS = ctx.directory / CONFIG["previews"]
+
+ctx.data[SAVE_MODIFIER] = ItemModifier(save_modifier())
+ctx.data[UID_MODIFIER] = ItemModifier(uid_modifier())
+ctx.data[ENCHANTMENTS_MODIFIER] = ItemModifier(enchantments_modifier(VANILLA.enchantments))
+
+# id → data for the list and the load message
+WEAPONS = {}
+# id → item model for storage weapons:db (see model_data in landryl/weapon.py)
+MODELS = {}
+# validated definitions, in file order
+DEFINITIONS = []
+
+
+RANDOM_TIERS = ["cinis", "viridis", "aether", "arcanum", "solis"]
+
+
+def weapon(**fields):
+    return forge_tiers(create_weapon, fields)
+
+
+def armour(**fields):
+    return forge_tiers(create_armour, fields)
+
+
+def forge_tiers(create, fields):
+    """The definition at its own tier (listed, previewed) and, unless Apex, at the other tiers."""
+    definition = create(fields)
+    if definition.id in WEAPONS:
+        raise ErrorMessage(f"Two items with the same name: {definition.name!r}")
+    tier_ids = {}
+    if not definition.fixed:
+        for tier_name in RANDOM_TIERS:
+            tier_ids[tier_name] = f"{definition.id}__{tier_name}"
+        tier_ids[definition.tier] = definition.id
+    forge(definition, tier_ids, True)
+    for tier_name in tier_ids:
+        if tier_name != definition.tier:
+            forge(create({**fields, "tier": tier_name, "variant": True}), tier_ids, False)
+    return definition
+
+
+def forge(definition, tier_ids, listed):
+    if definition.model:
+        # before the layout, which measures the emblem glyph
+        ASSETS.emblem(definition.id, definition.model, METRICS.glyph(F_EMBLEM_FRAME, LAYOUT.emblem_frame(definition)))
+    if not isinstance(definition, Armour):
+        ASSETS.weapon(definition.id, definition.shown_model, definition.category)
+    elif definition.model:
+        ASSETS.item(definition.id, definition.model)
+    tooltip = LAYOUT.tooltip(definition)
+    weapon_id = definition.id
+
+    for stats_set in range(definition.substat_slots + 1):
+        ctx.data[lore_modifier_name(weapon_id, stats_set)] = ItemModifier(lore_modifier(tooltip, stats_set))
+    ctx.data[f"weapons:{weapon_id}"] = LootTable(loot_table(definition))
+    ctx.data[f"weapons:{weapon_id}/style"] = ItemModifier({"function": "minecraft:set_components", "components": style_components(definition)})
+    generate_functions(definition, tooltip)
+    MODELS[weapon_id] = model_data(definition, tier_ids)
+    if not listed:
+        return definition
+
+    rows = []
+    for instance in [given_instance(definition), sample_instance(definition, VANILLA)]:
+        texts = instance_texts(METRICS, definition, tooltip, TABLES, instance)
+        rows.append([draw_tooltip(METRICS, tooltip.name, tooltip.variants[len(texts["stat_lines"])], texts)])
+    grid(rows).save(PREVIEWS / f"{weapon_id}.png")
+
+    WEAPONS[weapon_id] = {"name": definition.name, "color": TIERS[definition.tier]["main"], "kind": definition.kind}
+    DEFINITIONS.append(definition)
+    return definition
+
+
+def given_instance(definition):
+    """A new copy as the give function makes it (armour: lowest tertiary roll), for previews."""
+    instance = new_instance(definition)
+    if isinstance(definition, Armour) and not definition.fixed:
+        tertiary = tertiary_choices(definition)[0]
+        instance["skills"] = {"tertiary": tertiary, "tertiary_points": TIERS[definition.tier]["skills"][2]}
+    return instance
+
+
+def tertiary_choices(definition):
+    """The stats the tertiary skill can roll: all but the archetype's."""
+    choices = []
+    for skill in SKILLS:
+        if skill != definition.primary:
+            choices.append(skill)
+    return choices
+
+
+def generate_functions(definition, tooltip):
+    weapon_id = definition.id
+    NEW_INSTANCE = new_instance(definition)
+    FILLED_FRAME = tooltip.dynamic.filled_frame
+    EMPTY_FRAME = tooltip.dynamic.empty_frame
+    IS_ARMOUR = isinstance(definition, Armour)
+
+    function f"weapons:give/{weapon_id}":
+        data modify storage weapons:tmp instance set value NEW_INSTANCE
+        if IS_ARMOUR and not definition.fixed:
+            # tertiary skill: random stat (not the archetype's), points rolled in the tier range
+            TERTIARY_LOW = TIERS[definition.tier]["skills"][2]
+            TERTIARY_HIGH = TIERS[definition.tier]["skills"][3]
+            execute store result score #roll weapons.calc run random value 0..3
+            for choice_index, choice in enumerate(tertiary_choices(definition)):
+                execute if score #roll weapons.calc matches (choice_index) run data modify storage weapons:tmp instance.skills.tertiary set value choice
+            execute store result storage weapons:tmp instance.skills.tertiary_points int 1 run random value (TERTIARY_LOW)..(TERTIARY_HIGH)
+        function weapons:instance/new_uid
+        function f"weapons:{weapon_id}/compute"
+        function f"weapons:{weapon_id}/texts"
+        loot give @s loot f"weapons:{weapon_id}"
+
+    for stat in tooltip.dynamic.stats:
+        UNIT = stat.unit
+        FREE = stat.free
+        STAT_COLOR = stat.color
+        LABEL = stat.label
+
+        function f"weapons:{weapon_id}/stat/{stat.key}/value":
+            execute store result score #value weapons.calc run data get storage weapons:tmp current.roll
+            execute store result score #sum weapons.calc run data get storage weapons:tmp f"effective.{stat.key}"
+            scoreboard players operation #sum weapons.calc += #value weapons.calc
+            execute store result storage weapons:tmp f"effective.{stat.key}" int 1 run scoreboard players get #sum weapons.calc
+
+        function f"weapons:{weapon_id}/stat/{stat.key}/line":
+            execute store result score #value weapons.calc run data get storage weapons:tmp current.roll
+            data modify storage weapons:tmp args set value {sign: "+", unit: UNIT}
+            execute if score #value weapons.calc matches ..-1 run data modify storage weapons:tmp args.sign set value ""
+            execute store result storage weapons:tmp args.value int 1 run scoreboard players get #value weapons.calc
+            function weapons:text/number with storage weapons:tmp args
+            scoreboard players set #free weapons.calc FREE
+            data modify storage weapons:tmp color set value STAT_COLOR
+            function weapons:text/align_right
+            data modify storage weapons:tmp line.extra insert 0 value LABEL
+
+    function f"weapons:{weapon_id}/compute":
+        data modify storage weapons:tmp effective set value {}
+        for index in range(definition.substat_slots):
+            data remove storage weapons:tmp current
+            data modify storage weapons:tmp current set from storage weapons:tmp f"instance.stats[{index}]"
+            for stat in tooltip.dynamic.stats:
+                KEY_FILTER = f'current{{key:"{stat.key}"}}'
+                execute if data storage weapons:tmp KEY_FILTER run function f"weapons:{weapon_id}/stat/{stat.key}/value"
+
+    IDENTIFICATION_OF = definition.identifications
+    function f"weapons:{weapon_id}/identifications":
+        for stat in definition.stats:
+            execute store result score #value weapons.calc run data get storage weapons:tmp f"effective.{stat.key}"
+            scoreboard players operation @s f"weapons.id.{IDENTIFICATION_OF[stat.key]}" += #value weapons.calc
+
+    if not IS_ARMOUR:
+        # tooltip DPS: the substats of this weapon that the damage formula reads (#in.<sub effect>)
+        function f"weapons:{weapon_id}/inputs":
+            for stat in definition.stats:
+                if IDENTIFICATION_OF[stat.key] in DAMAGE_INPUTS:
+                    EFFECTIVE_PATH = f"effective.{stat.key}"
+                    execute if data storage weapons:tmp EFFECTIVE_PATH store result score f"#in.{IDENTIFICATION_OF[stat.key]}" weapons.calc run data get storage weapons:tmp EFFECTIVE_PATH
+
+    # roll rule "one element Damage % per piece" (weapons:stat/set)
+    function f"weapons:{weapon_id}/element_count":
+        scoreboard players set #element_count weapons.calc 0
+        for stat in definition.stats:
+            if roll_limit(IDENTIFICATION_OF[stat.key]) == "element":
+                ELEMENT_FILTER = f'instance.stats[{{key:"{stat.key}"}}]'
+                execute if data storage weapons:tmp ELEMENT_FILTER run scoreboard players add #element_count weapons.calc 1
+
+    # admin panel: the substats of this item's pool as buttons, one picker per slot
+    for slot_number in range(1, definition.substat_slots + 1):
+        STAT_PICK_TITLE = {"text": f"Substat for slot {slot_number} (rolled in its range, then [set] for an exact value):", "color": "gold"}
+        STAT_BUTTONS = []
+        for stat in definition.stats:
+            low, high = stat.bounds
+            STAT_BUTTONS.append([
+                {"text": " "},
+                {"text": f"[{stat.name}]", "color": "aqua", "click_event": {"action": "run_command", "command": f'/function weapons:stat/set {{slot:{slot_number},stat:"{stat.key}"}}'}},
+                {"text": f" {low}..{high}{stat.unit}", "color": "dark_gray"},
+            ])
+        BACK_TO_PANEL = [{"text": "[back to the panel]", "color": "gray", "click_event": {"action": "run_command", "command": "/function weapons:admin"}}]
+        function f"weapons:{weapon_id}/admin/stat_pick/{slot_number}":
+            tellraw @s STAT_PICK_TITLE
+            for stat_button in STAT_BUTTONS:
+                tellraw @s stat_button
+            tellraw @s BACK_TO_PANEL
+
+    if IS_ARMOUR:
+        for skill in tooltip.dynamic.skills:
+            SKILL_FREE = skill.free
+            SKILL_LABEL = skill.label
+            function f"weapons:{weapon_id}/skill/{skill.key}":
+                data modify storage weapons:tmp args set value {sign: "+", unit: ""}
+                data modify storage weapons:tmp args.value set from storage weapons:tmp skill_points
+                function weapons:text/number with storage weapons:tmp args
+                scoreboard players set #free weapons.calc SKILL_FREE
+                data modify storage weapons:tmp color set value C_GREEN
+                function weapons:text/align_right
+                data modify storage weapons:tmp line.extra insert 0 value SKILL_LABEL
+
+    DPS_LINE = dps_template(definition)
+    PILL_COLOR = TIERS[definition.tier]["pill"]
+    function f"weapons:{weapon_id}/texts":
+        if IS_ARMOUR:
+            # element pill (the copy's elements, weapons:element/*) and the three skill point lines
+            scoreboard players set #mask weapons.calc 0
+            for mask_index, mask_element in enumerate(DAMAGE_TYPES):
+                MASK_BIT = 2 ** mask_index
+                execute if data storage weapons:tmp f"instance.element.{mask_element}" run scoreboard players add #mask weapons.calc MASK_BIT
+            execute store result storage weapons:tmp info_args.mask int 1 run scoreboard players get #mask weapons.calc
+            function weapons:text/pill with storage weapons:tmp info_args
+            execute if data storage weapons:tmp text.elements.extra[0] run data modify storage weapons:tmp text.elements.extra[0].color set value PILL_COLOR
+            if definition.fixed:
+                for line_index, skill_entry in enumerate(definition.skill_lines):
+                    SKILL_POINTS = skill_entry[1]
+                    data modify storage weapons:tmp skill_points set value SKILL_POINTS
+                    function f"weapons:{weapon_id}/skill/{skill_entry[0]}"
+                    data modify storage weapons:tmp f"text.skill_{line_index}" set from storage weapons:tmp line
+            else:
+                PRIMARY_POINTS = TIERS[definition.tier]["skills"][0]
+                SECONDARY_POINTS = TIERS[definition.tier]["skills"][1]
+                NO_SECONDARY = tooltip.dynamic.no_secondary
+                data modify storage weapons:tmp skill_points set value PRIMARY_POINTS
+                function f"weapons:{weapon_id}/skill/{definition.primary}"
+                data modify storage weapons:tmp text.skill_0 set from storage weapons:tmp line
+                data modify storage weapons:tmp text.skill_1 set value NO_SECONDARY
+                data modify storage weapons:tmp skill_points set value SECONDARY_POINTS
+                for skill_name in SKILLS:
+                    SECONDARY_FILTER = f'instance.skills{{secondary:"{skill_name}"}}'
+                    execute if data storage weapons:tmp SECONDARY_FILTER:
+                        function f"weapons:{weapon_id}/skill/{skill_name}"
+                        data modify storage weapons:tmp text.skill_1 set from storage weapons:tmp line
+                data modify storage weapons:tmp text.skill_2 set value NO_SECONDARY
+                data modify storage weapons:tmp skill_points set from storage weapons:tmp instance.skills.tertiary_points
+                for skill_name in SKILLS:
+                    TERTIARY_FILTER = f'instance.skills{{tertiary:"{skill_name}"}}'
+                    execute if data storage weapons:tmp TERTIARY_FILTER:
+                        function f"weapons:{weapon_id}/skill/{skill_name}"
+                        data modify storage weapons:tmp text.skill_2 set from storage weapons:tmp line
+        else:
+            # element pill, DPS (in the tier colours), attack speed and damage lines of this copy
+            data modify storage weapons:tmp text.dps set value DPS_LINE
+            function weapons:text/info
+            execute if data storage weapons:tmp text.elements.extra[0] run data modify storage weapons:tmp text.elements.extra[0].color set value PILL_COLOR
+        # enchantment slots: frame (tier color or gray), icon + label, level
+        for index in range(ENCHANT_SLOTS):
+            data remove storage weapons:tmp current
+            data modify storage weapons:tmp current set from storage weapons:tmp f"instance.enchantments[{index}]"
+            data modify storage weapons:tmp f"text.frame_{index}" set value EMPTY_FRAME
+            execute if data storage weapons:tmp current.id run data modify storage weapons:tmp f"text.frame_{index}" set value FILLED_FRAME
+            function weapons:enchantment/texts
+            data modify storage weapons:tmp f"text.enchantment_{index}" set from storage weapons:tmp enchantment_group
+            data modify storage weapons:tmp f"text.level_{index}" set from storage weapons:tmp level_group
+
+        # substats: only the set ones, in slot order, as weapons:tmp text.stat_lines; their
+        # number (weapons:tmp stat_count) picks the tooltip variant (no lines → "No sub effects")
+        data modify storage weapons:tmp text.stat_lines set value []
+        for index in range(definition.substat_slots):
+            data remove storage weapons:tmp current
+            data modify storage weapons:tmp current set from storage weapons:tmp f"instance.stats[{index}]"
+            for stat in tooltip.dynamic.stats:
+                KEY_FILTER = f'current{{key:"{stat.key}"}}'
+                execute if data storage weapons:tmp KEY_FILTER run function f"weapons:{weapon_id}/stat/{stat.key}/line"
+            execute if data storage weapons:tmp current.key run data modify storage weapons:tmp text.stat_lines append from storage weapons:tmp line
+        data modify storage weapons:tmp stat_count set value 0
+        execute store result storage weapons:tmp stat_count int 1 run execute if data storage weapons:tmp instance.stats[].key
+
+
+def load_weapons():
+    """Runs all definitions/*.bolt files (once) and returns the defined weapons."""
+    if not WEAPONS:
+        PREVIEWS.mkdir(exist_ok=True)
+        for old in PREVIEWS.glob("*.png"):
+            old.unlink()
+        runtime = ctx.inject(Runtime)
+        for module in sorted(ctx.data[Module].match("weapons:definitions/*")):
+            runtime.import_module(module)
+        if not WEAPONS:
+            raise ErrorMessage("No weapon or armour defined in the definitions/ folder.")
+    return WEAPONS
+
+
+def player_objectives():
+    """Scoreboards holding the player state, filled by weapons:player/recompute from the held
+    weapon and the worn armour: one per sub effect (weapons.id.<key>), the base damage of each
+    element, the weapon's enchantment levels, and from the armour: Health, skill points,
+    pieces per damage type, wheel defence, protection levels, max health, damage reduction."""
+    objectives = ["weapons.attack", "weapons.speed_tier",
+                  "weapons.armour_health", "weapons.max_hp", "weapons.reduction"]
+    for skill in SKILLS:
+        objectives.append(f"weapons.skill.{skill}")
+    for damage_type in DAMAGE_TYPES:
+        objectives.append(f"weapons.pieces.{damage_type}")
+    for element in BASE_ELEMENTS:
+        objectives.append(f"weapons.wheel.{element}")
+    for protection in PROTECTIONS:
+        objectives.append(f"weapons.protection.{protection}")
+    for identification in IDENTIFICATIONS:
+        objectives.append(f"weapons.id.{identification.key}")
+    for element in DAMAGE_TYPES:
+        objectives.append(f"weapons.damage.{element}.min")
+        objectives.append(f"weapons.damage.{element}.max")
+    for enchantment in VANILLA.enchantments:
+        objectives.append(f"weapons.enchantment.{enchantment}")
+    return objectives
+
+
+def character_widths():
+    """Width (px) of each character that can appear in a dynamic value."""
+    load_weapons()
+    widths = {}
+    for character in sorted(value_characters(DEFINITIONS)):
+        widths[character] = METRICS.advance(F_TEXT, character)
+    return widths

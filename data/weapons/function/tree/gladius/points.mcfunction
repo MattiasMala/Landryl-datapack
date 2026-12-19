@@ -1,0 +1,69 @@
+scoreboard players add @s weapons.mastery.gladius 0
+scoreboard players operation #mastery weapons.calc = @s weapons.mastery.gladius
+scoreboard players set #spent weapons.calc 0
+execute if score @s weapons.node.gladius.bladestorm matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gladius.mortal_strike matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.weapon_master matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gladius.weapon_master matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.weapon_master matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gladius.collision matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gladius.third_stroke matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.earthsplitter matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.sweeping_edge matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gladius.iron_grip matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gladius.iron_grip matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.iron_grip matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gladius.cut_the_line matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.wide_arc matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.vortex matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gladius.follow_through matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.follow_through matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.unstoppable_force matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gladius.sunder matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.gladius.second_wind matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gladius.second_wind matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.avenging_wrath matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gladius.zeal matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gladius.zeal matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.zeal matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gladius.judgment matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.faith matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gladius.faith matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.faith matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gladius.aegis matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.aegis matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.beacon matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gladius.crusader_strike matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.daybreak matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gladius.hallowed_ground matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.guard_stance matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.retribution matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.consecration matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gladius.divine_storm matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.gladius.devotion matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gladius.devotion matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.selfless matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gladius.hundred_cuts matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gladius.wind_slash matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.gale_edge matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gladius.gale_edge matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.gale_edge matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gladius.deflecting_wind matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.wall_kick matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gladius.aerial_combo matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.dash_strike matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gladius.slipstream matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gladius.light_feet matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gladius.light_feet matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.light_feet matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.gladius.flowing_blade matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.momentum matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.gladius.momentum matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.cushion_of_air matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.gladius.eye_of_the_storm matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.gladius.rising_cut matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.gladius.breath_control matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.gladius.breath_control matches 2.. run scoreboard players add #spent weapons.calc 2
+scoreboard players set #points weapons.calc 1
+scoreboard players operation #points weapons.calc *= #mastery weapons.calc
+scoreboard players operation #points weapons.calc -= #spent weapons.calc

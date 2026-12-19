@@ -1,0 +1,6271 @@
+{
+  "description": {
+    "text": "Motion"
+  },
+  "supported_items": "minecraft:carrot_on_a_stick",
+  "weight": 1,
+  "max_level": 1,
+  "anvil_cost": 0,
+  "min_cost": {
+    "base": 0,
+    "per_level_above_first": 0
+  },
+  "max_cost": {
+    "base": 0,
+    "per_level_above_first": 0
+  },
+  "slots": [
+    "mainhand"
+  ],
+  "effects": {
+    "minecraft:tick": [
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 1
+          }
+        },
+        "effect": {
+          "type": "minecraft:apply_impulse",
+          "direction": [
+            0,
+            1,
+            0
+          ],
+          "coordinate_scale": [
+            0,
+            1,
+            0
+          ],
+          "magnitude": 0.1
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 2
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.0819
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 3
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.0819
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 4
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.0819
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 5
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.0819
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 6
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.0819
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 7
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.0819
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 8
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.0819
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                -0.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 9
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.0819
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                -0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 10
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.0819
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                -0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 11
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.0819
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                -0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 12
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.0819
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                -0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 13
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.0819
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                -0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 14
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.0819
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 15
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.2616
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 16
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.2616
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 17
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.2616
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 18
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.2616
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 19
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.2616
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 20
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.2616
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 21
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.2616
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                -0.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 22
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.2616
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                -0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 23
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.2616
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                -0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 24
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.2616
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                -0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 25
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.2616
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                -0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 26
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.2616
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                -0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 27
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.2616
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 28
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.4418
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 29
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.4418
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 30
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.4418
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 31
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.4418
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 32
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.4418
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 33
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.4418
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 34
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.4418
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                -0.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 35
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.4418
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                -0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 36
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.4418
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                -0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 37
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.4418
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                -0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 38
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.4418
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                -0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 39
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.4418
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                -0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 40
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 1.4418
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.12
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 41
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                -0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3646
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.42
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 42
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                -0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3646
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.42
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 43
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                -0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3646
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.42
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 44
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                -0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3646
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.42
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 45
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                -0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3646
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.42
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 46
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                -0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3646
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.42
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 47
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.0,
+                -1.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3646
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                -0.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.42
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 48
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.2588,
+                -0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3646
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                -0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.42
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 49
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.5,
+                -0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3646
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                -0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.42
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 50
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.7071,
+                -0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3646
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                -0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.42
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 51
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.866,
+                -0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3646
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                -0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.42
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 52
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.9659,
+                -0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3646
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                -0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.42
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 53
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -1.0,
+                -0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3646
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.42
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 54
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.2151
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 55
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.2151
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 56
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.2151
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 57
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.2151
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 58
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.2151
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 59
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.2151
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 60
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.2151
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                -0.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 61
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.2151
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                -0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 62
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.2151
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                -0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 63
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.2151
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                -0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 64
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.2151
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                -0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 65
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.2151
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                -0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 66
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.2151
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 67
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3223
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 68
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3223
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 69
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3223
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 70
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3223
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 71
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3223
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 72
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3223
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 73
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3223
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                -0.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 74
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3223
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                -0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 75
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3223
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                -0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 76
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3223
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                -0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 77
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3223
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                -0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 78
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3223
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                -0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 79
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.3223
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 80
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.4298
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 81
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.4298
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 82
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.4298
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 83
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.4298
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 84
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.4298
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 85
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.4298
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 86
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.4298
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                -0.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 87
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.4298
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                -0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 88
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.4298
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                -0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 89
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.4298
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                -0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 90
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.4298
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                -0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 91
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.4298
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                -0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 92
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.4298
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 93
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.5372
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 94
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.5372
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 95
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.5372
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 96
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.5372
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 97
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.5372
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 98
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.5372
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 99
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.5372
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                -0.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 100
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.5372
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                -0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 101
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.5372
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                -0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 102
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.5372
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                -0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 103
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.5372
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                -0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 104
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.5372
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                -0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 105
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.5372
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 106
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.6443
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 107
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.6443
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 108
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.6443
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 109
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.6443
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 110
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.6443
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 111
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.6443
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 112
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.6443
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                -0.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 113
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.6443
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                -0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 114
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.6443
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                -0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 115
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.6443
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                -0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 116
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.6443
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                -0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 117
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.6443
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                -0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 118
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.6443
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 119
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.7517
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 120
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.7517
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 121
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.7517
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 122
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.7517
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 123
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.7517
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 124
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.7517
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 125
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.7517
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                -0.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 126
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.7517
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                -0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 127
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.7517
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                -0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 128
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.7517
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                -0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 129
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.7517
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                -0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 130
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.7517
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                -0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 131
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.7517
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 132
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.8591
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 133
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.8591
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 134
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.8591
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 135
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.8591
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 136
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.8591
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 137
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                -0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.8591
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 138
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.8591
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                -0.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 139
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                0.9659
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.8591
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                -0.2588
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 140
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                0.866
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.8591
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                -0.5
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 141
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                0.7071
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.8591
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.7071,
+                -0.7071
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 142
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.866,
+                0.5
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.8591
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.5,
+                -0.866
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 143
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.9659,
+                0.2588
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.8591
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.2588,
+                -0.9659
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 144
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "coordinate_scale": [
+                1,
+                0,
+                1
+              ],
+              "magnitude": 0.8591
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.62
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 145
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0,
+                0,
+                1
+              ],
+              "coordinate_scale": [
+                1,
+                1,
+                1
+              ],
+              "magnitude": 1.6531
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0,
+                1,
+                0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.15
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 146
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0,
+                0,
+                1
+              ],
+              "coordinate_scale": [
+                1,
+                1,
+                1
+              ],
+              "magnitude": 3.3054
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0,
+                1,
+                0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.15
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 147
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0,
+                0,
+                1
+              ],
+              "coordinate_scale": [
+                1,
+                1,
+                1
+              ],
+              "magnitude": 0.8269
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0,
+                1,
+                0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.15
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 148
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0,
+                0,
+                1
+              ],
+              "coordinate_scale": [
+                1,
+                1,
+                1
+              ],
+              "magnitude": 1.3225
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0,
+                1,
+                0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.18
+            }
+          ]
+        }
+      },
+      {
+        "requirements": {
+          "condition": "minecraft:entity_scores",
+          "entity": "this",
+          "scores": {
+            "weapons.impulse": 149
+          }
+        },
+        "effect": {
+          "type": "minecraft:all_of",
+          "effects": [
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0,
+                0,
+                1
+              ],
+              "coordinate_scale": [
+                1,
+                1,
+                1
+              ],
+              "magnitude": 1.8448
+            },
+            {
+              "type": "minecraft:apply_impulse",
+              "direction": [
+                0,
+                1,
+                0
+              ],
+              "coordinate_scale": [
+                0,
+                1,
+                0
+              ],
+              "magnitude": 0.2
+            }
+          ]
+        }
+      }
+    ],
+    "minecraft:post_piercing_attack": [
+      {
+        "effect": {
+          "type": "minecraft:run_function",
+          "function": "weapons:ability/key/left"
+        }
+      }
+    ]
+  }
+}

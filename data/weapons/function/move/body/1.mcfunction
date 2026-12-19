@@ -1,0 +1,16 @@
+execute if score #body weapons.calc matches 1 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/1_0
+execute if score #body weapons.calc matches 1 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/1_1
+execute if score #body weapons.calc matches 2 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/2_0
+execute if score #body weapons.calc matches 2 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/2_1
+execute if score #body weapons.calc matches 3 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/3_0
+execute if score #body weapons.calc matches 3 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/3_1
+execute if score #body weapons.calc matches 4 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/4_0
+execute if score #body weapons.calc matches 4 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/4_1
+execute if score #body weapons.calc matches 5 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/5_0
+execute if score #body weapons.calc matches 5 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/5_1
+execute if score #body weapons.calc matches 6 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/6_0
+execute if score #body weapons.calc matches 6 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/6_1
+execute if score #body weapons.calc matches 7 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/7_0
+execute if score #body weapons.calc matches 7 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/7_1
+execute if score #body weapons.calc matches 8 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/8_0
+execute if score #body weapons.calc matches 8 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/8_1

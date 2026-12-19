@@ -1,0 +1,14 @@
+scoreboard players operation #p.damage weapons.calc *= #s.factor weapons.calc
+scoreboard players operation #p.damage weapons.calc /= #thousand weapons.calc
+scoreboard players operation #p.factor weapons.calc *= #s.factor weapons.calc
+scoreboard players operation #p.factor weapons.calc /= #thousand weapons.calc
+scoreboard players operation #p.earth weapons.calc *= #s.factor weapons.calc
+scoreboard players operation #p.earth weapons.calc /= #thousand weapons.calc
+scoreboard players operation #p.thunder weapons.calc *= #s.factor weapons.calc
+scoreboard players operation #p.thunder weapons.calc /= #thousand weapons.calc
+scoreboard players operation #p.water weapons.calc *= #s.factor weapons.calc
+scoreboard players operation #p.water weapons.calc /= #thousand weapons.calc
+scoreboard players operation #p.fire weapons.calc *= #s.factor weapons.calc
+scoreboard players operation #p.fire weapons.calc /= #thousand weapons.calc
+scoreboard players operation #p.air weapons.calc *= #s.factor weapons.calc
+scoreboard players operation #p.air weapons.calc /= #thousand weapons.calc

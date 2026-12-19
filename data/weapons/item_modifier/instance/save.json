@@ -1,0 +1,14 @@
+{
+  "function": "minecraft:copy_custom_data",
+  "source": {
+    "type": "minecraft:storage",
+    "source": "weapons:tmp"
+  },
+  "ops": [
+    {
+      "source": "instance",
+      "target": "weapon",
+      "op": "replace"
+    }
+  ]
+}

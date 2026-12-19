@@ -1,0 +1,69 @@
+scoreboard players add @s weapons.mastery.telum 0
+scoreboard players operation #mastery weapons.calc = @s weapons.mastery.telum
+scoreboard players set #spent weapons.calc 0
+execute if score @s weapons.node.telum.snipe matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.telum.piercing_shot matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.full_draw matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.eagle_eye matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.telum.eagle_eye matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.eagle_eye matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.telum.high_ground matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.telum.sniper_s_mark matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.telum.steady_hand matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.steady_hand matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.double_nock matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.long_shot matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.telum.deadly_aim matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.telum.deadly_aim matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.deadly_aim matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.telum.one_shot matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.telum.clear_line matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.barrage matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.telum.pin matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.fletcher matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.telum.fletcher matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.stampede matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.telum.call_wolf matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.pack_volley matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.kinship matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.telum.kinship matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.kinship matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.telum.tracker matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.telum.hawk_strike matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.telum.long_leash matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.long_leash matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.whistling_arrow matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.wild_call matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.thick_fur matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.telum.thick_fur matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.thick_fur matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.telum.pack_leader matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.telum.feeding_frenzy matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.telum.kill_command matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.telum.pounce matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.trainer matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.telum.trainer matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.blast_rain matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.telum.explosive_arrow matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.lob matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.black_powder matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.telum.black_powder matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.black_powder matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.telum.scorched_earth matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.telum.ballista matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.telum.long_fuse matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.long_fuse matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.scattershot matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.blast_wave matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.telum.wide_blast matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.telum.wide_blast matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.wide_blast matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.telum.demolitionist matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.telum.chain_reaction matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.telum.blast_mine matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.telum.salvage matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.telum.tinkerer matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.telum.tinkerer matches 2.. run scoreboard players add #spent weapons.calc 2
+scoreboard players set #points weapons.calc 1
+scoreboard players operation #points weapons.calc *= #mastery weapons.calc
+scoreboard players operation #points weapons.calc -= #spent weapons.calc

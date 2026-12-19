@@ -1,0 +1,262 @@
+# Sub effects and keystone of the Lancer style of the Hasta skill tree
+# (definitions/tree_hasta.bolt; which of them are made: landryl/nodes.py; the readings chosen:
+# docs/spells/nodes/hasta_lancer.md).
+# make_lancer() is run by weapons:ability/hasta, after its abilities and ultimates are made.
+# What each node does:
+#   Line Them Up     the enemies of one thrust are ordered by how far they stand: each one
+#                    after the first takes LINE_PER more per enemy before it in the line
+#   Vault            a thrust while sprinting and looking at the ground throws the player
+#                    VAULT_PRESET (5 blocks along the ground); landing on an enemy deals
+#                    VAULT_FACTOR
+#   Reach Advantage  an enemy hit from PUSH_FROM blocks or more is pushed PUSH_SPEED a tick
+#                    away from the player (about 2 blocks); fallen off a ledge within
+#                    LEDGE_TICKS, it takes the vanilla fall damage a second time
+#   Far Shot         a hit within FAR_FROM blocks deals FAR_LESS of its damage; beyond it,
+#                    FAR_PER_BLOCK more per whole block of distance, FAR_CAP at most
+#   Tripwire         a trap that goes off, or spear tips an enemy walks into, set off the
+#                    owner's other traps within TRIP_REACH blocks (and those the next, in a
+#                    chain)
+# The numbers the texts do not give are choices to tune.
+from weapons:abilities import KINDS, around, counter, hit, hook, launch, mark, mark_here, node, shove, timer
+from weapons:vfx import vfx
+from weapons:impact import impact
+from landryl.combat import ATTACKS, HEALTH_SCALE
+from landryl.moves import move_id
+
+LINE_PER = 200  # thousandths more per enemy before it in the line (the text: 20%)
+LINE_MOST = 8  # enemies of one thrust that are ordered, at most (to tune)
+VAULT_PRESET = "leap_5@"  # the vault: 5 blocks along the ground (the text), aimed for the pitch
+VAULT_FACTOR = 1200  # the hit of landing on an enemy (the text: 120%)
+VAULT_PITCH = 35  # degrees below level from which a thrust is "at the ground" (to tune)
+VAULT_TICKS = 30  # ticks a landing is waited for at most (to tune)
+VAULT_RISE = 3  # first ticks of the vault, before the player has left the ground (to tune)
+VAULT_LAND = 1.5  # blocks around the landing in which an enemy is landed on (to tune)
+PUSH_FROM = 4  # blocks of distance from which a hit pushes back (the text)
+PUSH_SPEED = 0.4  # blocks a tick of the push: about 2 blocks in all, as a level of Knockback (the text: 2 blocks)
+PUSH_LIFT = 0.15  # blocks a tick of lift with it, so the push carries over an edge (to tune)
+LEDGE_TICKS = 60  # ticks the fall after the push is watched (to tune)
+SAFE_FALL = 3  # blocks a mob falls with no damage (the game's rule)
+FAR_FROM = 2  # blocks within which a hit of the keystone deals less (the text)
+FAR_LESS = 850  # what it deals there (the text: 15% less)
+FAR_PER_BLOCK = 30  # thousandths more per whole block of distance beyond FAR_FROM (to tune: the cap 10 blocks out)
+FAR_CAP = 300  # the bonus at most (the text: up to 30%)
+TRIP_REACH = 8  # blocks around a sprung trap or the spear tips (the text)
+
+
+def make_lancer():
+    ATTACK = ATTACKS["hasta"]
+    # the moves of the main attack that are a thrust (not the sweeps of Low Sweep and Scythe Arc)
+    THRUSTS = (move_id("hasta_thrust"), move_id("hasta_thrust_high"), move_id("hasta_long"), move_id("hasta_prongs"))
+
+    # -------------------------------------------------------------- Line Them Up
+    # Before the targets of a thrust are hit (hook empower), they are ordered by how far they
+    # stand from the player: the order of the line. Each one's hit (hook hit) then deals
+    # LINE_PER more per enemy before it.
+    LINE = node("hasta", "line_them_up")
+    LINE_ORDER = counter("line_order")  # on an enemy: its place in the line of a thrust (1 the nearest)
+
+    hook("empower", "weapons:node/hasta/line_them_up/order", LINE)
+
+    # as the player whose thrust is about to hit, at their position: the targets are ordered
+    function weapons:node/hasta/line_them_up/order:
+        scoreboard players set #lineup weapons.calc 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players set #line weapons.calc 0
+        for thrust_move in THRUSTS:
+            THRUST_MOVE = thrust_move
+            execute if score @s weapons.move matches (THRUST_MOVE) run scoreboard players set #line weapons.calc 1
+        execute unless score #line weapons.calc matches 1 run return 0
+        # what the strike will drop is not in the line (weapons:combat/strike)
+        tag @e[type=minecraft:armor_stand, tag=weapons.target, tag=!weapons.dummy] remove weapons.target
+        tag @e[tag=weapons.thing, tag=weapons.target] remove weapons.target
+        tag @e[tag=weapons.companion, tag=weapons.target] remove weapons.target
+        scoreboard players set @e[tag=weapons.target] LINE_ORDER 0
+        scoreboard players set #lineup weapons.calc 1
+        for line_place in range(LINE_MOST):
+            LINE_PLACE = line_place + 1
+            execute as @e[tag=weapons.target, tag=!weapons.lined, sort=nearest, limit=1]:
+                scoreboard players set @s LINE_ORDER LINE_PLACE
+                tag @s add weapons.lined
+        tag @e[tag=weapons.lined] remove weapons.lined
+
+    hook("hit", "weapons:node/hasta/line_them_up/hit")
+
+    # as an enemy about to take #hit_damage of that thrust: LINE_PER more per enemy before it
+    function weapons:node/hasta/line_them_up/hit:
+        execute unless score #lineup weapons.calc matches 1 run return 0
+        execute unless score #attack_hit weapons.calc matches 1 run return 0
+        execute unless score @s LINE_ORDER matches 1.. run return 0
+        scoreboard players operation #line weapons.calc = @s LINE_ORDER
+        scoreboard players set @s LINE_ORDER 0
+        execute unless score #line weapons.calc matches 2.. run return 0
+        scoreboard players remove #line weapons.calc 1
+        scoreboard players set #t weapons.calc LINE_PER
+        scoreboard players operation #line weapons.calc *= #t weapons.calc
+        scoreboard players add #line weapons.calc 1000
+        scoreboard players operation #hit_damage weapons.calc *= #line weapons.calc
+        scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
+        execute positioned ~ ~1 ~:
+            vfx("spark", "nature", size=1.1)
+
+    hook("swing", "weapons:node/hasta/line_them_up/done", LINE)
+
+    # as the player, after the thrust landed: the line is over
+    function weapons:node/hasta/line_them_up/done:
+        scoreboard players set #lineup weapons.calc 0
+
+    # -------------------------------------------------------------- Vault
+    # After a thrust (hook swing, which runs whether it hit or not): sprinting and looking at
+    # the ground, the player is thrown VAULT_PRESET. While the vault lasts (a timer), the
+    # first tick back on the ground is the landing: an enemy within VAULT_LAND takes the hit.
+    VAULT = node("hasta", "vault")
+    VAULTING = timer("vaulting", each="weapons:node/hasta/vault/flight")
+
+    hook("swing", "weapons:node/hasta/vault/swung", VAULT)
+
+    # as the player, after a melee attack, at their position: a thrust at the ground while
+    # sprinting vaults them
+    function weapons:node/hasta/vault/swung:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute if score @s VAULTING matches 1.. run return 0
+        scoreboard players set #vault weapons.calc 0
+        for vault_move in THRUSTS:
+            VAULT_MOVE = vault_move
+            execute if score @s weapons.move matches (VAULT_MOVE) run scoreboard players set #vault weapons.calc 1
+        execute unless score #vault weapons.calc matches 1 run return 0
+        execute unless entity @s[predicate=weapons:sprinting] run return 0
+        execute unless entity @s[x_rotation=(VAULT_PITCH)..] run return 0
+        launch(VAULT_PRESET)
+        scoreboard players set @s VAULTING VAULT_TICKS
+        execute positioned ~ ~0.1 ~:
+            vfx("ring", "nature", kind="ground", size=2.4, ticks=1)
+        playsound minecraft:item.trident.riptide_1 player @a ~ ~ ~ 0.7 1.3
+
+    # as the player, at their position, every tick of the vault: back on the ground (after
+    # the first ticks, in which they have not left it yet) the vault is over, and an enemy
+    # under the landing takes the hit
+    function weapons:node/hasta/vault/flight:
+        execute if score @s VAULTING matches (VAULT_TICKS - VAULT_RISE + 1).. run return 0
+        execute unless entity @s[predicate=weapons:on_ground] run return 0
+        scoreboard players set @s VAULTING 0
+        execute unless score @s VAULT matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        around(VAULT_LAND)
+        execute unless entity @e[tag=weapons.target] run return 0
+        hit(VAULT_FACTOR)
+        impact("thrust", 1, shake=0)
+        execute positioned ~ ~0.5 ~:
+            vfx("burst", "nature", size=2.0)
+        playsound minecraft:item.trident.hit player @a ~ ~ ~ 0.8 0.9
+
+    # -------------------------------------------------------------- Reach Advantage
+    # After an enemy took a hit whose owner stands PUSH_FROM blocks away or more (hook after),
+    # it is shoved away from them, and for LEDGE_TICKS it is watched (a mark): the tick it is
+    # back on the ground SAFE_FALL + 1 blocks or more below the push, the pusher deals it the
+    # vanilla fall damage of that fall again, doubling it.
+    REACH_ADVANTAGE = node("hasta", "reach_advantage")
+    LEDGE = mark("ledge", each="weapons:node/hasta/reach_advantage/fall")
+    LEDGE_BY = f"{LEDGE}.by"
+    LEDGE_Y = counter("ledge_y")  # on the enemy: the height of the push (whole blocks)
+
+    hook("after", "weapons:node/hasta/reach_advantage/after")
+
+    # as the enemy, after it took #dealt from a hit whose owner has the node: hit from afar,
+    # it is pushed back
+    function weapons:node/hasta/reach_advantage/after:
+        execute unless score #dealt weapons.calc matches 1.. run return 0
+        execute if score #ledge.strike weapons.calc matches 1 run return 0
+        execute if entity @s[tag=weapons.dummy] run return 0
+        scoreboard players set #push weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s REACH_ADVANTAGE matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #push weapons.calc 1
+        execute unless score #push weapons.calc matches 1 run return 0
+        execute unless entity @a[tag=weapons.owner, distance=(PUSH_FROM)..] run return 0
+        execute positioned as @a[tag=weapons.owner, limit=1] facing entity @s feet rotated ~ 0 positioned as @s:
+            shove(PUSH_SPEED, PUSH_LIFT)
+        scoreboard players operation #mark.by weapons.calc = @a[tag=weapons.owner, limit=1] weapons.pid
+        mark_here(LEDGE, LEDGE_TICKS)
+        execute store result score @s LEDGE_Y run data get entity @s Pos[1] 1
+        execute positioned ~ ~0.8 ~:
+            vfx("puff", "nature", size=1.2)
+
+    # as the pushed enemy, at its position, every tick of the mark: landed off a ledge, it
+    # takes the vanilla fall damage of the fall ((blocks - SAFE_FALL) health) a second time
+    function weapons:node/hasta/reach_advantage/fall:
+        execute unless entity @s[predicate=weapons:on_ground] run return 0
+        scoreboard players operation #ledge.fall weapons.calc = @s LEDGE_Y
+        execute store result score #t weapons.calc run data get entity @s Pos[1] 1
+        scoreboard players operation #ledge.fall weapons.calc -= #t weapons.calc
+        execute unless score #ledge.fall weapons.calc matches (SAFE_FALL + 1).. run return 0
+        scoreboard players set @s LEDGE 0
+        scoreboard players operation #ledge.by weapons.calc = @s LEDGE_BY
+        execute as @a if score @s weapons.pid = #ledge.by weapons.calc run tag @s add weapons.pusher
+        scoreboard players set #push weapons.calc 0
+        execute as @a[tag=weapons.pusher, limit=1] if score @s REACH_ADVANTAGE matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #push weapons.calc 1
+        execute unless score #push weapons.calc matches 1 run return run tag @a[tag=weapons.pusher] remove weapons.pusher
+        scoreboard players remove #ledge.fall weapons.calc SAFE_FALL
+        scoreboard players set #t weapons.calc HEALTH_SCALE
+        scoreboard players operation #ledge.fall weapons.calc *= #t weapons.calc
+        scoreboard players operation #s.add weapons.calc = #ledge.fall weapons.calc
+        scoreboard players set #s.factor weapons.calc 0
+        tag @s add weapons.target
+        scoreboard players set #ledge.strike weapons.calc 1
+        execute as @a[tag=weapons.pusher, limit=1] run function weapons:combat/strike
+        scoreboard players set #ledge.strike weapons.calc 0
+        tag @a[tag=weapons.pusher] remove weapons.pusher
+        execute positioned ~ ~0.5 ~:
+            vfx("cross", "nature", size=1.4)
+        impact("thrust", 1, shake=0)
+
+    # -------------------------------------------------------------- Far Shot
+    # Every hit of the keystone's owner (hook hit) is scaled by how far they stand from the
+    # enemy: FAR_LESS within FAR_FROM blocks, FAR_PER_BLOCK more per whole block beyond it,
+    # FAR_CAP more at most (from FAR_FROM + FAR_CAP / FAR_PER_BLOCK blocks out).
+    FAR_SHOT = node("hasta", "far_shot")
+    FAR_FULL = FAR_FROM + FAR_CAP // FAR_PER_BLOCK
+
+    hook("hit", "weapons:node/hasta/far_shot/hit")
+
+    # as an enemy about to take #hit_damage from a player with the keystone, at its position
+    function weapons:node/hasta/far_shot/hit:
+        scoreboard players set #far weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s FAR_SHOT matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #far weapons.calc 1
+        execute unless score #far weapons.calc matches 1 run return 0
+        scoreboard players set #far weapons.calc 1000
+        for far_ring in range(FAR_FROM + 1, FAR_FULL):
+            RING_FROM = far_ring
+            RING_TO = far_ring + 1
+            RING_SCALE = 1000 + (far_ring - FAR_FROM) * FAR_PER_BLOCK
+            execute if entity @a[tag=weapons.owner, distance=(RING_FROM)..(RING_TO)] run scoreboard players set #far weapons.calc RING_SCALE
+        execute if entity @a[tag=weapons.owner, distance=(FAR_FULL)..] run scoreboard players set #far weapons.calc (1000 + FAR_CAP)
+        execute if entity @a[tag=weapons.owner, distance=..(FAR_FROM)] run scoreboard players set #far weapons.calc FAR_LESS
+        execute if score #far weapons.calc matches 1000 run return 0
+        scoreboard players operation #hit_damage weapons.calc *= #far weapons.calc
+        scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
+
+    # -------------------------------------------------------------- Tripwire
+    # A trap that goes off and the spear tips that hit a walker call weapons:node/hasta/tripwire/sprung
+    # (weapons:ability/hasta/wildfire_trap/fire, weapons:ability/hasta/spearfield/tick): the
+    # owner's other traps within TRIP_REACH go off too, and theirs the next, in a chain.
+    TRIPWIRE = node("hasta", "tripwire")
+    trap_kind = 0
+    for kind_number, kind_made in enumerate(KINDS):
+        if kind_made[0] == "hasta/trap":
+            trap_kind = kind_number + 1
+    TRAP_KIND = trap_kind
+
+    # as the trap that went off, or the spear tips an enemy walked into, at its position, its
+    # owner tagged weapons.master
+    function weapons:node/hasta/tripwire/sprung:
+        tag @s add weapons.tripped
+        scoreboard players set #trip weapons.calc 0
+        execute as @a[tag=weapons.master, limit=1] if score @s TRIPWIRE matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #trip weapons.calc 1
+        execute unless score #trip weapons.calc matches 1 run return 0
+        scoreboard players operation #trip.owner weapons.calc = @s weapons.t.owner
+        execute as @e[tag=weapons.thing, tag=!weapons.tripped, distance=..(TRIP_REACH)] if score @s weapons.t.kind matches (TRAP_KIND) if score @s weapons.t.owner = #trip.owner weapons.calc run tag @s add weapons.tripping
+        execute as @e[tag=weapons.tripping] at @s run function weapons:node/hasta/tripwire/spring
+
+    # as one of the owner's other traps, at its position: it goes off too (and not twice)
+    function weapons:node/hasta/tripwire/spring:
+        tag @s remove weapons.tripping
+        execute if entity @s[tag=weapons.tripped] run return 0
+        playsound minecraft:block.tripwire.click_off player @a ~ ~ ~ 0.8 1.2
+        function weapons:ability/hasta/wildfire_trap/fire

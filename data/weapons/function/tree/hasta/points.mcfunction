@@ -1,0 +1,69 @@
+scoreboard players add @s weapons.mastery.hasta 0
+scoreboard players operation #mastery weapons.calc = @s weapons.mastery.hasta
+scoreboard players set #spent weapons.calc 0
+execute if score @s weapons.node.hasta.skewer matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.hasta.harpoon matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.hunter_s_eye matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.hasta.hunter_s_eye matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.hunter_s_eye matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.hasta.long_thrust matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.line_them_up matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.hasta.wildfire_trap matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.hasta.trapper matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.trapper matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.vault matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.hasta.long_arm matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.hasta.long_arm matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.long_arm matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.hasta.low_sweep matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.reach_advantage matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.far_shot matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.hasta.spearfield matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.hasta.tripwire matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.steady matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.hasta.steady matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.army_of_the_dead matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.hasta.grim_edge matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.hasta.grim_edge matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.grim_edge matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.hasta.reap matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.scythe_arc matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.corpse_explosion matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.soul_lantern matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.death_grip matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.hasta.soul_thirst matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.hasta.soul_thirst matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.soul_thirst matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.hasta.dread matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.dread matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.blood_pact matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.hasta.harvest matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.soul_rend matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.hasta.unhallowed_ground matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.hasta.night_harvest matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.hasta.deathless matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.hasta.deathless matches 2.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.tidal_wave matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.hasta.riptide matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.deep_current matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.hasta.deep_current matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.deep_current matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.hasta.trident_throw matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.soaked matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.hasta.whirlpool matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.hasta.flow matches 1 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.flow matches 2.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.undertow matches 1.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.hasta.storm_surge matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.hasta.storm_surge matches 2 run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.storm_surge matches 3.. run scoreboard players add #spent weapons.calc 3
+execute if score @s weapons.node.hasta.three_prongs matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.quench matches 1.. run scoreboard players add #spent weapons.calc 2
+execute if score @s weapons.node.hasta.maelstrom matches 1.. run scoreboard players add #spent weapons.calc 5
+execute if score @s weapons.node.hasta.storm_lance matches 1.. run scoreboard players add #spent weapons.calc 6
+execute if score @s weapons.node.hasta.rainmaker matches 1.. run scoreboard players add #spent weapons.calc 4
+execute if score @s weapons.node.hasta.sea_legs matches 1 run scoreboard players add #spent weapons.calc 1
+execute if score @s weapons.node.hasta.sea_legs matches 2.. run scoreboard players add #spent weapons.calc 2
+scoreboard players set #points weapons.calc 1
+scoreboard players operation #points weapons.calc *= #mastery weapons.calc
+scoreboard players operation #points weapons.calc -= #spent weapons.calc

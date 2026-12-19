@@ -1,0 +1,15 @@
+execute if score #p.event weapons.calc matches 1 run function weapons:ability/focus/fireball/lands
+execute if score #p.event weapons.calc matches 2 run function weapons:ability/gladius/judgment/lands
+execute if score #p.event weapons.calc matches 3 run function weapons:ability/hasta/harpoon/lands
+execute if score #p.event weapons.calc matches 4 run function weapons:ability/hasta/wildfire_trap/lands
+execute if score #p.event weapons.calc matches 5 run function weapons:ability/hasta/soul_rend/lands
+execute if score #p.event weapons.calc matches 6 run function weapons:ability/hasta/storm_lance/lands
+execute if score #p.event weapons.calc matches 7 run function weapons:ability/hasta/skewer/lands
+execute if score #p.event weapons.calc matches 8 run function weapons:ability/telum/barrage/lands
+execute if score #p.event weapons.calc matches 9 run function weapons:ability/telum/explosive_arrow/lands
+execute if score #p.event weapons.calc matches 10 run function weapons:ability/telum/blast_mine/lands
+execute if score #p.event weapons.calc matches 11 run function weapons:ability/telum/snipe/lands
+execute if score #p.event weapons.calc matches 12 run function weapons:node/telum/blasts/lob_landed
+execute if score #p.event weapons.calc matches 13 run function weapons:move/focus/halo_lands
+execute if score #p.event weapons.calc matches 14 run function weapons:move/telum/volley_lands
+execute if score #p.event weapons.calc matches 15 run function weapons:move/telum/whistle_lands

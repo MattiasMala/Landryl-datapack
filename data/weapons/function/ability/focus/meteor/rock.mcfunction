@@ -1,0 +1,1 @@
+data merge entity @s {item: {id: "minecraft:stick", count: 1, components: {"minecraft:item_model": "weapons:thing/meteor"}}, billboard: "fixed", transformation: {translation: [0.0f, 0.75f, 0.0f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [1.5f, 1.5f, 1.5f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}, teleport_duration: 1, brightness: {sky: 15, block: 15}}

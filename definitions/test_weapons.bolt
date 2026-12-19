@@ -1,0 +1,18 @@
+# Test weapons: one Solis weapon per category besides the orb (Focus), to try every attack.
+# The models are sprites of the resource pack (assets/minecraft/models/item/cit/<name>.json).
+from weapons:forge import weapon
+
+weapon(name="Test Acies", tier="solis", category="acies", damage="air", model="minecraft:item/cit/chill_gale_knife",
+       stats=[("Air Damage", "+5%", "+30%"), ("Air Damage", "+27", "+40"), ("Critical Rate", "+2%", "+5%")])
+
+weapon(name="Test Gladius", tier="solis", category="gladius", damage=["earth", "water"], model="minecraft:item/cit/dark_katana",
+       stats=[("Earth Damage", "+5%", "+30%"), ("Water Damage", "+27", "+40"), ("Critical Damage Bonus", "+5%", "+15%")])
+
+weapon(name="Test Gravis", tier="solis", category="gravis", damage="thunder", model="minecraft:item/cit/giant_battle_axe",
+       stats=[("Thunder Damage", "+5%", "+30%"), ("Critical Rate", "+2%", "+5%"), ("Critical Damage Bonus", "+5%", "+15%")])
+
+weapon(name="Test Hasta", tier="solis", category="hasta", damage="darkness", model="minecraft:item/cit/heavy_spear",
+       stats=[("Darkness Damage", "+10%", "+45%"), ("Darkness Damage", "+27", "+40")])
+
+weapon(name="Test Telum", tier="solis", category="telum", damage="light", model="minecraft:item/cit/hunting_bow",
+       stats=[("Light Damage", "+10%", "+45%"), ("Light Damage", "+27", "+40")])

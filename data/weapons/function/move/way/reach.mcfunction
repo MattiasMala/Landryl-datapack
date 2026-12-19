@@ -1,0 +1,1 @@
+execute at @e[type=minecraft:marker, tag=weapons.way.goal, limit=1] if block ~ ~ ~ #weapons:passable if block ~ ~1 ~ #weapons:passable if block ~0.2 ~1 ~0.2 #weapons:passable if block ~0.2 ~1 ~-0.2 #weapons:passable if block ~-0.2 ~1 ~0.2 #weapons:passable if block ~-0.2 ~1 ~-0.2 #weapons:passable run return run function weapons:move/way/reached

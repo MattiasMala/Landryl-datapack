@@ -1,0 +1,252 @@
+# Sub effects, keystone and passives of the Berserker style of the Gravis skill tree
+# (definitions/tree_gravis.bolt, docs/spells/nodes/gravis_berserker.md; which of them are
+# made: landryl/nodes.py). make_berserker() is run by weapons:ability/gravis, after its
+# abilities and ultimates are made. What each node does:
+#   Tremor      the slam of Leap Slam reaches 1 block further for every 2 blocks fallen
+#               from the highest point of the leap
+#   Ragdoll     a swing that kills throws the body RAGDOLL_BLOCKS along the swing; the
+#               enemies in its way take 80%
+#   Bloodbath   an enemy killed leaves a pool of blood for 6 s; a player standing in one
+#               of their pools swings for 20% more
+#   Death Wish  35% more damage dealt below half health; at or above it, every heal is halved
+#   Collateral  an enemy thrown by Intimidating Cry deals 100% to whatever it crashes into,
+#               and takes 100% from a wall
+from weapons:abilities import hook, node, around, brand, counter, dots, eid, finish, hit, kind, mark, own, settle, spawn, thing_hit
+from weapons:ability/gravis import LEAP, LEAP_REACH
+from weapons:vfx import dress, vfx
+from weapons:impact import impact
+from landryl.combat import ATTACKS
+
+# the numbers the texts give
+RAGDOLL_BLOCKS = 6  # how far the thrown body flies
+RAGDOLL_FACTOR = 800  # what the body deals to the enemies in its way (thousandths)
+BLOODBATH_TICKS = 120  # the pool of blood lasts 6 s
+BLOODBATH_FACTOR = 1200  # swings deal 20% more while standing in a pool
+DEATH_WISH_DEALT = 1350  # 35% more damage below half health
+DEATH_WISH_HEALED = 500  # everything heals half as much at or above half health
+COLLATERAL_FACTOR = 1000  # 100% to what a thrown enemy crashes into, and from a wall
+# the numbers the texts do not give (to tune)
+TREMOR_MOST = 6  # blocks the slam can grow at most (a fall of 12 blocks)
+RAGDOLL_LIFE = 8  # ticks of the body's flight
+RAGDOLL_REACH = 1.0  # blocks around the flying body that count as its way
+POOL_REACH = 1.5  # how close to a pool of blood "standing in one" is
+COLLATERAL_TICKS = 8  # ticks a thrown enemy can still crash
+COLLATERAL_WALL = 0.9  # blocks behind a thrown enemy a wall is felt
+COLLATERAL_REACH = 1.0  # blocks around a thrown enemy another enemy is crashed into
+
+RAGDOLL_STEP = RAGDOLL_BLOCKS / RAGDOLL_LIFE  # blocks the body flies each tick
+WALL_BACK = 0.0 - COLLATERAL_WALL
+
+
+def make_berserker():
+    ATTACK = ATTACKS["gravis"]
+
+    # ---------------------------------------------------------- Tremor
+    TREMOR = node("gravis", "tremor")
+    PEAK = counter("tremor.peak")  # the highest block of the leap in progress
+
+    # as the leaping player, every tick of the leap (weapons:ability/gravis/leap_slam/leaping):
+    # remembers the highest point the leap reached
+    function weapons:node/gravis/tremor/track:
+        execute unless score @s TREMOR matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute store result score #y weapons.calc run data get entity @s Pos[1] 1
+        execute if score @s LEAP matches 1 run scoreboard players operation @s PEAK = #y weapons.calc
+        scoreboard players operation @s PEAK > #y weapons.calc
+
+    # as the player where the slam lands, after its own reach is tagged
+    # (weapons:ability/gravis/leap_slam/slam): the fall widens it, 1 block for every 2 fallen
+    function weapons:node/gravis/tremor/widen:
+        execute unless score @s TREMOR matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute store result score #y weapons.calc run data get entity @s Pos[1] 1
+        scoreboard players operation #fall weapons.calc = @s PEAK
+        scoreboard players operation #fall weapons.calc -= #y weapons.calc
+        execute if score #fall weapons.calc matches ..1 run return 0
+        scoreboard players set #two weapons.calc 2
+        scoreboard players operation #fall weapons.calc /= #two weapons.calc
+        execute if score #fall weapons.calc matches (TREMOR_MOST + 1).. run scoreboard players set #fall weapons.calc TREMOR_MOST
+        for wider_level in range(1, TREMOR_MOST + 1):
+            WIDER = wider_level
+            execute if score #fall weapons.calc matches (WIDER) run function f"weapons:node/gravis/tremor/wide/{WIDER}"
+    for wide_level in range(1, TREMOR_MOST + 1):
+        WIDE_REACH = LEAP_REACH + wide_level
+        function f"weapons:node/gravis/tremor/wide/{wide_level}":
+            around(WIDE_REACH)
+            execute positioned ~ ~0.08 ~:
+                vfx("ring", "blood", kind="ground", size=(WIDE_REACH * 2.0), ticks=1)
+
+    # ---------------------------------------------------------- Ragdoll
+    RAGDOLL = node("gravis", "ragdoll")
+    RAGGED = counter("ragdoll.hit")  # on an enemy: the number of the body that already hit it
+    BODY = kind("berserker/body", tick="weapons:node/gravis/ragdoll/fly", end="weapons:node/gravis/ragdoll/rest", setup="weapons:node/gravis/ragdoll/body")
+
+    # as an enemy a hit of the pack killed, at its position, facing along the hit: a swing
+    # (#attack_hit 1) of a Berserker throws the body
+    hook("slain", "weapons:node/gravis/ragdoll/slain")
+
+    function weapons:node/gravis/ragdoll/slain:
+        execute unless score #attack_hit weapons.calc matches 1 run return 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s RAGDOLL matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/gravis/ragdoll/throw
+
+    # as the killer, at the corpse, rotated along the swing: the body
+    function weapons:node/gravis/ragdoll/throw:
+        spawn(BODY, RAGDOLL_LIFE)
+        playsound minecraft:entity.ravager.step player @a ~ ~ ~ 0.7 1.4
+
+    # as the new body: its number (for the enemies it already hit), its look
+    function weapons:node/gravis/ragdoll/body:
+        eid()
+        vfx("skull", "blood", kind="board", size=1.1, life=(RAGDOLL_LIFE + 1), follow="ride", offset=(0.0, 0.6, 0.0))
+
+    # every tick, as the body at its position: a step ahead while the way is free (a wall
+    # stops it), and the enemies in its way take the hit
+    function weapons:node/gravis/ragdoll/fly:
+        scoreboard players set #moved weapons.calc 0
+        execute rotated ~ 0 positioned ^ ^ ^RAGDOLL_STEP if block ~ ~0.5 ~ #weapons:passable run function weapons:node/gravis/ragdoll/step
+        execute if score #moved weapons.calc matches 0 run function weapons:node/gravis/ragdoll/stop
+
+    # as the body, at the place of this step
+    function weapons:node/gravis/ragdoll/step:
+        scoreboard players set #moved weapons.calc 1
+        tp @s ~ ~ ~
+        function weapons:node/gravis/ragdoll/smash
+
+    # the enemies within RAGDOLL_REACH that this body has not hit yet take 80%
+    function weapons:node/gravis/ragdoll/smash:
+        scoreboard players operation #body weapons.calc = @s weapons.eid
+        execute as @e[distance=..(RAGDOLL_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] unless score @s RAGGED = #body weapons.calc run tag @s add weapons.target
+        tag @e[type=minecraft:armor_stand, tag=weapons.target, tag=!weapons.dummy] remove weapons.target
+        execute unless entity @e[tag=weapons.target] run return 0
+        scoreboard players operation @e[tag=weapons.target] RAGGED = #body weapons.calc
+        thing_hit(RAGDOLL_FACTOR)
+        execute positioned ~ ~1 ~:
+            vfx("burst", "blood", size=1.4)
+        impact("cut", 1)
+
+    # as the body, where a wall stopped it: its flight is over now
+    function weapons:node/gravis/ragdoll/stop:
+        finish()
+
+    # as the body, where its flight ended
+    function weapons:node/gravis/ragdoll/rest:
+        execute positioned ~ ~0.5 ~:
+            vfx("puff", "blood", size=1.6)
+
+    # ---------------------------------------------------------- Bloodbath
+    BLOODBATH = node("gravis", "bloodbath")
+    POOL = kind("berserker/pool", setup="weapons:node/gravis/bloodbath/pool", lasting=True)
+
+    # as an enemy a hit of the pack killed, at its position: a Berserker's kill spills a pool
+    hook("slain", "weapons:node/gravis/bloodbath/slain")
+
+    function weapons:node/gravis/bloodbath/slain:
+        execute as @a[tag=weapons.owner, limit=1] if score @s BLOODBATH matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/gravis/bloodbath/spill
+
+    # as the killer, at the corpse: the pool of blood
+    function weapons:node/gravis/bloodbath/spill:
+        spawn(POOL, BLOODBATH_TICKS)
+
+    # as the new pool: down to the ground, its look for its whole life
+    function weapons:node/gravis/bloodbath/pool:
+        settle()
+        tag @s add weapons.bloodbath
+        dress("circle", "blood", kind="ground", size=(POOL_REACH * 2.0), ticks=4, hold=True, forever=True, offset=(0.0, 0.06, 0.0))
+
+    # as the player whose swing is about to hit (weapons:move/strike), standing in one of
+    # their pools: 20% more damage
+    hook("empower", "weapons:node/gravis/bloodbath/soaked", BLOODBATH)
+
+    function weapons:node/gravis/bloodbath/soaked:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        own("weapons.bloodbath")
+        scoreboard players set #soaked weapons.calc 0
+        execute at @s if entity @e[tag=weapons.own, distance=..(POOL_REACH)] run scoreboard players set #soaked weapons.calc 1
+        tag @e[tag=weapons.own] remove weapons.own
+        execute unless score #soaked weapons.calc matches 1 run return 0
+        scoreboard players set #t weapons.calc BLOODBATH_FACTOR
+        scoreboard players operation #s.factor weapons.calc *= #t weapons.calc
+        scoreboard players operation #s.factor weapons.calc /= #thousand weapons.calc
+        execute at @s positioned ~ ~0.1 ~:
+            dots("blood", count=6, spread=0.5)
+
+    # ---------------------------------------------------------- Death Wish
+    DEATH_WISH = node("gravis", "death_wish")
+
+    # as the player whose hit was just rolled (weapons:combat/payload): 35% more below half health
+    hook("payload", "weapons:node/gravis/death_wish/rage", DEATH_WISH)
+
+    function weapons:node/gravis/death_wish/rage:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players operation #twice weapons.calc = @s weapons.hp
+        scoreboard players operation #twice weapons.calc += @s weapons.hp
+        execute unless score #twice weapons.calc < @s weapons.max_hp run return 0
+        scoreboard players set #t weapons.calc DEATH_WISH_DEALT
+        scoreboard players operation #p.damage weapons.calc *= #t weapons.calc
+        scoreboard players operation #p.damage weapons.calc /= #thousand weapons.calc
+        execute at @s positioned ~ ~1 ~:
+            vfx("flame", "blood", size=1.0, ticks=2)
+
+    # as the player about to heal #heal (weapons:health/mend): half of it at or above half health
+    hook("heal", "weapons:node/gravis/death_wish/dull", DEATH_WISH)
+
+    function weapons:node/gravis/death_wish/dull:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        scoreboard players operation #twice weapons.calc = @s weapons.hp
+        scoreboard players operation #twice weapons.calc += @s weapons.hp
+        execute if score #twice weapons.calc < @s weapons.max_hp run return 0
+        scoreboard players set #t weapons.calc DEATH_WISH_HEALED
+        scoreboard players operation #heal weapons.calc *= #t weapons.calc
+        scoreboard players operation #heal weapons.calc /= #thousand weapons.calc
+
+    # ---------------------------------------------------------- Collateral
+    COLLATERAL = node("gravis", "collateral")
+    FLUNG = mark("collateral.flung", each="weapons:node/gravis/collateral/flying")
+    FLUNG_BY = f"{FLUNG}.by"
+
+    # as the roaring player (weapons:ability/gravis/intimidating_cry/roar), while the enemies
+    # thrown still hold the tag weapons.cowed: they can crash for a while
+    function weapons:node/gravis/collateral/thrown:
+        execute unless score @s COLLATERAL matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        brand(FLUNG, COLLATERAL_TICKS, "weapons.cowed")
+
+    # every tick, as a thrown enemy at its position: an enemy in its way, or a wall right
+    # behind it (away from who threw it), is a crash
+    function weapons:node/gravis/collateral/flying:
+        scoreboard players operation #flung.by weapons.calc = @s FLUNG_BY
+        execute as @a if score @s weapons.pid = #flung.by weapons.calc run tag @s add weapons.thrower
+        execute unless entity @a[tag=weapons.thrower, limit=1] run return run scoreboard players set @s FLUNG 1
+        function weapons:node/gravis/collateral/crash
+        tag @a[tag=weapons.thrower] remove weapons.thrower
+
+    function weapons:node/gravis/collateral/crash:
+        tag @s add weapons.crashing
+        execute as @e[distance=..(COLLATERAL_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.crashing] unless score @s FLUNG matches 1.. run tag @s add weapons.target
+        tag @e[type=minecraft:armor_stand, tag=weapons.target, tag=!weapons.dummy] remove weapons.target
+        tag @s remove weapons.crashing
+        execute if entity @e[tag=weapons.target] run return run function weapons:node/gravis/collateral/into_enemy
+        scoreboard players set #walled weapons.calc 0
+        execute facing entity @a[tag=weapons.thrower, limit=1] feet rotated ~ 0 positioned ^ ^0.5 ^WALL_BACK unless block ~ ~ ~ #weapons:passable run scoreboard players set #walled weapons.calc 1
+        execute if score #walled weapons.calc matches 1 run function weapons:node/gravis/collateral/into_wall
+
+    # as the thrown enemy: what it crashed into takes 100% of the thrower's weapon
+    function weapons:node/gravis/collateral/into_enemy:
+        scoreboard players set @s FLUNG 1
+        execute at @e[tag=weapons.target, limit=1] positioned ~ ~1 ~:
+            vfx("burst", "blood", size=1.6)
+        impact("slam", 1)
+        execute as @a[tag=weapons.thrower, limit=1] run function weapons:node/gravis/collateral/strike
+
+    # as the thrown enemy, against a wall: it takes 100% of the thrower's weapon itself
+    function weapons:node/gravis/collateral/into_wall:
+        scoreboard players set @s FLUNG 1
+        tag @s add weapons.target
+        execute positioned ~ ~1 ~:
+            vfx("burst", "blood", size=1.6)
+        impact("slam", 1)
+        execute as @a[tag=weapons.thrower, limit=1] run function weapons:node/gravis/collateral/strike
+
+    # as the thrower, at the crash: one hit to the entities tagged weapons.target
+    function weapons:node/gravis/collateral/strike:
+        hit(COLLATERAL_FACTOR)

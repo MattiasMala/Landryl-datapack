@@ -1,0 +1,290 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "body",
+   "from": [
+    5.5,
+    5.5,
+    2
+   ],
+   "to": [
+    10.5,
+    10.5,
+    14
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "head",
+   "from": [
+    6,
+    8.5,
+    -2
+   ],
+   "to": [
+    10,
+    12.5,
+    2
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    34,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "beak",
+   "from": [
+    7.25,
+    9.25,
+    -3.4
+   ],
+   "to": [
+    8.75,
+    10.45,
+    -1.9
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    50,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "hook",
+   "from": [
+    7.6,
+    8.55,
+    -3.4
+   ],
+   "to": [
+    8.4,
+    9.25,
+    -2.6
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    58,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "wing_arm_w",
+   "from": [
+    0.5,
+    8.4,
+    3.5
+   ],
+   "to": [
+    5.6,
+    9.2,
+    10.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    17
+   ],
+   "origin": [
+    5.5,
+    8.8,
+    7
+   ],
+   "rotation": [
+    0,
+    0,
+    -30
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "wing_hand_w",
+   "from": [
+    -4.5,
+    8.4,
+    4
+   ],
+   "to": [
+    0.6,
+    9.2,
+    10
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    26,
+    17
+   ],
+   "origin": [
+    5.5,
+    8.8,
+    7
+   ],
+   "rotation": [
+    0,
+    0,
+    -30
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "wing_arm_e",
+   "from": [
+    10.4,
+    8.4,
+    3.5
+   ],
+   "to": [
+    15.5,
+    9.2,
+    10.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    17
+   ],
+   "origin": [
+    10.5,
+    8.8,
+    7
+   ],
+   "rotation": [
+    0,
+    0,
+    30
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "wing_hand_e",
+   "from": [
+    15.4,
+    8.4,
+    4
+   ],
+   "to": [
+    20.5,
+    9.2,
+    10
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    26,
+    17
+   ],
+   "origin": [
+    10.5,
+    8.8,
+    7
+   ],
+   "rotation": [
+    0,
+    0,
+    30
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "foot_w",
+   "from": [
+    6.5,
+    4.8,
+    9
+   ],
+   "to": [
+    7.4,
+    5.6,
+    11.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    50,
+    17
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "foot_e",
+   "from": [
+    8.6,
+    4.8,
+    9
+   ],
+   "to": [
+    9.5,
+    5.6,
+    11.5
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    50,
+    17
+   ],
+   "mirror_uv": true
+  },
+  {
+   "op": "add_cube",
+   "name": "tail_fan",
+   "from": [
+    5,
+    7.3,
+    13.5
+   ],
+   "to": [
+    11,
+    7.8,
+    19
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    25
+   ]
+  },
+  {
+   "op": "add_texture",
+   "name": "hawk",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAAC7ElEQVR4nNVYv2sUQRSeWba0MBA0Xa5RCCxYKCIWEhAsgkWwChaHiFoqIqTIH2BxCsFWMUiKoE1A0BSC4bBQECwC0YA2l85IQEu7lW/1rW/nZvZ23t7dzn2wzK+dmX1v3rzv7dPKE+3zs2nSms7bu71Ddf3WFXVq/nLet9N9peavrWpVAy9WFlLeft39XBhff79vXT/da2fzXj7dytqLDw81H0M/74t8PwzCQ2gAJdpceMBsh4DbC0fSO/c21faX31md+mPJYmQB3BKaxvfnJwoWc+7MVFame38tSc+tWy0m9t2ITp2XIeFg50Npu7YCEuP0h2UFnaunCye43zuw7pu/35ouvD+z9EnkcyIVGDpb/53dzfud7LGN2cYl0FIW4Ffg0cZa33tTrYva1wKqCvNkZblPcN/9arFAqI5QAl33rgK2k5OeyLgRSSbxOGDSEftOmG0dz+swf96eRESSSRCaHgp9Ocx2yNC2O12Gs5cu9MX9H9+889qUGIS3XbH9qBH53mcIf/TYyVz4qnG/+f+AkvqaZJLIJ6wlb//rx9eC8IP42wyfQ6JP3X12N4UJm2bpEowEhxVAEWXBCgetjyu09ngz34v6lzdkoexQFKCUyu9xlWiMn36Va0DKgPAAFGCiKR+gB4W9tn4kQGyQJEHghOnqcSX87L1NiU1817UlPkQ0mDjCXjpxs6wLl8LJShuJA5IxKIH7Hq4EvuaolBCVDZoUSSWZplkOCxJLQEaIHiRBkBHifaJQOBnjFXDRMNauouCZpW8iJxqrhuH6l6Bgq1/Bq0PdP677cVVRJeTm+z24sZjXXTECvypSGtVlH+ZSgJmv43BFk03xvBidf4pByevgZ9RR8rpkfVpPMn8sLNBmJsbr3BvXoSeTVZpA1NjOFlYJSgG7xm8r1Sn2R8nrk3j6pQqwOS302eJyyT9ACKc/kAZBP+QAORUh40uOS5r9DcUCtIsGSWBTAa73Ka1FzpLqdRMfo84T/AFwH8xqfUS+GQAAAABJRU5ErkJggg==",
+   "width": 64,
+   "height": 32
+  },
+  {
+   "op": "assign_texture",
+   "texture": "hawk",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

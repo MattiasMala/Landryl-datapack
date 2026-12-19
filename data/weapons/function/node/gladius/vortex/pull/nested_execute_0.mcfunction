@@ -1,0 +1,3 @@
+scoreboard players set #reach weapons.calc 7000
+data modify storage weapons:tmp ranged set value {to: "weapons.vortex"}
+function weapons:ability/around/far

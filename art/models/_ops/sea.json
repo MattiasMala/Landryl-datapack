@@ -1,0 +1,207 @@
+{
+ "operations": [
+  {
+   "op": "add_group",
+   "name": "root",
+   "origin": [
+    8,
+    0,
+    8
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "base",
+   "from": [
+    -16,
+    1,
+    -16
+   ],
+   "to": [
+    32,
+    1,
+    32
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    0
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ridge0",
+   "from": [
+    -16,
+    1,
+    -14
+   ],
+   "to": [
+    32,
+    2,
+    -12
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    48
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "foam0",
+   "from": [
+    -16,
+    2.05,
+    -15
+   ],
+   "to": [
+    32,
+    2.05,
+    -13
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    100,
+    48
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ridge1",
+   "from": [
+    -16,
+    1,
+    -2
+   ],
+   "to": [
+    32,
+    2,
+    0
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    51
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "foam1",
+   "from": [
+    -16,
+    2.05,
+    -3
+   ],
+   "to": [
+    32,
+    2.05,
+    -1
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    100,
+    51
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ridge2",
+   "from": [
+    -16,
+    1,
+    10
+   ],
+   "to": [
+    32,
+    2,
+    12
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    48
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "foam2",
+   "from": [
+    -16,
+    2.05,
+    9
+   ],
+   "to": [
+    32,
+    2.05,
+    11
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    100,
+    48
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "ridge3",
+   "from": [
+    -16,
+    1,
+    22
+   ],
+   "to": [
+    32,
+    2,
+    24
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    0,
+    51
+   ]
+  },
+  {
+   "op": "add_cube",
+   "name": "foam3",
+   "from": [
+    -16,
+    2.05,
+    21
+   ],
+   "to": [
+    32,
+    2.05,
+    23
+   ],
+   "parent": "root",
+   "box_uv": true,
+   "uv_offset": [
+    100,
+    51
+   ]
+  },
+  {
+   "op": "add_texture",
+   "name": "sea",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAABACAYAAAD1Xam+AAADmElEQVR4nO3djY2bQBCGYRNdM0ZuB3rIiXKQ3QPuwjUguxxHax0Rh5Yf87ffjt9HinKCm4gkt+thZweSgxFVVZ19x0+n06Gu69l/7lbxWZb9TZIkKYrCe92xKMvyO/Q1YL4/ByPyPPf+IE4ZvG6Q9nHxbrAuifd5PB6H5/P5HL04YENfByPu97sbTBc34LoDsn1szvnr9XpZEj92HgjFRAbw80l6cV+3B5qPyvk0Td0dQDL09wK2llgY/C6druv6NQGMUVgTSNP0/+0KawAIyUQGsMY9+Z7xP7crQHDRTwAujXbp9NJB2l7o23qScNkKC4BQEP0EMFQFeGeQuoW+JfE+Q/FUAaDAzATgS6sV0n1AmYkJwKXTQ4uAoQe5L54qABR8WakC3G633u8ZOjfF2vHsnoMKExlAbKgCQEX0GUCzmabpBVCo80+tArARCKGZqwIoLPxN6R2gCgAF0WcA3V6ANfbm79k7AIRkvgqgsve/e54qABSY7wVQXBNob1qiFwAhmcgAhiisCXRRBYAKk70AewzyJb0D9AJARfQTQDut3vOTfGnvAFUAKDAzAbi0WjHdfyce2JvJKoDyIG/iqQJAgcleALW9/130AkCFiQwgNlQBoMJcL8C7QuwToBcAKsy/F0B1TYAqABREnwHs8V6Arc8DoZjIAHgvADCPuV4Axb3/XfQCQIWJDECxzj+EKgBUmO0FCD3IR3oHeC8AJEQ/AfRVAdQygW7vAFUAKDAzAfSl1WqZAKDE/BOBQg/yvnh6AaDgI94LMGbv3gF6AaDCRAYQG6oAUPFxvQAi+wR4LwAkmKwCrPHc/qH4MVPiqQJAQfQZwJz3Arzz3P6tzgMKTGQAvBcAmMdcL8C7QqwJ0AsAFSYygDFqm4GoAkCFmV6ANZ/b37V2PL0AUBH9BNBI0/R7zef2+6wZTxUACsxMAE1arTTI58QDezJXBYhhkLt4egGg4CN7AUK/N2DoAabAnkxkALGhCgC5fQDNJ2nb8Xh8LVb5+M6F/P7zedZrAWSUZZl4HnT6q9+h7/jUY3vGI7IMYOprttW4a47xusckLe2MwXe8e8z9Ch2/+z8YZkmqqnr9Z2VZ9jrgPmHbn7TN1+535fNWVtjzPDc3mUHXrx+29sytluIPfb/LAIqieFq8BZiTpivEI7JbgJjTtpivvc+cNN2XqoeKR4S3AAqp/Nzz3AIAAAAAAAAAAAAAAAAAAADgs/wDhH+tn7/Yx30AAAAASUVORK5CYII=",
+   "width": 256,
+   "height": 64
+  },
+  {
+   "op": "assign_texture",
+   "texture": "sea",
+   "targets": [
+    "root"
+   ]
+  }
+ ]
+}

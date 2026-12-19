@@ -1,0 +1,9 @@
+scoreboard players set @s weapons.cd.focus.fireball 120
+scoreboard players set @s weapons.cd.focus.flame_wall 180
+scoreboard players set @s weapons.cd.focus.incinerate 240
+scoreboard players set @s weapons.cd.focus.arcane_missiles 120
+scoreboard players set @s weapons.cd.focus.blink 180
+scoreboard players set @s weapons.cd.focus.arcane_orb 240
+scoreboard players set @s weapons.cd.focus.smite 120
+scoreboard players set @s weapons.cd.focus.sanctuary 180
+scoreboard players set @s weapons.cd.focus.divine_ire 240

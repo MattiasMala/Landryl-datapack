@@ -1,0 +1,71 @@
+data modify storage weapons:tmp text.dps set value {text: "", extra: [{text: "", font: "minecraft:offset/landryl_quad/12", color: "#E2A6E2"}, {text: "\U000d0001", font: "minecraft:space"}, {text: "DPS", font: "minecraft:language/landryl", color: "#FCFCFC"}]}
+function weapons:text/info
+execute if data storage weapons:tmp text.elements.extra[0] run data modify storage weapons:tmp text.elements.extra[0].color set value "#E8B4E8"
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.enchantments[0]
+data modify storage weapons:tmp text.frame_0 set value {text: "", extra: [{text: "\ue007", font: "minecraft:tooltip/requirement/frame", color: "white"}, {text: "\U000cffe7", font: "minecraft:space"}]}
+execute if data storage weapons:tmp current.id run data modify storage weapons:tmp text.frame_0 set value {text: "", extra: [{text: "\ue005", font: "minecraft:tooltip/requirement/frame", color: "white"}, {text: "\U000cffe7", font: "minecraft:space"}]}
+function weapons:enchantment/texts
+data modify storage weapons:tmp text.enchantment_0 set from storage weapons:tmp enchantment_group
+data modify storage weapons:tmp text.level_0 set from storage weapons:tmp level_group
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.enchantments[1]
+data modify storage weapons:tmp text.frame_1 set value {text: "", extra: [{text: "\ue007", font: "minecraft:tooltip/requirement/frame", color: "white"}, {text: "\U000cffe7", font: "minecraft:space"}]}
+execute if data storage weapons:tmp current.id run data modify storage weapons:tmp text.frame_1 set value {text: "", extra: [{text: "\ue005", font: "minecraft:tooltip/requirement/frame", color: "white"}, {text: "\U000cffe7", font: "minecraft:space"}]}
+function weapons:enchantment/texts
+data modify storage weapons:tmp text.enchantment_1 set from storage weapons:tmp enchantment_group
+data modify storage weapons:tmp text.level_1 set from storage weapons:tmp level_group
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.enchantments[2]
+data modify storage weapons:tmp text.frame_2 set value {text: "", extra: [{text: "\ue007", font: "minecraft:tooltip/requirement/frame", color: "white"}, {text: "\U000cffe7", font: "minecraft:space"}]}
+execute if data storage weapons:tmp current.id run data modify storage weapons:tmp text.frame_2 set value {text: "", extra: [{text: "\ue005", font: "minecraft:tooltip/requirement/frame", color: "white"}, {text: "\U000cffe7", font: "minecraft:space"}]}
+function weapons:enchantment/texts
+data modify storage weapons:tmp text.enchantment_2 set from storage weapons:tmp enchantment_group
+data modify storage weapons:tmp text.level_2 set from storage weapons:tmp level_group
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.enchantments[3]
+data modify storage weapons:tmp text.frame_3 set value {text: "", extra: [{text: "\ue007", font: "minecraft:tooltip/requirement/frame", color: "white"}, {text: "\U000cffe7", font: "minecraft:space"}]}
+execute if data storage weapons:tmp current.id run data modify storage weapons:tmp text.frame_3 set value {text: "", extra: [{text: "\ue005", font: "minecraft:tooltip/requirement/frame", color: "white"}, {text: "\U000cffe7", font: "minecraft:space"}]}
+function weapons:enchantment/texts
+data modify storage weapons:tmp text.enchantment_3 set from storage weapons:tmp enchantment_group
+data modify storage weapons:tmp text.level_3 set from storage weapons:tmp level_group
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.enchantments[4]
+data modify storage weapons:tmp text.frame_4 set value {text: "", extra: [{text: "\ue007", font: "minecraft:tooltip/requirement/frame", color: "white"}, {text: "\U000cffe7", font: "minecraft:space"}]}
+execute if data storage weapons:tmp current.id run data modify storage weapons:tmp text.frame_4 set value {text: "", extra: [{text: "\ue005", font: "minecraft:tooltip/requirement/frame", color: "white"}, {text: "\U000cffe7", font: "minecraft:space"}]}
+function weapons:enchantment/texts
+data modify storage weapons:tmp text.enchantment_4 set from storage weapons:tmp enchantment_group
+data modify storage weapons:tmp text.level_4 set from storage weapons:tmp level_group
+data modify storage weapons:tmp text.stat_lines set value []
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[0]
+execute if data storage weapons:tmp current{key: "light_damage"} run function weapons:test_telum__arcanum/stat/light_damage/line
+execute if data storage weapons:tmp current{key: "light_damage_raw"} run function weapons:test_telum__arcanum/stat/light_damage_raw/line
+execute if data storage weapons:tmp current.key run data modify storage weapons:tmp text.stat_lines append from storage weapons:tmp line
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[1]
+execute if data storage weapons:tmp current{key: "light_damage"} run function weapons:test_telum__arcanum/stat/light_damage/line
+execute if data storage weapons:tmp current{key: "light_damage_raw"} run function weapons:test_telum__arcanum/stat/light_damage_raw/line
+execute if data storage weapons:tmp current.key run data modify storage weapons:tmp text.stat_lines append from storage weapons:tmp line
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[2]
+execute if data storage weapons:tmp current{key: "light_damage"} run function weapons:test_telum__arcanum/stat/light_damage/line
+execute if data storage weapons:tmp current{key: "light_damage_raw"} run function weapons:test_telum__arcanum/stat/light_damage_raw/line
+execute if data storage weapons:tmp current.key run data modify storage weapons:tmp text.stat_lines append from storage weapons:tmp line
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[3]
+execute if data storage weapons:tmp current{key: "light_damage"} run function weapons:test_telum__arcanum/stat/light_damage/line
+execute if data storage weapons:tmp current{key: "light_damage_raw"} run function weapons:test_telum__arcanum/stat/light_damage_raw/line
+execute if data storage weapons:tmp current.key run data modify storage weapons:tmp text.stat_lines append from storage weapons:tmp line
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[4]
+execute if data storage weapons:tmp current{key: "light_damage"} run function weapons:test_telum__arcanum/stat/light_damage/line
+execute if data storage weapons:tmp current{key: "light_damage_raw"} run function weapons:test_telum__arcanum/stat/light_damage_raw/line
+execute if data storage weapons:tmp current.key run data modify storage weapons:tmp text.stat_lines append from storage weapons:tmp line
+data remove storage weapons:tmp current
+data modify storage weapons:tmp current set from storage weapons:tmp instance.stats[5]
+execute if data storage weapons:tmp current{key: "light_damage"} run function weapons:test_telum__arcanum/stat/light_damage/line
+execute if data storage weapons:tmp current{key: "light_damage_raw"} run function weapons:test_telum__arcanum/stat/light_damage_raw/line
+execute if data storage weapons:tmp current.key run data modify storage weapons:tmp text.stat_lines append from storage weapons:tmp line
+data modify storage weapons:tmp stat_count set value 0
+execute store result storage weapons:tmp stat_count int 1 run execute if data storage weapons:tmp instance.stats[].key

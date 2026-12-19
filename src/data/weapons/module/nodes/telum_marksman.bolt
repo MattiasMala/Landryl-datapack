@@ -1,0 +1,203 @@
+# Sub effects, keystone and passives of the Marksman style of the Telum skill tree
+# (definitions/tree_telum.bolt, docs/spells/nodes/telum_marksman.md; which of them are
+# made: landryl/nodes.py). make_marksman() is run by weapons:ability/telum, after its
+# abilities and ultimates are made.
+# The style sharpens the archer's own shots. A hit knows whose it is by #p.pet (0 the
+# archer's own, 1 a pet's, 2 another thing's: weapons:nodes/telum_beastmaster) and whether
+# it is an arrow by #p.arrow; a projectile also tells the hit how far it flew (#p.steps,
+# steps of PROJECTILE_STEP blocks: weapons:combat/projectile/load) and whether it passes
+# the light blocks (weapons.p.clear, weapons:combat/projectile/hit_block).
+from weapons:abilities import counter, dots, finish, hook, kind, node, scale_hit, shove, spawn, thing_hit
+from weapons:vfx import vfx
+from weapons:impact import impact
+from landryl.combat import ATTACKS, PROJECTILE_STEP
+
+# numbers of the texts
+HIGH_BLOCK = 80  # thousandths more per block the archer stands above the target (text: +8%)
+HIGH_CAP = 400  # thousandths more at most (text: up to 40%)
+LONG_GAIN = 50  # thousandths an arrow gains per LONG_BLOCKS flown (text: 5%)
+LONG_BLOCKS = 5  # blocks of flight that earn one gain (text)
+LONG_CAP = 500  # thousandths more at most (text: up to 50%)
+ONE_FULL = 2000  # thousandths an arrow deals on an enemy at full health (text: double)
+ONE_LESS = 900  # thousandths an arrow deals on a wounded enemy (text: 10% less)
+PIN_FACTOR = 800  # thousandths of the archer's hit the enemies in the carry's way take (text: 80%)
+# numbers the texts do not give, to tune
+PIN_TICKS = 14  # ticks the carry flies at most when no wall stops it
+PIN_SUBSTEPS = 3  # steps of PROJECTILE_STEP blocks the carry makes a tick
+PIN_REACH = 1.8  # blocks around the carry's line an enemy is in its way
+PIN_SHOVE = 1.5  # blocks a tick the body is thrown along the arrow's line
+PIN_LIFT = 0.25  # blocks a tick the body is lifted as it goes
+LONG_STEPS = round(LONG_BLOCKS / PROJECTILE_STEP)  # projectile steps that earn one gain
+
+# as an arrow of Clear Line inside a leaf, a vine, a fence or bars
+# (weapons:combat/projectile/hit_block): a wisp of gold, and it flies on
+function weapons:node/telum/clear_line/through:
+    dots("gold", count=2, spread=0.2)
+    return 0
+
+
+def make_marksman():
+    TELUM = ATTACKS["telum"]
+
+    # ------------------------------------------------------------------ High Ground
+    # "+8% damage for each block you stand above your target, up to 40%."
+    HIGH = node("telum", "high_ground")
+
+    # as an enemy about to take a hit the archer dealt themselves (#p.pet 0: not a pet's,
+    # not a ballista's or a bomb's): where the archer stands weighs on it
+    hook("hit", "weapons:node/telum/high_ground/hit")
+    function weapons:node/telum/high_ground/hit:
+        execute unless score #p.pet weapons.calc matches 0 run return 0
+        execute store result score #high.y weapons.calc run data get entity @s Pos[1] 1
+        execute as @a[tag=weapons.owner, limit=1] if score @s HIGH matches 1.. if score @s weapons.attack matches (TELUM) run function weapons:node/telum/high_ground/scale
+
+    # as the archer: +HIGH_BLOCK per whole block they stand above the enemy, HIGH_CAP at most
+    function weapons:node/telum/high_ground/scale:
+        execute store result score #high.d weapons.calc run data get entity @s Pos[1] 1
+        scoreboard players operation #high.d weapons.calc -= #high.y weapons.calc
+        execute if score #high.d weapons.calc matches ..0 run return 0
+        execute if score #high.d weapons.calc matches ((HIGH_CAP // HIGH_BLOCK) + 1).. run scoreboard players set #high.d weapons.calc (HIGH_CAP // HIGH_BLOCK)
+        scoreboard players set #t weapons.calc HIGH_BLOCK
+        scoreboard players operation #high.d weapons.calc *= #t weapons.calc
+        scoreboard players add #high.d weapons.calc 1000
+        scoreboard players operation #hit_damage weapons.calc *= #high.d weapons.calc
+        scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
+        execute positioned ~ ~1 ~:
+            vfx("spark", "gold", size=1.1)
+
+    # ------------------------------------------------------------------ Long Shot
+    # "An arrow gains 5% damage for every 5 blocks it flies, up to 50%."
+    LONG = node("telum", "long_shot")
+
+    # as an enemy about to take an arrow the archer shot themselves: its flight weighs
+    hook("hit", "weapons:node/telum/long_shot/hit")
+    function weapons:node/telum/long_shot/hit:
+        execute unless score #p.arrow weapons.calc matches 1 run return 0
+        execute unless score #p.pet weapons.calc matches 0 run return 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s LONG matches 1.. if score @s weapons.attack matches (TELUM) run function weapons:node/telum/long_shot/scale
+
+    # as the archer: +LONG_GAIN per LONG_BLOCKS the arrow flew (#p.steps, steps of
+    # PROJECTILE_STEP blocks it made), LONG_CAP at most
+    function weapons:node/telum/long_shot/scale:
+        scoreboard players operation #long.d weapons.calc = #p.steps weapons.calc
+        scoreboard players set #t weapons.calc LONG_STEPS
+        scoreboard players operation #long.d weapons.calc /= #t weapons.calc
+        execute if score #long.d weapons.calc matches ..0 run return 0
+        execute if score #long.d weapons.calc matches ((LONG_CAP // LONG_GAIN) + 1).. run scoreboard players set #long.d weapons.calc (LONG_CAP // LONG_GAIN)
+        scoreboard players set #t weapons.calc LONG_GAIN
+        scoreboard players operation #long.d weapons.calc *= #t weapons.calc
+        scoreboard players add #long.d weapons.calc 1000
+        scoreboard players operation #hit_damage weapons.calc *= #long.d weapons.calc
+        scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
+        dots("gold", count=3, spread=0.3, up=1.0)
+
+    # ------------------------------------------------------------------ One Shot
+    # "Your first arrow on an enemy at full health deals double damage. Arrows on wounded
+    #  enemies deal 10% less."
+    ONE = node("telum", "one_shot")
+
+    # as an enemy about to take an arrow the archer shot themselves: whole or wounded
+    hook("hit", "weapons:node/telum/one_shot/hit")
+    function weapons:node/telum/one_shot/hit:
+        execute unless score #p.arrow weapons.calc matches 1 run return 0
+        execute unless score #p.pet weapons.calc matches 0 run return 0
+        execute store result score #one.hp weapons.calc run data get entity @s Health 1000
+        execute store result score #one.max weapons.calc run attribute @s minecraft:max_health get 1000
+        execute as @a[tag=weapons.owner, limit=1] if score @s ONE matches 1.. if score @s weapons.attack matches (TELUM) run function weapons:node/telum/one_shot/scale
+
+    # as the archer: double on an enemy with not a point of health missing (so only the
+    # first arrow, until something heals it whole again), a tenth less on a wounded one
+    function weapons:node/telum/one_shot/scale:
+        execute if score #one.hp weapons.calc >= #one.max weapons.calc run return run function weapons:node/telum/one_shot/double
+        scale_hit(ONE_LESS)
+
+    function weapons:node/telum/one_shot/double:
+        scale_hit(ONE_FULL)
+        execute positioned ~ ~1 ~:
+            vfx("cross", "gold", size=1.3)
+
+    # ------------------------------------------------------------------ Clear Line
+    # "Your arrows fly through leaves, vines, fences and bars."
+    CLEAR_LINE = node("telum", "clear_line")
+
+    # as a player whose hit was just rolled: whether their projectiles pass the light
+    # blocks of #weapons:clear_line (the projectile remembers it in weapons.p.clear, and
+    # weapons:combat/projectile/hit_block lets it through)
+    hook("payload", "weapons:node/telum/clear_line/payload")
+    function weapons:node/telum/clear_line/payload:
+        scoreboard players set #p.clear weapons.calc 0
+        execute unless score @s CLEAR_LINE matches 1.. run return 0
+        execute unless score @s weapons.attack matches (TELUM) run return 0
+        scoreboard players set #p.clear weapons.calc 1
+
+    # ------------------------------------------------------------------ Pin
+    # "An arrow that kills carries the body along and pins it to the first wall. Enemies
+    #  in its way take 80% damage."
+    PIN = node("telum", "pin")
+    PIN_HIT = counter("pin_hit")
+    PIN_KIND = kind("telum/pin", tick="weapons:node/telum/pin/fly", setup="weapons:node/telum/pin/setup", entity="minecraft:marker")
+
+    # as an enemy an arrow of the archer just killed, at the arrow's stop, facing its line:
+    # the body is thrown along it, and the carry flies on
+    hook("slain", "weapons:node/telum/pin/slain")
+    function weapons:node/telum/pin/slain:
+        execute unless score #p.arrow weapons.calc matches 1 run return 0
+        execute unless score #p.pet weapons.calc matches 0 run return 0
+        scoreboard players set #pin.go weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s PIN matches 1.. if score @s weapons.attack matches (TELUM) run scoreboard players set #pin.go weapons.calc 1
+        execute unless score #pin.go weapons.calc matches 1 run return 0
+        scoreboard players add #pin.serial weapons.calc 1
+        scoreboard players operation @s PIN_HIT = #pin.serial weapons.calc
+        shove(PIN_SHOVE, PIN_LIFT)
+        execute as @a[tag=weapons.owner, limit=1] run function weapons:node/telum/pin/carry
+
+    # as the archer, at the kill, facing the arrow's line: the carry
+    function weapons:node/telum/pin/carry:
+        spawn(PIN_KIND, PIN_TICKS)
+
+    # as the new carry: its own number, so it hits each enemy in its way once
+    function weapons:node/telum/pin/setup:
+        tag @s add weapons.pin
+        scoreboard players operation @s PIN_HIT = #pin.serial weapons.calc
+
+    # as the carry, at it, every tick: on along the arrow's line; gone when its archer put
+    # the bow away or lost the node
+    function weapons:node/telum/pin/fly:
+        scoreboard players set #pin.go weapons.calc 0
+        execute as @a[tag=weapons.master, limit=1] if score @s PIN matches 1.. if score @s weapons.attack matches (TELUM) run scoreboard players set #pin.go weapons.calc 1
+        execute unless score #pin.go weapons.calc matches 1 run return run function weapons:node/telum/pin/fade
+        dots("gold", count=3, spread=0.2, up=0.1)
+        for pin_sub in range(PIN_SUBSTEPS):
+            execute if score @s weapons.t.a matches 0 at @s run function weapons:node/telum/pin/step
+
+    function weapons:node/telum/pin/fade:
+        finish()
+
+    # as the carry: one step on, then the wall or the enemies at the new point
+    function weapons:node/telum/pin/step:
+        tp @s ^ ^ ^PROJECTILE_STEP
+        execute at @s run function weapons:node/telum/pin/probe
+
+    # as the carry at its new point: the first wall pins the body; the enemies in the way
+    # it has not hit yet take PIN_FACTOR of the archer's hit, pushed along the line
+    function weapons:node/telum/pin/probe:
+        execute unless block ~ ~ ~ #weapons:passable run return run function weapons:node/telum/pin/wall
+        tag @e[distance=..(PIN_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.pin_near
+        tag @e[type=minecraft:armor_stand, tag=weapons.pin_near, tag=!weapons.dummy] remove weapons.pin_near
+        scoreboard players operation #pin.s weapons.calc = @s PIN_HIT
+        execute as @e[tag=weapons.pin_near] if score @s PIN_HIT = #pin.s weapons.calc run tag @s remove weapons.pin_near
+        execute unless entity @e[tag=weapons.pin_near] run return 0
+        scoreboard players operation @e[tag=weapons.pin_near] PIN_HIT = #pin.s weapons.calc
+        tag @e[tag=weapons.pin_near] add weapons.target
+        tag @e[tag=weapons.pin_near] remove weapons.pin_near
+        thing_hit(PIN_FACTOR, away=False)
+        execute at @e[tag=weapons.struck] positioned ~ ~0.8 ~:
+            vfx("spark", "gold", size=1.1)
+
+    # as the carry inside the first wall: the body is pinned there
+    function weapons:node/telum/pin/wall:
+        scoreboard players set @s weapons.t.a 1
+        execute positioned ^ ^ ^-0.5:
+            vfx("burst", "gold", size=1.3, ticks=1)
+            impact("slam", 1, shake=0)
+        finish()

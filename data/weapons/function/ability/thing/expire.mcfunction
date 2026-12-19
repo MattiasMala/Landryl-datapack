@@ -1,0 +1,21 @@
+execute if score @s weapons.t.kind matches 1 run function weapons:ability/acies/shadow_double/gone
+execute if score @s weapons.t.kind matches 4 run function weapons:node/acies/bloodburst/burst
+execute if score @s weapons.t.kind matches 5 run function weapons:node/acies/lethal_echo/echo
+execute if score @s weapons.t.kind matches 7 run function weapons:node/acies/echo_of_night/fade
+execute if score @s weapons.t.kind matches 12 run function weapons:ability/focus/blink/gone
+execute if score @s weapons.t.kind matches 13 run function weapons:ability/focus/arcane_orb/gone
+execute if score @s weapons.t.kind matches 15 run function weapons:ability/focus/meteor/impact
+execute if score @s weapons.t.kind matches 18 run function weapons:node/focus/backdraft/burst
+execute if score @s weapons.t.kind matches 23 run function weapons:ability/gravis/ancestral_totem/gone
+execute if score @s weapons.t.kind matches 24 run function weapons:ability/gravis/cataclysm/erupt
+execute if score @s weapons.t.kind matches 25 run function weapons:node/gravis/ragdoll/rest
+execute if score @s weapons.t.kind matches 27 run function weapons:node/gravis/tectonic_shift/strike
+execute if score @s weapons.t.kind matches 28 run function weapons:node/gravis/aftershock/shake
+execute if score @s weapons.t.kind matches 29 run function weapons:node/gravis/rubble/crumble
+execute if score @s weapons.t.kind matches 40 run function weapons:node/hasta/corpse_explosion/burst
+execute if score @s weapons.t.kind matches 41 run function weapons:node/hasta/soul_lantern/fade
+execute if score @s weapons.t.kind matches 45 run function weapons:ability/telum/call_wolf/gone
+execute if score @s weapons.t.kind matches 47 run function weapons:ability/telum/explosive_arrow/blow
+execute if score @s weapons.t.kind matches 48 run function weapons:ability/telum/ballista/gone
+execute if score @s weapons.t.kind matches 49 run function weapons:node/telum/salvage/mine_gone
+function weapons:ability/thing/remove

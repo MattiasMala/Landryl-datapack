@@ -1,0 +1,289 @@
+# Sub effects, keystone and passives of the Assassin style of the Acies skill tree
+# (definitions/tree_acies.bolt; which of them are made: landryl/nodes.py; the readings chosen:
+# docs/spells/nodes/acies_assassin.md).
+# make_assassin() is run by weapons:ability/acies, after its abilities and ultimates are made.
+# What each node does:
+#   Pinned            an enemy a hit of the player pushes against a wall is held there a
+#                     moment, and the next hit of that player on it is a critical hit
+#   Cold Blood        a kill by a hit of the player arms it; the next ability of theirs that
+#                     starts a cooldown starts it COLD_BLOOD_PER_LEVEL shorter per level, and
+#                     uses the kill up
+#   Death From Above  an attack while the player falls deals DFA_PER_BLOCK more per block
+#                     fallen, up to DFA_CAP more, and the landing after it hurts them nothing
+#   Killer Instinct   KI_PER_LEVEL more damage per level to enemies below half health
+#   Bloodburst        an enemy killed by a critical hit bursts: enemies within BURST_BLOCKS
+#                     take half of the killing blow
+#   Lethal Echo       a killing blow lands again on the nearest enemy within ECHO_BLOCKS,
+#                     at half damage
+#   Perfect Crime     critical hits deal CRIME_CRIT of their damage, every other hit CRIME_PLAIN
+# The numbers the texts do not give are choices to tune.
+from weapons:abilities import around, counter, hook, kind, make_crit, mark, mark_here, nearest, node, scale_hit, spawn, timer
+from weapons:vfx import vfx
+from weapons:impact import impact
+from landryl.combat import ATTACKS
+
+PROBE_TICKS = 5  # ticks a push keeps looking for a wall behind the pushed enemy
+PINNED_TICKS = 20  # ticks a pinned enemy is held there ("a moment")
+PINNED_CRIT_TICKS = 60  # ticks the promised critical hit waits for the pinner's next hit
+DFA_PER_BLOCK = 150  # thousandths more per block fallen (the text: 15%)
+DFA_CAP = 1500  # the bonus at most (the text: 150%)
+DFA_SAFE_TICKS = 100  # ticks the landing after the falling hit can still deal nothing
+KI_PER_LEVEL = 60  # thousandths more per level (the text: 6%)
+COLD_BLOOD_PER_LEVEL = 150  # thousandths of the cooldown spared per level (the text: 15%)
+BURST_BLOCKS = 3  # blocks around the burst (the text)
+ECHO_BLOCKS = 4  # blocks the echo looks for the nearest enemy in (the text)
+CRIME_CRIT = 1300  # a critical hit of the keystone (the text: 30% more)
+CRIME_PLAIN = 800  # every other hit (the text: 20% less)
+
+
+def make_assassin():
+    ATTACK = ATTACKS["acies"]
+
+    # -------------------------------------------------------------- Cold Blood
+    COLD_BLOOD = node("acies", "cold_blood")
+    COLD_ARMED = counter("cold_blood_armed")  # on a player: 1 after a kill, until an ability spends it
+
+    # as an enemy a hit of the pack just killed, its attacker tagged weapons.owner: an Acies
+    # kill arms the next ability of the killer
+    hook("slain", "weapons:node/acies/cold_blood/slain")
+    # as a player whose ability's cooldown was just worked out (#cooldown, ticks): armed, the
+    # cooldown is 15% shorter per level, and the kill is used up
+    hook("cooldown", "weapons:node/acies/cold_blood/shorten", COLD_BLOOD)
+
+    function weapons:node/acies/cold_blood/slain:
+        execute as @a[tag=weapons.owner, limit=1] if score @s COLD_BLOOD matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set @s COLD_ARMED 1
+
+    function weapons:node/acies/cold_blood/shorten:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute unless score @s COLD_ARMED matches 1.. run return 0
+        execute unless score #cast_real weapons.calc matches 1 run return 0
+        scoreboard players set @s COLD_ARMED 0
+        scoreboard players set #t weapons.calc COLD_BLOOD_PER_LEVEL
+        scoreboard players operation #t weapons.calc *= @s COLD_BLOOD
+        scoreboard players set #u weapons.calc 1000
+        scoreboard players operation #u weapons.calc -= #t weapons.calc
+        scoreboard players operation #cooldown weapons.calc *= #u weapons.calc
+        scoreboard players operation #cooldown weapons.calc /= #thousand weapons.calc
+
+    # -------------------------------------------------------------- Pinned
+    # A hit remembers its push (hook after); for a few ticks the enemy looks for a wall right
+    # behind it, on the far side from the pusher; found one, it is held there for a moment and
+    # the pusher's next hit on it is a critical hit.
+    PINNED = node("acies", "pinned")
+    PINNED_PROBE = mark("pinned_probe", each="weapons:node/acies/pinned/probe")
+    PINNED_HOLD = mark("pinned_hold", each="weapons:node/acies/pinned/held")
+    PINNED_CRIT = mark("pinned_crit")
+    PROBE_BY = f"{PINNED_PROBE}.by"
+    HOLD_BY = f"{PINNED_HOLD}.by"
+    CRIT_BY = f"{PINNED_CRIT}.by"
+
+    hook("after", "weapons:node/acies/pinned/after")
+
+    # as the enemy, after it took #dealt from a hit whose owner has the node: the push is
+    # remembered (every hit of the pack knocks its enemy away from the attacker)
+    function weapons:node/acies/pinned/after:
+        execute unless score #dealt weapons.calc matches 1.. run return 0
+        scoreboard players set #pin weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s PINNED matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #pin weapons.calc 1
+        execute unless score #pin weapons.calc matches 1 run return 0
+        scoreboard players operation #mark.by weapons.calc = @a[tag=weapons.owner, limit=1] weapons.pid
+        mark_here(PINNED_PROBE, PROBE_TICKS)
+
+    # as the pushed enemy, at its position, every tick of the probe: with the pusher still
+    # here and a wall right behind (on the far side from them), the enemy is pinned
+    function weapons:node/acies/pinned/probe:
+        scoreboard players operation #pin.by weapons.calc = @s PROBE_BY
+        execute as @a if score @s weapons.pid = #pin.by weapons.calc run tag @s add weapons.pinner
+        execute unless entity @a[tag=weapons.pinner] run return 0
+        execute facing entity @a[tag=weapons.pinner, limit=1] feet rotated ~ 0 unless block ^ ^0.5 ^-0.9 #weapons:passable run function weapons:node/acies/pinned/pin
+        tag @a[tag=weapons.pinner] remove weapons.pinner
+
+    # as the enemy against the wall: held there, and the critical hit is promised
+    function weapons:node/acies/pinned/pin:
+        scoreboard players set @s PINNED_PROBE 0
+        scoreboard players set @s PINNED_HOLD PINNED_TICKS
+        scoreboard players operation @s HOLD_BY = #pin.by weapons.calc
+        scoreboard players set @s PINNED_CRIT PINNED_CRIT_TICKS
+        scoreboard players operation @s CRIT_BY = #pin.by weapons.calc
+        tag @s add weapons.marked
+        effect give @s minecraft:slowness (PINNED_TICKS // 20) 6 true
+        execute positioned ~ ~0.8 ~:
+            vfx("spikes", "blood", size=1.2, ticks=4)
+        playsound minecraft:block.anvil.place player @a ~ ~ ~ 0.4 1.8
+
+    # as the pinned enemy, every tick it is held: it stays where the wall is
+    function weapons:node/acies/pinned/held:
+        data merge entity @s {Motion: [0.0, 0.0, 0.0]}
+
+    hook("mark_hit", "weapons:node/acies/pinned/crit", PINNED_CRIT)
+
+    # as the pinned enemy about to take a hit: the pinner's next one is a critical hit
+    function weapons:node/acies/pinned/crit:
+        execute unless score @s CRIT_BY = #p.owner weapons.calc run return 0
+        scoreboard players set @s PINNED_CRIT 0
+        make_crit()
+        execute positioned ~ ~1 ~:
+            vfx("cross", "blood", size=1.4)
+
+    # -------------------------------------------------------------- Death From Above
+    # Every tick the height the player fell from is remembered (hook each_tick); an attack
+    # while they are below it and off the ground hits harder (hook empower), and the landing
+    # that follows deals them nothing (hook hurt).
+    DFA = node("acies", "death_from_above")
+    DFA_Y = counter("death_from_above_y")  # the player's height this tick (whole blocks)
+    DFA_PEAK = counter("death_from_above_peak")  # the height the fall started from
+    DFA_SAFE = timer("death_from_above_safe")  # ticks the next landing still deals nothing
+
+    hook("each_tick", "weapons:node/acies/death_from_above/track")
+
+    # every tick, as the server: where each player with the node stands
+    function weapons:node/acies/death_from_above/track:
+        execute as @a if score @s DFA matches 1.. run function weapons:node/acies/death_from_above/measure
+
+    # as a player with the node: on the ground the fall starts here; in the air the highest
+    # point is kept (a jump counts its fall from its top)
+    function weapons:node/acies/death_from_above/measure:
+        execute store result score @s DFA_Y run data get entity @s Pos[1] 1
+        execute if entity @s[predicate=weapons:on_ground] run scoreboard players operation @s DFA_PEAK = @s DFA_Y
+        execute if score @s DFA_Y > @s DFA_PEAK run scoreboard players operation @s DFA_PEAK = @s DFA_Y
+
+    hook("empower", "weapons:node/acies/death_from_above/empower", DFA)
+
+    # as the player whose attack is about to hit: falling, it deals DFA_PER_BLOCK more per
+    # block fallen (DFA_CAP at most), and the landing to come is softened
+    function weapons:node/acies/death_from_above/empower:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute if entity @s[predicate=weapons:on_ground] run return 0
+        scoreboard players operation #dfa weapons.calc = @s DFA_PEAK
+        scoreboard players operation #dfa weapons.calc -= @s DFA_Y
+        execute unless score #dfa weapons.calc matches 1.. run return 0
+        scoreboard players set #t weapons.calc DFA_PER_BLOCK
+        scoreboard players operation #dfa weapons.calc *= #t weapons.calc
+        execute if score #dfa weapons.calc matches (DFA_CAP + 1).. run scoreboard players set #dfa weapons.calc DFA_CAP
+        scoreboard players add #dfa weapons.calc 1000
+        scoreboard players operation #s.factor weapons.calc *= #dfa weapons.calc
+        scoreboard players operation #s.factor weapons.calc /= #thousand weapons.calc
+        scoreboard players set @s DFA_SAFE DFA_SAFE_TICKS
+        vfx("slash", "blood", kind="ground", size=3.0, ticks=1, offset=(0.0, 0.2, 0.0))
+
+    hook("hurt", "weapons:node/acies/death_from_above/soften", DFA_SAFE)
+
+    # as the player about to lose #damage health soon after the falling hit: a fall deals
+    # nothing, once
+    function weapons:node/acies/death_from_above/soften:
+        execute unless score @s weapons.hit.fall matches 1 run return 0
+        scoreboard players set #damage weapons.calc 0
+        scoreboard players set @s DFA_SAFE 0
+        execute positioned ~ ~0.2 ~:
+            vfx("puff", "blood", size=1.6)
+        playsound minecraft:block.cloth.fall player @a ~ ~ ~ 0.6 0.8
+
+    # -------------------------------------------------------------- Killer Instinct
+    KI = node("acies", "killer_instinct")
+
+    hook("hit", "weapons:node/acies/killer_instinct/hit")
+
+    # as an enemy below half health about to take #hit_damage: KI_PER_LEVEL more per level of
+    # the attacker's node
+    function weapons:node/acies/killer_instinct/hit:
+        scoreboard players set #ki weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s KI matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players operation #ki weapons.calc = @s KI
+        execute unless score #ki weapons.calc matches 1.. run return 0
+        execute store result score #hp weapons.calc run data get entity @s Health 200
+        execute store result score #full weapons.calc run attribute @s minecraft:max_health get 100
+        execute unless score #hp weapons.calc < #full weapons.calc run return 0
+        scoreboard players set #t weapons.calc KI_PER_LEVEL
+        scoreboard players operation #t weapons.calc *= #ki weapons.calc
+        scoreboard players add #t weapons.calc 1000
+        scoreboard players operation #hit_damage weapons.calc *= #t weapons.calc
+        scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
+
+    # -------------------------------------------------------------- Bloodburst
+    # The killing blow cannot strike again while it is still being dealt: a thing of one tick
+    # carries half of it where the enemy died, and bursts on the next (weapons:abilities kind).
+    BLOODBURST = node("acies", "bloodburst")
+    BURST_KIND = kind("acies/bloodburst", end="weapons:node/acies/bloodburst/burst", setup="weapons:node/acies/bloodburst/carry")
+
+    hook("slain", "weapons:node/acies/bloodburst/slain")
+
+    # as an enemy a critical hit of the node's owner just killed, at its position
+    function weapons:node/acies/bloodburst/slain:
+        execute unless score #hit_crit weapons.calc matches 1 run return 0
+        scoreboard players set #burst weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s BLOODBURST matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #burst weapons.calc 1
+        execute unless score #burst weapons.calc matches 1 run return 0
+        scoreboard players operation #burst weapons.calc = #dealt weapons.calc
+        scoreboard players set #t weapons.calc 2
+        scoreboard players operation #burst weapons.calc /= #t weapons.calc
+        execute unless score #burst weapons.calc matches 1.. run return 0
+        execute as @a[tag=weapons.owner, limit=1]:
+            spawn(BURST_KIND, 1)
+
+    # as the new thing where the enemy died: remembers half of the killing blow
+    function weapons:node/acies/bloodburst/carry:
+        scoreboard players operation @s weapons.t.a = #burst weapons.calc
+
+    # as the thing, one tick later: the enemies around take that half, as one hit
+    function weapons:node/acies/bloodburst/burst:
+        around(BURST_BLOCKS)
+        execute positioned ~ ~1 ~:
+            vfx("burst", "blood", size=2.6)
+        impact("cut", 1, shake=0)
+        execute unless entity @e[tag=weapons.target] run return 0
+        scoreboard players operation #s.add weapons.calc = @s weapons.t.a
+        scoreboard players set #s.factor weapons.calc 0
+        execute as @a[tag=weapons.master, limit=1] run function weapons:combat/strike
+
+    # -------------------------------------------------------------- Lethal Echo
+    # As Bloodburst: a thing of one tick carries half of the killing blow and lands it again
+    # on the nearest enemy.
+    LETHAL_ECHO = node("acies", "lethal_echo")
+    ECHO_KIND = kind("acies/lethal_echo", end="weapons:node/acies/lethal_echo/echo", setup="weapons:node/acies/lethal_echo/carry")
+
+    hook("slain", "weapons:node/acies/lethal_echo/slain")
+
+    # as an enemy a hit of the node's owner just killed, at its position
+    function weapons:node/acies/lethal_echo/slain:
+        scoreboard players set #echo weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s LETHAL_ECHO matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #echo weapons.calc 1
+        execute unless score #echo weapons.calc matches 1 run return 0
+        scoreboard players operation #echo weapons.calc = #dealt weapons.calc
+        scoreboard players set #t weapons.calc 2
+        scoreboard players operation #echo weapons.calc /= #t weapons.calc
+        execute unless score #echo weapons.calc matches 1.. run return 0
+        execute as @a[tag=weapons.owner, limit=1]:
+            spawn(ECHO_KIND, 1)
+
+    # as the new thing where the enemy died: remembers half of the killing blow
+    function weapons:node/acies/lethal_echo/carry:
+        scoreboard players operation @s weapons.t.a = #echo weapons.calc
+
+    # as the thing, one tick later: the blow lands again on the nearest enemy
+    function weapons:node/acies/lethal_echo/echo:
+        nearest(ECHO_BLOCKS, "weapons.target")
+        execute unless entity @e[tag=weapons.target] run return 0
+        scoreboard players operation #s.add weapons.calc = @s weapons.t.a
+        scoreboard players set #s.factor weapons.calc 0
+        execute as @a[tag=weapons.master, limit=1] run function weapons:combat/strike
+        execute at @e[tag=weapons.struck] positioned ~ ~1 ~:
+            vfx("cross", "blood", size=1.4)
+        execute at @e[tag=weapons.struck, sort=nearest, limit=1]:
+            impact("thrust", 1, shake=0)
+        playsound minecraft:entity.player.attack.knockback player @a ~ ~ ~ 0.6 1.5
+
+    # -------------------------------------------------------------- Perfect Crime
+    CRIME = node("acies", "perfect_crime")
+
+    hook("hit", "weapons:node/acies/perfect_crime/hit")
+
+    # as an enemy about to take #hit_damage from a player with the keystone: a critical hit
+    # deals more, every other hit less
+    function weapons:node/acies/perfect_crime/hit:
+        scoreboard players set #crime weapons.calc 0
+        execute as @a[tag=weapons.owner, limit=1] if score @s CRIME matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #crime weapons.calc 1
+        execute unless score #crime weapons.calc matches 1 run return 0
+        execute if score #hit_crit weapons.calc matches 1 run return run function weapons:node/acies/perfect_crime/crit
+        scale_hit(CRIME_PLAIN)
+
+    function weapons:node/acies/perfect_crime/crit:
+        scale_hit(CRIME_CRIT)

@@ -1,0 +1,16 @@
+execute if score #body weapons.calc matches 65 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/65_0
+execute if score #body weapons.calc matches 65 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/65_1
+execute if score #body weapons.calc matches 66 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/66_0
+execute if score #body weapons.calc matches 66 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/66_1
+execute if score #body weapons.calc matches 67 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/67_0
+execute if score #body weapons.calc matches 67 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/67_1
+execute if score #body weapons.calc matches 68 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/68_0
+execute if score #body weapons.calc matches 68 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/68_1
+execute if score #body weapons.calc matches 69 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/69_0
+execute if score #body weapons.calc matches 69 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/69_1
+execute if score #body weapons.calc matches 70 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/70_0
+execute if score #body weapons.calc matches 70 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/70_1
+execute if score #body weapons.calc matches 71 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/71_0
+execute if score #body weapons.calc matches 71 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/71_1
+execute if score #body weapons.calc matches 72 if score @s weapons.body matches 0 run return run item modify entity @s weapon.mainhand weapons:move/body/72_0
+execute if score #body weapons.calc matches 72 if score @s weapons.body matches 1 run return run item modify entity @s weapon.mainhand weapons:move/body/72_1

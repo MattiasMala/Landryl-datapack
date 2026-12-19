@@ -1,0 +1,53 @@
+scoreboard players reset @s weapons.node.focus.meteor
+scoreboard players reset @s weapons.node.focus.fireball
+scoreboard players reset @s weapons.node.focus.charged_bolt
+scoreboard players reset @s weapons.node.focus.ember
+scoreboard players reset @s weapons.node.focus.wildfire
+scoreboard players reset @s weapons.node.focus.fuel
+scoreboard players reset @s weapons.node.focus.fan_the_flames
+scoreboard players reset @s weapons.node.focus.flame_wall
+scoreboard players reset @s weapons.node.focus.flame_fan
+scoreboard players reset @s weapons.node.focus.steam
+scoreboard players reset @s weapons.node.focus.combustion
+scoreboard players reset @s weapons.node.focus.backdraft
+scoreboard players reset @s weapons.node.focus.inner_fire
+scoreboard players reset @s weapons.node.focus.pyre
+scoreboard players reset @s weapons.node.focus.incinerate
+scoreboard players reset @s weapons.node.focus.arcane_surge
+scoreboard players reset @s weapons.node.focus.arcane_missiles
+scoreboard players reset @s weapons.node.focus.leyline
+scoreboard players reset @s weapons.node.focus.arcane_barrage
+scoreboard players reset @s weapons.node.focus.deep_well
+scoreboard players reset @s weapons.node.focus.blink
+scoreboard players reset @s weapons.node.focus.displacement
+scoreboard players reset @s weapons.node.focus.efficiency
+scoreboard players reset @s weapons.node.focus.flow
+scoreboard players reset @s weapons.node.focus.wand_beam
+scoreboard players reset @s weapons.node.focus.refraction
+scoreboard players reset @s weapons.node.focus.arcane_orb
+scoreboard players reset @s weapons.node.focus.seeker
+scoreboard players reset @s weapons.node.focus.spell_eater
+scoreboard players reset @s weapons.node.focus.mind_over_matter
+scoreboard players reset @s weapons.node.focus.divine_hymn
+scoreboard players reset @s weapons.node.focus.smite
+scoreboard players reset @s weapons.node.focus.consecrated_ground
+scoreboard players reset @s weapons.node.focus.halo
+scoreboard players reset @s weapons.node.focus.grace
+scoreboard players reset @s weapons.node.focus.sanctuary
+scoreboard players reset @s weapons.node.focus.sunlit
+scoreboard players reset @s weapons.node.focus.blessing
+scoreboard players reset @s weapons.node.focus.radiance
+scoreboard players reset @s weapons.node.focus.mending_bolt
+scoreboard players reset @s weapons.node.focus.guiding_light
+scoreboard players reset @s weapons.node.focus.divine_ire
+scoreboard players reset @s weapons.node.focus.vigil
+scoreboard players reset @s weapons.node.focus.lantern
+scoreboard players reset @s weapons.node.focus.benediction
+scoreboard players reset @s weapons.ultimate.focus
+scoreboard players reset @s weapons.slot.focus.1
+scoreboard players reset @s weapons.slot.focus.2
+scoreboard players reset @s weapons.slot.focus.3
+scoreboard players set @s weapons.picked 0
+scoreboard players set @s weapons.held_uid -1
+playsound minecraft:block.grindstone.use master @s ~ ~ ~ 1 1
+function weapons:tree/focus/open

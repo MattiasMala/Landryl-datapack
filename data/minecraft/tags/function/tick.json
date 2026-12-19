@@ -1,0 +1,7 @@
+{
+  "values": [
+    "weapons:combat/tick",
+    "weapons:tick",
+    "weapons:tree/tick"
+  ]
+}
