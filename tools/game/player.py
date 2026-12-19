@@ -131,13 +131,15 @@ class Game:
     def cast(self, key, test=False, wait=False):
         """Casts an ability or an ultimate of the held weapon's category as the player does with
         a command (between two ticks): weapons:ability/<category>/<key>, which needs the node, or
-        its /test, which the test panel runs. Unless `wait`, a cooldown of an ability still
-        running from an earlier cast of the case is over first, and the mana is full again
-        (most cases look at what an ability does, not at what it costs)."""
+        its /test, which the test panel runs. Unless `wait`, a cooldown or a recast guard of an
+        ability still running from an earlier cast of the case is over first, and the mana is
+        full again (most cases look at what an ability does, not at what it costs)."""
         if not test and not wait:
-            cooling = f"weapons.cd.{self.category}.{key}"
-            if cooling in self.world.objectives:
-                self.world.set_score(self.player, cooling, 0)
+            guard = f"weapons.rc.{self.category}.{key}"
+            if guard in self.world.objectives:  # an ability that costs mana: its guard, never its cooldown score
+                self.world.set_score(self.player, guard, 0)
+            elif f"weapons.cd.{self.category}.{key}" in self.world.objectives:
+                self.world.set_score(self.player, f"weapons.cd.{self.category}.{key}", 0)
             most = self.world.score(self.player, "weapons.mana_max")
             if most:
                 self.world.set_score(self.player, "weapons.mana", most * 1000)  # full, in MANA_UNITths of a point

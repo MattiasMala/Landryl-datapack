@@ -2,19 +2,21 @@
 # (definitions/tree_acies.bolt, docs/spells; which of them are made: landryl/nodes.py).
 # make_outlaw() is run by weapons:ability/acies, after its abilities and ultimates are made.
 #   Scavenger         an enemy killed drops a blade for 8 s; walking over it makes the next
-#                     ability free: no cooldown, and no mana (hook mana)
+#                     ability free: no cooldown for one that waits, no mana for one that costs (hook mana)
 #   Return to Sender  while the parry of Riposte is up, the game's projectiles coming from the
 #                     front are sent back: their motion turned around, their owner the player
 #   Footwork          +5% damage per level while the player is moving
 #   Back to the Wall  a solid block right behind: +20% damage, and knockback resistance 1
 #   Ricochet          a knife of Fan of Knives that would stop in a wall or a floor turns its
 #                     flight around the face it hit, once, and flies on with what it carries
-#   Lucky Coin        5% chance per level that an ability's cooldown is set back to 0 when it starts
+#   Lucky Coin        5% chance per level that an ability costs nothing when it starts: its
+#                     cooldown is set back to 0, or its mana is given back
 #   Gambler's Luck    every hit deals between 60% and 160% of its damage, at random
 # The numbers the texts do not give are choices to tune.
-from weapons:abilities import hook, node, counter, kind, spawn, settle, finish, dots, cooldown_objective
+from weapons:abilities import CAST, hook, node, counter, kind, spawn, settle, finish, dots, cooldown_objective
+from landryl.abilities import MANA_ABILITIES
 from weapons:vfx import vfx, dress
-from landryl.abilities import ABILITIES, ability_number
+from landryl.abilities import ABILITIES
 from landryl.combat import ATTACKS
 
 SCAVENGER_TICKS = 160  # 8 s, from the text
@@ -30,13 +32,17 @@ GAMBLE_HIGH = 1600  # thousandths: 160%, from the text
 def make_outlaw():
     ATTACK = ATTACKS["acies"]
 
-    # as a player when an ability of theirs begins, after its cooldown started
-    # (weapons:ability/begin/<n>, #cast.number): that cooldown is over again
-    def forgive_cooldown():
+    # as a player when an ability of theirs begins, after its cooldown started or its mana was
+    # spent (weapons:ability/begin/<n>, #cast.number): that cost is over again: the cooldown is
+    # set back to 0, or the mana spent comes back (the guard of a mana ability stays)
+    def forgive_cost():
         for forgiven_key in ABILITIES["acies"]:
-            FORGIVEN_NUMBER = ability_number("acies", forgiven_key)
-            FORGIVEN_COOLDOWN = cooldown_objective("acies", forgiven_key)
-            execute if score #cast.number weapons.calc matches (FORGIVEN_NUMBER) run scoreboard players set @s FORGIVEN_COOLDOWN 0
+            FORGIVEN_NUMBER = CAST.index(("acies", forgiven_key)) + 1
+            if forgiven_key in MANA_ABILITIES["acies"]:
+                execute if score #cast.number weapons.calc matches (FORGIVEN_NUMBER) run function weapons:ability/mana/refund
+            else:
+                FORGIVEN_COOLDOWN = cooldown_objective("acies", forgiven_key)
+                execute if score #cast.number weapons.calc matches (FORGIVEN_NUMBER) run scoreboard players set @s FORGIVEN_COOLDOWN 0
 
     # -------------------------------------------------------------- Scavenger
     SCAVENGER = node("acies", "scavenger")
@@ -95,7 +101,7 @@ def make_outlaw():
         execute if score #cast.ultimate weapons.calc matches 1 run return 0
         execute unless score #cast_real weapons.calc matches 1 run return 0
         scoreboard players set @s SCAVENGED 0
-        forgive_cooldown()
+        forgive_cost()
         playsound minecraft:entity.experience_orb.pickup player @a ~ ~ ~ 0.7 1.6
         execute positioned ~ ~1 ~:
             vfx("spark", "gold", size=1.2)
@@ -307,8 +313,9 @@ def make_outlaw():
     # -------------------------------------------------------------- Lucky Coin
     LUCKY_COIN = node("acies", "lucky_coin")
 
-    # as a player when an ability of theirs begins, after its cooldown started
-    # (weapons:ability/begin/<n>): 5% chance per level that the cooldown is over at once
+    # as a player when an ability of theirs begins, after its cooldown started or its mana was
+    # spent (weapons:ability/begin/<n>): 5% chance per level that it cost nothing: the
+    # cooldown is over at once, or the mana comes back
     hook("begun", "weapons:node/acies/lucky_coin/begun", LUCKY_COIN)
 
     function weapons:node/acies/lucky_coin/begun:
@@ -319,7 +326,7 @@ def make_outlaw():
         scoreboard players set #lucky.t weapons.calc LUCKY_PER_LEVEL
         scoreboard players operation #lucky.chance weapons.calc *= #lucky.t weapons.calc
         execute if score #lucky.roll weapons.calc > #lucky.chance weapons.calc run return 0
-        forgive_cooldown()
+        forgive_cost()
         playsound minecraft:block.amethyst_block.chime player @a ~ ~ ~ 0.8 1.8
         execute positioned ~ ~1.2 ~:
             vfx("spark", "gold", size=1.0)

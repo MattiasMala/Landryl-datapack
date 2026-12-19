@@ -12,7 +12,7 @@ scoreboard players operation #s.add weapons.calc *= #t weapons.calc
 scoreboard players operation #s.add weapons.calc /= #thousand weapons.calc
 execute if score #s.add weapons.calc matches ..0 run return run scoreboard players set #s.add weapons.calc 0
 function weapons:ability/range/caster
-execute if score #range weapons.calc matches 100 run tag @e[distance=..5, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+execute if score #range weapons.calc matches 100 run tag @e[distance=..5, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.target
 execute unless score #range weapons.calc matches 100 run function weapons:ability/gravis/unbreakable/burst/nested_execute_0
 scoreboard players set #s.factor weapons.calc 0
 scoreboard players set #s.push weapons.calc 0

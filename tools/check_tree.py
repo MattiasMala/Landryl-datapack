@@ -135,6 +135,8 @@ def bonuses():
     game = tree_game("test_acies")
     bought(game, "acies", "sleight_of_hand", 3)
     check("sleight of hand: -3% Spell Cooldown per level", stat(game, "spellCooldown"), -9)
+    bought(game, "acies", "slip_away", 2)
+    check("slip away: -5% Spell Cost per level (its style's abilities cost mana, not cooldowns)", stat(game, "spellCost"), -10)
     bought(game, "acies", "killer_instinct", 2)
     check("a passive that is not a plain bonus changes no sub effect", [stat(game, key) for key in ("criticalRate", "criticalDamageBonus", "airDamage")], [0, 0, 0])
 
@@ -166,25 +168,24 @@ def hover_texts():
     acting = ("+2% Critical Rate per level.", "Every third stab of your main attack strikes twice.", "A stab at a weak point: 180% damage, always a critical hit.",
               "the enemy takes at once 40% of the damage you dealt to it meanwhile.", "+6% damage per level to enemies below half health.",
               "bursts: enemies within 3 blocks take half of the killing blow.", "Your critical hits deal 30% more damage. Your other hits deal 20% less.",
-              "stays for 4 s: enemies in it take 40% damage each second.", "+6% Spell Range per level.", "-5% Spell Cooldown per level.",
-              "-3% Spell Cooldown per level.", "the cooldown of your next ability is 15% shorter per level.", "+8 Max Mana per level.")
+              "stays for 4 s: enemies in it take 40% damage each second.", "+6% Spell Range per level.", "-5% Spell Cost per level.",
+              "-3% Spell Cooldown per level.", "your next ability costs 15% less per level: its cooldown, or its mana.", "+8 Max Mana per level.")
     check("hover text: no node says it changes nothing any more", [not_yet(text) for text in acting], [False] * len(acting))
     for category in CATEGORIES:
         tree_shown = (PACK / f"data/weapons/function/tree/{category}/open.mcfunction").read_text(encoding="utf-8")
         check(f"hover text: every node of the {category} tree is in the game", NOT_YET in tree_shown, False)
 
-    # an ability says what casting it costs: its mana where it costs some, its cooldown always
+    # an ability says what casting it costs: its mana, or its cooldown, never both
     def costs(text, window=140):
         end = shown.index(text) + len(text)
         return ("Mana:" in shown[end:end + window], "Cooldown:" in shown[end:end + window])
 
-    check("hover text: an ability that costs mana says it, with its cooldown",
-          costs("Appear behind an enemy within 10 blocks. Your next stab deals 150% damage."), (True, True))
+    check("hover text: an ability that costs mana says its mana, and no cooldown",
+          costs("Appear behind an enemy within 10 blocks. Your next stab deals 150% damage."), (True, False))
     check("hover text: one that costs none says only its cooldown",
           costs("A stab at a weak point: 180% damage, always a critical hit."), (False, True))
     check("hover text: the numbers come from landryl/abilities.py",
-          (f"Mana: {ability_mana('acies', 'shadowstep', 4)}" in shown, f"Cooldown: {ability_cooldown('acies', 'shadowstep', 4) / 20:g} s" in shown,
-           f"Cooldown: {ability_cooldown('acies', 'puncture', 4) / 20:g} s" in shown), (True, True, True))
+          (f"Mana: {ability_mana('acies', 'shadowstep', 4)}" in shown, f"Cooldown: {ability_cooldown('acies', 'puncture', 4) / 20:g} s" in shown), (True, True))
 
 
 # =============================================================== icons of the abilities and ultimates

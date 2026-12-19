@@ -35,7 +35,7 @@ from beet import Enchantment, ErrorMessage, Predicate
 from landryl.abilities import ABILITIES, ABILITY_OBJECTIVES, CAST_BUFFER, CHANNEL_DEBOUNCE, CHANNEL_RELEASE, CHANNEL_REPEAT, MOTION_ENCHANTMENT, SELF_IS_ALLY, WET_PREDICATE, impulse_number, motion_enchantment
 from landryl.nodes import MADE
 from landryl.abilities import SLOT_KEYS, SUPER_FULL, SUPER_PER_HIT, SUPER_PER_TICK, ULTIMATES, ability_cooldown, ability_number, panel_text, slot_objective
-from landryl.abilities import MANA, MANA_ABILITIES, MANA_MAX, MANA_REGEN, MANA_REGEN_TICKS, MANA_STEAL_TICKS, MANA_UNIT, SPELL_COST_LEAST, ability_mana, mana_short_objective
+from landryl.abilities import MANA, MANA_ABILITIES, MANA_MAX, MANA_REGEN, MANA_REGEN_TICKS, MANA_STEAL_TICKS, MANA_UNIT, RECAST, SPELL_COST_LEAST, ability_mana, mana_short_objective, recast_objective
 from landryl.abilities import CHARGE_CIRCLE, CHARGE_ORB, CHARGE_RING, CHARGE_RINGS, CHARGE_SOUNDS, CHARGE_SPARK, CHARGE_SPARK_TICKS, CHARGING, SPELL_COOLDOWN_LEAST, ULTIMATE_HOLD, charge_places
 from landryl.abilities import SPELL_DURATION_LEAST, SPELL_EFFICIENCY_LEAST, SPELL_EFFICIENCY_MOST, SPELL_RANGE_LEAST, SPELL_RANGE_MOST
 from landryl.palette import PALETTES, STYLE_PALETTES, dust_colour
@@ -47,7 +47,7 @@ from weapons:tree import load_trees
 from weapons:vfx import effect_number, vfx
 
 CAST = []  # (category, key) of each ability and ultimate made: its number is its place + 1
-RECASTS = {}  # (category, key): the scoreboard that lets the ability skip its cooldown
+RECASTS = {}  # (category, key): a scoreboard that lets an ability with a cooldown skip it
 CHARGES = {}  # (category, key) of an ultimate: the palette of its charge
 TIMERS = []  # (objective, function run every tick it counts, function run when it ends)
 MARKS = []  # (objective, function run every tick it counts, function run when it ends)
@@ -111,8 +111,12 @@ def made(category_name, node_key, kind, listed):
 def ability(category_name, node_key, recast=None):
     """An ability: the caller defines weapons:ability/<category>/<key>/start, which runs as
     the player, at their position, with a weapon of the category in the hand. `recast`: a
-    scoreboard of the player; while it is 1 or more the ability does not wait for its cooldown."""
+    scoreboard of the player; while it is 1 or more the ability does not wait for its cooldown.
+    One that costs mana has no cooldown; its score is the guard of RECAST instead (its
+    cooldown objective still exists for the HUD, and is never set)."""
     OBJECTIVES.append(cooldown_objective(category_name, node_key))
+    if ability_mana(category_name, node_key, tree_entry(category_name, node_key).node.cost):
+        OBJECTIVES.append(recast_objective(category_name, node_key))
     if recast:
         RECASTS[(category_name, node_key)] = recast
     return made(category_name, node_key, "ability", ABILITIES)
@@ -340,11 +344,11 @@ def thing_hit(factor, push=0, away=True):
 
 def around(blocks, label="weapons.target"):
     """The enemies within `blocks` of the position of the command get the tag weapons.target,
-    or `label` (walls do not stop it). Further with the Spell Range of who casts: the player
-    running the command, or the owner of the thing or of the hit running it
-    (weapons:ability/range/caster)."""
+    or `label` (walls do not stop it; never a companion of a player). Further with the Spell
+    Range of who casts: the player running the command, or the owner of the thing or of the
+    hit running it (weapons:ability/range/caster)."""
     function weapons:ability/range/caster
-    execute if score #range weapons.calc matches 100 run tag @e[distance=..(blocks), type=!#weapons:not_target, type=!player, tag=!weapons.thing] add label
+    execute if score #range weapons.calc matches 100 run tag @e[distance=..(blocks), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add label
     REACH = round(blocks * 1000)
     RANGED = {"to": label}
     execute unless score #range weapons.calc matches 100:
@@ -517,8 +521,9 @@ def scale_hit(thousandths):
 
 def nearest(blocks, label, without="weapons.nothing"):
     """The enemy nearest to the position of the command, within `blocks`, gets the tag
-    `label`: never an armour stand that is not a training dummy, never one tagged `without`."""
-    tag @e[distance=..(blocks), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!without] add weapons.near
+    `label`: never an armour stand that is not a training dummy, never a companion of a
+    player, never one tagged `without`."""
+    tag @e[distance=..(blocks), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, tag=!without] add weapons.near
     tag @e[type=minecraft:armor_stand, tag=weapons.near, tag=!weapons.dummy] remove weapons.near
     tag @e[tag=weapons.near, sort=nearest, limit=1] add label
     tag @e[tag=weapons.near] remove weapons.near
@@ -526,9 +531,9 @@ def nearest(blocks, label, without="weapons.nothing"):
 
 def enemy_near(blocks):
     """#near: 1 when an enemy (or a training dummy) is within `blocks` of the position of the
-    command."""
+    command; a companion of a player is not one."""
     scoreboard players set #near weapons.calc 0
-    execute if entity @e[distance=..(blocks), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing] run scoreboard players set #near weapons.calc 1
+    execute if entity @e[distance=..(blocks), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] run scoreboard players set #near weapons.calc 1
     execute if entity @e[distance=..(blocks), type=minecraft:armor_stand, tag=weapons.dummy] run scoreboard players set #near weapons.calc 1
 
 
@@ -647,24 +652,30 @@ def make_abilities():
                 NOT_FULL = {"text": f"Your super is not full: {NAME} has to wait.", "color": "red"}
                 execute unless score @s IN_USE matches (CAST_STYLE) run return run title @s actionbar NOT_IN_USE
                 execute unless score @s weapons.super matches (SUPER_FULL).. unless entity @s[gamemode=creative] run return run title @s actionbar NOT_FULL
+            elif MANA_COST:
+                # an ability that costs mana has no cooldown, only the guard (landryl/abilities.py
+                # RECAST): asked for again within it, nothing, silently (a held Q or F repeats
+                # like a typed letter); in creative too (a held key repeats there the same).
+                # The test panel (/test below) has no guard: it casts at every click
+                GUARD = recast_objective(CATEGORY, KEY)
+                execute if score @s GUARD matches 1.. run return 0
+                # the mana (weapons:ability/mana/*): checked here, spent where it starts; in
+                # creative (and from the test panel) nothing waits for it
+                NOT_MANA = {"text": f"Not enough mana for {NAME}.", "color": "red"}
+                NOT_HEALTH = {"text": f"Not enough health for {NAME}.", "color": "red"}
+                scoreboard players set #mana_need weapons.calc 0
+                execute unless entity @s[gamemode=creative] run function f"weapons:ability/mana/need/{CAST_NUMBER}"
+                execute if score #mana_need weapons.calc matches 1 run return run title @s actionbar NOT_MANA
+                execute if score #mana_need weapons.calc matches 2 run return run title @s actionbar NOT_HEALTH
             else:
                 COOLING = cooldown_objective(CATEGORY, KEY)
                 NOT_READY = {"text": f"{NAME} is not ready yet.", "color": "red"}
-                RECAST = RECASTS.get((CATEGORY, KEY))
+                RECAST_SCORE = RECASTS.get((CATEGORY, KEY))
                 # in creative the cooldown and the super are shown and spent alike, but nothing waits for them
-                if RECAST:
-                    execute if score @s COOLING matches 1.. unless score @s RECAST matches 1.. unless entity @s[gamemode=creative] run return run title @s actionbar NOT_READY
+                if RECAST_SCORE:
+                    execute if score @s COOLING matches 1.. unless score @s RECAST_SCORE matches 1.. unless entity @s[gamemode=creative] run return run title @s actionbar NOT_READY
                 else:
                     execute if score @s COOLING matches 1.. unless entity @s[gamemode=creative] run return run title @s actionbar NOT_READY
-                if MANA_COST:
-                    # the mana (weapons:ability/mana/*): checked here, spent where the cooldown
-                    # starts; in creative (and from the test panel) nothing waits for it
-                    NOT_MANA = {"text": f"Not enough mana for {NAME}.", "color": "red"}
-                    NOT_HEALTH = {"text": f"Not enough health for {NAME}.", "color": "red"}
-                    scoreboard players set #mana_need weapons.calc 0
-                    execute unless entity @s[gamemode=creative] run function f"weapons:ability/mana/need/{CAST_NUMBER}"
-                    execute if score #mana_need weapons.calc matches 1 run return run title @s actionbar NOT_MANA
-                    execute if score #mana_need weapons.calc matches 2 run return run title @s actionbar NOT_HEALTH
             scoreboard players set #cast_real weapons.calc 1
             scoreboard players set #ability weapons.calc CAST_NUMBER
             return run function weapons:ability/cast
@@ -678,18 +689,21 @@ def make_abilities():
             scoreboard players set @s weapons.casting CAST_NUMBER
             if IS_ULTIMATE:
                 execute if score #cast_real weapons.calc matches 1 run scoreboard players set @s weapons.super 0
+            elif MANA_COST:
+                # no cooldown starts: the guard does (every start, the test panel's too), and
+                # the mana is spent; what was spent is kept for a refund
+                GUARD_SCORE = recast_objective(CATEGORY, KEY)
+                scoreboard players set @s GUARD_SCORE RECAST
+                scoreboard players set @s MANA_SPENT 0
+                scoreboard players set @s TOLL_SPENT 0
+                execute if score #cast_real weapons.calc matches 1 run function f"weapons:ability/mana/cost/{CAST_NUMBER}"
+                execute if score #cast_real weapons.calc matches 1 run function weapons:ability/mana/spend
             else:
                 BEGIN_COOLDOWN = cooldown_objective(CATEGORY, KEY)
                 COOLDOWN_TICKS = ability_cooldown(CATEGORY, KEY, CAST_ENTRY.node.cost)
                 scoreboard players set #cooldown weapons.calc COOLDOWN_TICKS
                 function weapons:ability/cooldown/start
                 scoreboard players operation @s BEGIN_COOLDOWN = #cooldown weapons.calc
-                if MANA_COST:
-                    # the mana is spent with the cooldown; what was spent is kept for a refund
-                    scoreboard players set @s MANA_SPENT 0
-                    scoreboard players set @s TOLL_SPENT 0
-                    execute if score #cast_real weapons.calc matches 1 run function f"weapons:ability/mana/cost/{CAST_NUMBER}"
-                    execute if score #cast_real weapons.calc matches 1 run function weapons:ability/mana/spend
             BEGUN_ULTIMATE = int(IS_ULTIMATE)
             scoreboard players set #cast.number weapons.calc CAST_NUMBER
             scoreboard players set #cast.ultimate weapons.calc BEGUN_ULTIMATE
@@ -729,21 +743,15 @@ def make_abilities():
             execute if score #ability weapons.calc matches (START_NUMBER) run return run function f"weapons:ability/begin/{START_NUMBER}"
 
     # --- an ability that found nothing to act on gives back what it cost: its cooldown, the
-    # super of an ultimate, and the mana (or the health of Blood Pact) it spent
-    for back_index, back_made in enumerate(CAST):
-        if tree_entry(back_made[0], back_made[1]).node.kind != "ultimate" and ability_mana(back_made[0], back_made[1], tree_entry(back_made[0], back_made[1]).node.cost):
-            BACK_NUMBER = back_index + 1
-            BACK_COOLDOWN = cooldown_objective(back_made[0], back_made[1])
-            function f"weapons:ability/mana/back/{BACK_NUMBER}":
-                scoreboard players set @s BACK_COOLDOWN 0
-                function weapons:ability/mana/refund
+    # super of an ultimate, or the mana (or the health of Blood Pact) it spent; the guard of
+    # an ability that costs mana is not given back: it still waits for it
     function weapons:ability/refund:
         for refund_index, refund_made in enumerate(CAST):
             REFUND_NUMBER = refund_index + 1
             if tree_entry(refund_made[0], refund_made[1]).node.kind == "ultimate":
                 execute if score @s weapons.casting matches (REFUND_NUMBER) if score @s weapons.cast_real matches 1 run return run scoreboard players set @s weapons.super SUPER_FULL
             elif ability_mana(refund_made[0], refund_made[1], tree_entry(refund_made[0], refund_made[1]).node.cost):
-                execute if score @s weapons.casting matches (REFUND_NUMBER) run return run function f"weapons:ability/mana/back/{REFUND_NUMBER}"
+                execute if score @s weapons.casting matches (REFUND_NUMBER) run return run function weapons:ability/mana/refund
             else:
                 REFUND_COOLDOWN = cooldown_objective(refund_made[0], refund_made[1])
                 execute if score @s weapons.casting matches (REFUND_NUMBER) run return run scoreboard players set @s REFUND_COOLDOWN 0
@@ -751,9 +759,10 @@ def make_abilities():
     # --- mana (landryl/abilities.py, docs/spells "Mana"): a pool on every player (weapons.mana,
     # thousandths of a point; the most of it, weapons.mana_max, in points, is set by
     # weapons:player/passives: the base of the player level plus the sub effect Max Mana). An
-    # ability of MANA_ABILITIES costs mana by the cost of its node and keeps three quarters of
-    # its cooldown (landryl/abilities.py ability_mana, ability_cooldown); the cost is checked
-    # where the cooldown is and spent where the cooldown starts.
+    # ability of MANA_ABILITIES costs mana by the cost of its node and has no cooldown at all
+    # (landryl/abilities.py ability_mana, ability_cooldown): only the guard of RECAST, set
+    # where a cooldown would start. The cost is checked where a cooldown would be checked and
+    # spent where the ability starts.
     # as a player whose ability costs #mana_cost points: × (100 + their Spell Cost)%, never
     # below SPELL_COST_LEAST percent of what is written, then what the nodes change (hook
     # mana: Arcane Surge, Rainmaker, Scavenger; #mana.ability names the ability)
@@ -809,7 +818,7 @@ def make_abilities():
         scoreboard players operation @s weapons.hp -= #mana.toll weapons.calc
         execute if score @s weapons.hp matches ..0 run scoreboard players set @s weapons.hp 1
 
-    # as a player whose ability gives back what it cost (weapons:ability/mana/back/<n>)
+    # as a player whose ability gives back the mana (or the health) it spent; its guard stays
     function weapons:ability/mana/refund:
         scoreboard players operation @s MANA += @s MANA_SPENT
         scoreboard players set @s MANA_SPENT 0
@@ -1022,32 +1031,33 @@ def make_abilities():
                 SPARK_PLACE = spark_count % len(spark_places)
                 execute if score @s weapons.sneak_t matches (SPARK_TICK) run function f"weapons:ability/charge/spark/{palette_name}/{SPARK_PLACE}"
 
-    # --- the test panel's button: every cooldown over, the super and the mana full
+    # --- the test panel's button: every cooldown and guard over, the super and the mana full
     function weapons:ability/ready:
         for ready_made in CAST:
             if tree_entry(ready_made[0], ready_made[1]).node.kind == "ability":
-                READY_COOLDOWN = cooldown_objective(ready_made[0], ready_made[1])
-                scoreboard players set @s READY_COOLDOWN 0
+                if ability_mana(ready_made[0], ready_made[1], tree_entry(ready_made[0], ready_made[1]).node.cost):
+                    READY_GUARD = recast_objective(ready_made[0], ready_made[1])
+                    scoreboard players set @s READY_GUARD 0
+                else:
+                    READY_COOLDOWN = cooldown_objective(ready_made[0], ready_made[1])
+                    scoreboard players set @s READY_COOLDOWN 0
         scoreboard players set @s weapons.super SUPER_FULL
         function weapons:ability/mana/fill
         tellraw @s {"text": "Every ability is ready, the super and the mana are full.", "color": "aqua"}
 
-    # --- the cooldowns and the super of the players, every tick (a timer of Arcane Surge
-    # runs weapons:ability/cooldowns/hasten: the cooldowns go down more)
+    # --- the cooldowns, the guards and the super of the players, every tick
     function weapons:ability/cooldowns:
         for cooling_made in CAST:
             if tree_entry(cooling_made[0], cooling_made[1]).node.kind == "ability":
-                COOLING_TICKS = cooldown_objective(cooling_made[0], cooling_made[1])
-                execute as @a if score @s COOLING_TICKS matches 1.. run scoreboard players remove @s COOLING_TICKS 1
+                if ability_mana(cooling_made[0], cooling_made[1], tree_entry(cooling_made[0], cooling_made[1]).node.cost):
+                    GUARD_TICKS = recast_objective(cooling_made[0], cooling_made[1])
+                    execute as @a if score @s GUARD_TICKS matches 1.. run scoreboard players remove @s GUARD_TICKS 1
+                else:
+                    COOLING_TICKS = cooldown_objective(cooling_made[0], cooling_made[1])
+                    execute as @a if score @s COOLING_TICKS matches 1.. run scoreboard players remove @s COOLING_TICKS 1
         execute as @a unless score @s weapons.super matches -2147483648.. run scoreboard players set @s weapons.super 0
         execute as @a if score @s weapons.super matches ..(SUPER_FULL - 1) run scoreboard players add @s weapons.super SUPER_PER_TICK
         execute as @a if score @s weapons.super matches (SUPER_FULL + 1).. run scoreboard players set @s weapons.super SUPER_FULL
-    function weapons:ability/cooldowns/hasten:
-        for hasten_made in CAST:
-            if tree_entry(hasten_made[0], hasten_made[1]).node.kind == "ability":
-                HASTENED = cooldown_objective(hasten_made[0], hasten_made[1])
-                execute if score @s HASTENED matches 1.. run scoreboard players remove @s HASTENED 2
-                execute if score @s HASTENED matches ..-1 run scoreboard players set @s HASTENED 0
 
     # --- as the owner of a hit that hurt an enemy (weapons:combat/hit): the super fills by the
     # factor of the hit (#p.factor, thousandths)
@@ -1211,7 +1221,7 @@ def make_abilities():
         execute store result storage weapons:tmp ranged.far double 0.001 run scoreboard players get #reach weapons.calc
         function weapons:ability/around/tag with storage weapons:tmp ranged
     function weapons:ability/around/tag:
-        $tag @e[distance=..$(far), type=!#weapons:not_target, type=!player, tag=!weapons.thing] add $(to)
+        $tag @e[distance=..$(far), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add $(to)
     # as a player who leaves a thing that lasts: its life (#t.life, ticks) × (100 + their Spell Duration)%
     function weapons:ability/duration/life:
         scoreboard players set #t weapons.calc 100

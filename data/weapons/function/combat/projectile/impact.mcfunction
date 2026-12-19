@@ -1,10 +1,10 @@
 function weapons:combat/projectile/load
-execute if score #p.burst weapons.calc matches 2 at @e[tag=weapons.target, sort=nearest, limit=1] run tag @e[distance=..2, type=!#weapons:not_target, type=!player] add weapons.burst
-execute if score #p.burst weapons.calc matches 2 unless entity @e[tag=weapons.target] run tag @e[distance=..2, type=!#weapons:not_target, type=!player] add weapons.burst
-execute if score #p.burst weapons.calc matches 3 at @e[tag=weapons.target, sort=nearest, limit=1] run tag @e[distance=..3, type=!#weapons:not_target, type=!player] add weapons.burst
-execute if score #p.burst weapons.calc matches 3 unless entity @e[tag=weapons.target] run tag @e[distance=..3, type=!#weapons:not_target, type=!player] add weapons.burst
-execute if score #p.burst weapons.calc matches 4 at @e[tag=weapons.target, sort=nearest, limit=1] run tag @e[distance=..4, type=!#weapons:not_target, type=!player] add weapons.burst
-execute if score #p.burst weapons.calc matches 4 unless entity @e[tag=weapons.target] run tag @e[distance=..4, type=!#weapons:not_target, type=!player] add weapons.burst
+execute if score #p.burst weapons.calc matches 2 at @e[tag=weapons.target, sort=nearest, limit=1] run tag @e[distance=..2, type=!#weapons:not_target, type=!player, tag=!weapons.companion] add weapons.burst
+execute if score #p.burst weapons.calc matches 2 unless entity @e[tag=weapons.target] run tag @e[distance=..2, type=!#weapons:not_target, type=!player, tag=!weapons.companion] add weapons.burst
+execute if score #p.burst weapons.calc matches 3 at @e[tag=weapons.target, sort=nearest, limit=1] run tag @e[distance=..3, type=!#weapons:not_target, type=!player, tag=!weapons.companion] add weapons.burst
+execute if score #p.burst weapons.calc matches 3 unless entity @e[tag=weapons.target] run tag @e[distance=..3, type=!#weapons:not_target, type=!player, tag=!weapons.companion] add weapons.burst
+execute if score #p.burst weapons.calc matches 4 at @e[tag=weapons.target, sort=nearest, limit=1] run tag @e[distance=..4, type=!#weapons:not_target, type=!player, tag=!weapons.companion] add weapons.burst
+execute if score #p.burst weapons.calc matches 4 unless entity @e[tag=weapons.target] run tag @e[distance=..4, type=!#weapons:not_target, type=!player, tag=!weapons.companion] add weapons.burst
 tag @e[tag=weapons.burst] add weapons.target
 tag @e[tag=weapons.burst] remove weapons.burst
 execute if score #p.burst weapons.calc matches 1.. run tag @e[type=minecraft:armor_stand, tag=weapons.target, tag=!weapons.dummy] remove weapons.target

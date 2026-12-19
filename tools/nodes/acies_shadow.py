@@ -10,8 +10,9 @@ from pathlib import Path
 from check_abilities import CRIT, EVENTS, PLAIN, WEAPON, amounts, effects_made, let_go, model_of, move_to, named, numbers, play, swing, taunts, things
 from game.player import Game
 from game.report import check, near
+from landryl.abilities import MANA_REGEN, MANA_UNIT, ability_mana
 from landryl.combat import cooldown_ticks
-from landryl.moves import ANIMATIONS, LINGER_TICKS
+from landryl.moves import ANIMATIONS, LINGER_TICKS, MOVES, move_id
 from landryl.palette import PALETTES
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -132,24 +133,41 @@ def echo_of_night():
 # =============================================================== One by One
 def one_by_one():
     c = node_numbers()
-    cooling = "weapons.cd.acies.shadowstep"
+    free = "weapons.a.one_by_one_free"
+    cost = ability_mana("acies", "shadowstep", 4) * MANA_UNIT
 
-    # a kill within 3 s of Shadowstep readies it again, once: the second kill finds no step
+    # a kill within 3 s of Shadowstep earns one free step, once: the second kill earns nothing
     game = play("acies", "shadowstep", nodes=["one_by_one"])
+    game.world.set_score(game.player, "weapons.id.manaRegen", -MANA_REGEN)  # the pool stands still
+    full = game.score("weapons.mana_max") * MANA_UNIT
     game.mob(0, 6, health=1.0, name="prey")
     game.cast("shadowstep")
     game.tick()
-    check("one by one: the step starts on cooldown", game.score(cooling) > 0, True)
+    check("one by one: the step spends its mana, and starts no cooldown (it has none)",
+          (full - game.score("weapons.mana"), game.score("weapons.cd.acies.shadowstep")), (cost, None))
     swing(game)  # the stab from behind kills the prey
-    check("one by one: a kill within 3 s of Shadowstep makes it ready again", game.score(cooling), 0)
-    game.world.set_score(game.player, cooling, 100)
+    check("one by one: a kill within 3 s of Shadowstep makes the next one cost no mana", game.score(free), 1)
+    game.world.set_score(game.player, free, 0)
     game.mob(0, -2, health=1.0, name="second")  # 2 blocks ahead of the turned player
-    before = game.world.tick
     swing(game)
-    check("one by one: one kill, one step: a second kill readies nothing",
-          game.score(cooling), 100 - (game.world.tick - before))
+    check("one by one: one kill, one step: a second kill earns nothing", game.score(free) or 0, 0)
 
-    # a kill after the 3 s readies nothing
+    # the free step: cast with the mana short, and nothing spent
+    game = play("acies", "shadowstep", nodes=["one_by_one"])
+    game.world.set_score(game.player, "weapons.id.manaRegen", -MANA_REGEN)
+    game.mob(0, 6, health=1.0, name="prey")
+    game.cast("shadowstep")
+    game.tick()
+    swing(game)  # the kill earns the free step
+    game.world.set_score(game.player, "weapons.rc.acies.shadowstep", 0)  # the guard is over by then in a real fight
+    game.world.set_score(game.player, "weapons.mana", 0)
+    game.mob(0, 2, health=1.0, name="next")
+    game.cast("shadowstep", wait=True)
+    game.tick(count=3)
+    check("one by one: the free step is cast with no mana at all, spends none, and is used up",
+          (game.score("weapons.mana"), game.score(free)), (0, 0))
+
+    # a kill after the 3 s earns nothing
     game = play("acies", "shadowstep", nodes=["one_by_one"])
     game.mob(0, 6, name="prey")
     game.cast("shadowstep")
@@ -157,7 +175,7 @@ def one_by_one():
     move_to(game, 0, 0, yaw=0)
     game.mob(0, 2, health=1.0, name="late")
     swing(game)
-    check("one by one: a kill after the 3 s readies nothing", game.score(cooling) > 0, True)
+    check("one by one: a kill after the 3 s earns nothing", game.score(free) or 0, 0)
 
     # a kill by the double does not count (its hits carry #p.image)
     game = play("acies", "shadow_double", nodes=["one_by_one", "shadowstep"])
@@ -169,7 +187,7 @@ def one_by_one():
     game.tick(count=20)  # the step runs its timer; the double stabs the victim dead
     check("one by one: the double made the kill", len(hits_on(game, "victim")) >= 1, True)
     check("one by one: a kill by the double does not count",
-          (game.score(cooling) > 0, game.score("weapons.a.one_by_one") > 0), (True, True))
+          (game.score(free) or 0, game.score("weapons.a.one_by_one") > 0), (0, True))
 
     # Vanishing Strike starts the timer too
     game = Game(WEAPON["acies"], nodes=["vanishing_strike", "one_by_one"])
@@ -186,7 +204,7 @@ def one_by_one():
     game.cast("shadowstep")
     game.tick()
     swing(game)
-    check("one by one: nothing without the node", game.score(cooling) > 0, True)
+    check("one by one: nothing without the node", game.score(free) or 0, 0)
 
 
 # =============================================================== Dark Pool
@@ -548,6 +566,197 @@ def shadow_double_display():
     check("and they go right after it, none left behind", [e for e in game.world.entities if "weapons.d_umbral" in e.tags], [])
 
 
+# =============================================================== Shadow Double: where it aims
+def game_eye(kind):
+    """The eye height of an entity, read from the game's own entity dimensions: where a look
+    of that entity goes from (Entity.lookAt with the anchor eyes)."""
+    from game import jvm
+    jvm.start()
+    from net.minecraft.core.registries import BuiltInRegistries
+    from net.minecraft.resources import Identifier
+    dims = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("minecraft", kind)).getDimensions()
+    for field in dims.getClass().getDeclaredFields():
+        field.setAccessible(True)
+        if str(field.getName()) == "eyeHeight":
+            return round(float(field.get(dims)), 4)
+    raise AssertionError(f"the {kind}'s dimensions declare no eye height")
+
+
+def eye_look(game, from_pos, from_eye, to_entity):
+    """(yaw, pitch) of a look from the eyes at a spot to an entity's eyes: how a player
+    standing there and looking at that entity is turned."""
+    origin = (from_pos[0], from_pos[1] + from_eye, from_pos[2])
+    return game.world.look(origin, (to_entity.pos[0], to_entity.pos[1] + to_entity.eye, to_entity.pos[2]))
+
+
+def move_aim(move_name, tick):
+    """The aim a weapon display is turned by from its player's view at a tick of a move, as
+    the image functions apply it (weapons:move/image/run/<move>, written from the same spans)."""
+    for move in MOVES:
+        if move.name != move_name:
+            continue
+        yaw, pitch = 0.0, 0.0
+        for span in move.frames.aims():
+            if span.first <= tick <= span.last:
+                yaw, pitch = span.yaw, span.pitch
+        return (yaw, pitch)
+    raise AssertionError(f"no move named {move_name}")
+
+
+def image_aim(game, image):
+    """The aim the image's display was last turned by: the move the image is in, at the tick
+    its last pass applied (weapons:move/image/pass raises weapons.move_t after it)."""
+    playing = game.world.score(image, "weapons.move")
+    for move in MOVES:
+        if move_id(move.name) == playing:
+            return move_aim(move.name, (game.world.score(image, "weapons.move_t") or 1) - 1)
+    raise AssertionError(f"the image is in no move ({playing})")
+
+
+def wrap(yaw):
+    return (yaw + 180.0) % 360.0 - 180.0
+
+
+def aimed_cast(key, ahead, raise_prey=0.0, ticks=1):
+    """A double at (0.5, 64, 0.5) repeating one cast, the enemy `ahead` blocks in front of it
+    (raised or lowered by `raise_prey`), the owner 12 blocks behind looking away, the double's
+    own stabs held back so only the repeat turns it, for `ticks` ticks (a flurry runs until
+    its first stab has landed). An enemy out of the double's own reach would make it walk
+    after it between two ticks, turned level: its dash, which keeps its look, holds it still
+    for the test where no gate of the repeat itself does."""
+    held = key == "blade_flurry"
+    game = with_double(["blade_flurry"] if held else [])
+    double = things(game, "weapons.double")[0]
+    prey = game.mob(0, ahead, name="prey")
+    if raise_prey:
+        prey.pos = (prey.pos[0], prey.pos[1] + raise_prey, prey.pos[2])
+    move_to(game, 0, -12, yaw=180.0)
+    game.world.set_score(double, "weapons.a.image_wait", 999)
+    if held:
+        game.cast(key)
+    else:
+        game.cast(key, test=True)
+    if not held and math.hypot(ahead, raise_prey) > numbers("acies")["DOUBLE_REACH"] and key not in ("whirling_blades", "killing_spree", "shadowstep"):
+        game.world.set_score(double, "weapons.a.double_dash", 999)
+    for _ in range(EVENTS["acies_flurry"][0] + 2 if held else ticks):
+        game.tick()
+        game.world.set_score(double, "weapons.a.image_wait", 999)
+    return game, double, prey
+
+
+def effect_pitches(game, caster, prey):
+    """(sprite, kind, pitch) of every effect display made at the caster or on who it fights,
+    gone or not (an effect keeps the turn it was made with unless its own animation turns it)."""
+    found = set()
+    for made, at in effects_made(game):
+        if made.vehicle is caster or made.vehicle is prey or math.dist(at, caster.pos) <= 8.0:
+            (name, kind, _), _ = effect_signature(made)
+            found.add((name, kind, round(made.rot[1], 1)))
+    return found
+
+
+def shadow_double_aims():
+    """The double repeats an ability turned as a player who looks at that enemy would be:
+    the look goes from its eyes to the target's eyes (tp ... facing anchored at the eyes;
+    without the anchor the game measures the look from the feet, Entity.lookAt with the
+    source anchor, and everything the double shows aims up). Its weapon display takes that
+    look plus the aim of the move, as a player's own takes the player's look; an effect
+    that takes the turn of who makes it takes that look too, and one a player's cast makes
+    level (the spin, the blades, the stance) is level on the double, and stays level."""
+    # the expected pitch is worked out from the game's own eye heights: the model stands
+    # as the game does
+    check("aims: the model's mannequin and zombie have the game's eye heights",
+          (round(game_eye("mannequin"), 3), round(game_eye("zombie"), 3)), (1.62, 1.74))
+
+    for key in ("puncture", "whirling_blades", "eviscerate", "riposte", "fan_of_knives", "shadowstep", "umbral_blades", "death_sentence", "killing_spree", "nightfall", "blade_flurry"):
+        for ahead in (2, 4):
+            if key == "blade_flurry" and ahead == 4:
+                continue  # the flurry's own reach is shorter: the fallback is checked below
+            # the spree blinks and stabs, and the riposte answers, inside the first tick:
+            # their display is placed on the second
+            game, double, prey = aimed_cast(key, ahead, ticks=2 if key in ("killing_spree", "riposte") else 1)
+            # the double teleports behind its target for these: the look goes from where it lands
+            spot = double.pos if key in ("shadowstep", "killing_spree") else (0.5, 64.0, 0.5)
+            wanted = eye_look(game, spot, double.eye, prey)
+            near(f"aims {key} at {ahead} blocks: the double looks at its target as a player would, from its eyes", double.rot, wanted, 0.02)
+            if key == "shadowstep":
+                continue  # the step shows no move of its own: nothing but the turn
+            shown_displays = image_displays(game, double)
+            check(f"aims {key} at {ahead} blocks: a weapon display is out", len(shown_displays), 1)
+            if shown_displays:
+                aim = image_aim(game, double)
+                near(f"aims {key} at {ahead} blocks: its weapon display has the pitch a player's would have (the look from the eyes plus the aim of the move)",
+                     shown_displays[0].rot, (wrap(wanted[0] + aim[0]), wanted[1] + aim[1]), 0.1)
+
+    # with nobody near, the double stabs along the flurry the way its owner looks (the
+    # rotation of a rotate is read in the context of the command: the owner's own)
+    game = with_double(["blade_flurry"])
+    double = things(game, "weapons.double")[0]
+    move_to(game, 0, -12, yaw=180.0)
+    game.world.set_score(double, "weapons.a.image_wait", 999)
+    game.cast("blade_flurry")
+    for _ in range(EVENTS["acies_flurry"][0] + 2):
+        game.tick()
+        game.world.set_score(double, "weapons.a.image_wait", 999)
+    near("aims blade_flurry with nobody near: the double stabs the way its owner looks", double.rot, (-180.0, 0.0), 0.02)
+
+    # the look follows an enemy higher and one lower than the double, as a player's would
+    for label, raised in (("higher", 2.0), ("lower", -2.0)):
+        game, double, prey = aimed_cast("puncture", 3, raise_prey=raised)
+        wanted = eye_look(game, (0.5, 64.0, 0.5), double.eye, prey)
+        near(f"aims at an enemy {label} than the double: the look follows, from the eyes", double.rot, wanted, 0.02)
+
+    # the double's weapon display through a whole move, tick by tick: the look plus the aim
+    # of each tick, as a player's own display takes the player's look through the poses
+    game, double, prey = aimed_cast("puncture", 2)
+    wanted = eye_look(game, (0.5, 64.0, 0.5), double.eye, prey)
+    seen, said = [], []
+    for display_tick in range(ANIMATIONS["acies_puncture"].end + 1):
+        found = image_displays(game, double)
+        if found:
+            seen.append((round(found[0].rot[0], 2), round(found[0].rot[1], 2)))
+            aim = move_aim("acies_puncture", display_tick)
+            said.append((round(wrap(wanted[0] + aim[0]), 2), round(wanted[1] + aim[1], 2)))
+        game.tick()
+        game.world.set_score(double, "weapons.a.image_wait", 999)
+    check("aims puncture, tick by tick: the display is out through the whole animation", len(seen), ANIMATIONS["acies_puncture"].end + 1)
+    check("aims puncture, tick by tick: the display holds the look from the eyes plus the aim of the move through the whole animation", seen, said)
+
+    # the beams made at the double go the way it looks, as the player's own go the way the
+    # player looks: the thrust of Puncture, the needle of the flurry
+    for key, beam in (("puncture", "thrust"), ("blade_flurry", "thrust")):
+        game, double, prey = aimed_cast(key, 2)
+        wanted = eye_look(game, (0.5, 64.0, 0.5), double.eye, prey)
+        found = [pitch for name, kind, pitch in effect_pitches(game, double, prey) if name == beam and kind == "beam"]
+        check(f"aims {key}: the {beam} beam of the double goes the way it looks ({round(wanted[1], 1)} degrees), not up from the feet",
+              found, [round(wanted[1], 1)])
+
+    # what a player's own cast makes level is level on the double too, and stays level: the
+    # blades of Umbral Blades ride it level while they turn
+    for ahead in (2, 4):
+        game, double, prey = aimed_cast("umbral_blades", ahead)
+        blades = [e for e in game.world.entities if "weapons.d_umbral" in e.tags]
+        check(f"aims umbral blades at {ahead} blocks: the blades ride the double", [e.vehicle is double for e in blades], [True])
+        turning = []
+        last_yaw = blades[0].rot[0]
+        for _ in range(6):
+            game.tick()
+            game.world.set_score(double, "weapons.a.image_wait", 999)
+            turned = round((blades[0].rot[0] - last_yaw) % 360.0, 2)
+            last_yaw = blades[0].rot[0]
+            turning.append((turned > 0.0, round(blades[0].rot[1], 2), blades[0].vehicle is double))
+        check(f"aims umbral blades at {ahead} blocks: they turn and stay level through every tick", turning, [(True, 0.0, True)] * 6)
+
+    # the spin of Whirling Blades is level on the double, as on the player, while the double
+    # keeps its look through the dash
+    game, double, prey = aimed_cast("whirling_blades", 4)
+    wanted = eye_look(game, (0.5, 64.0, 0.5), double.eye, prey)
+    spins = [e.rot[1] for e, at in effects_made(game) if effect_signature(e)[0][0] == "spin" and math.dist(at, (0.5, 64.0, 0.5)) <= 8.0]
+    check("aims whirling blades: the spin that rides the double is level", spins, [0.0])
+    game.tick(count=2)
+    near("aims whirling blades: the double keeps the look of a player through its dash", (double.rot[1],), (wanted[1],), 0.02)
+
+
 # =============================================================== Shadow Double: what is seen
 def shown_as_player(label, key, enemy_offset, perch, extra=()):
     """One ability cast with a double out: what the double shows is what the player's own
@@ -664,4 +873,4 @@ def shadow_double_seen():
         check(f"{label}: the new double replaces it, at the player", ([len(doubles)], [math.dist(doubles[0].pos, game.player.pos) < 1.0]), ([1], [True]))
 
 
-CASES = [lurker, echo_of_night, one_by_one, dark_pool, unseen, shadow_double_fights, shadow_double_repeats, shadow_double_display, shadow_double_seen]
+CASES = [lurker, echo_of_night, one_by_one, dark_pool, unseen, shadow_double_fights, shadow_double_repeats, shadow_double_display, shadow_double_aims, shadow_double_seen]

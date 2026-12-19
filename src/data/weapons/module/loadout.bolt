@@ -22,7 +22,8 @@
 #                                           the ability chosen) holds nothing
 #   weapons:loadout/<cat>/put/<slot>/<n>    ability n into a slot: one that was in another slot
 #                                           swaps with what this one had and keeps its energy,
-#                                           a new one starts with none (its whole cooldown)
+#                                           a new one starts with none (its whole cooldown; one
+#                                           that costs mana has none and is ready at once)
 #   weapons:loadout/<cat>/swap/<a>/<b>      two slots swap what they hold
 #   weapons:loadout/<cat>/use/<style>       the ultimate of a style in use; one that takes the
 #                                           place of another starts the super from empty (also
@@ -239,7 +240,8 @@ def make_loadout():
                             execute if score @s OTHER_SLOT matches (PUT_NUMBER) run scoreboard players set #fresh weapons.calc 0
                             execute if score @s OTHER_SLOT matches (PUT_NUMBER) run scoreboard players operation @s OTHER_SLOT = @s PUT_SLOT
                     scoreboard players set @s PUT_SLOT PUT_NUMBER
-                    execute if score #fresh weapons.calc matches 1 run scoreboard players set @s PUT_COOLING PUT_COOLDOWN
+                    if PUT_COOLDOWN:
+                        execute if score #fresh weapons.calc matches 1 run scoreboard players set @s PUT_COOLING PUT_COOLDOWN
                     playsound minecraft:item.armor.equip_generic master @s ~ ~ ~ 1 1.2
         for first_slot in range(1, 4):
             for second_slot in range(first_slot + 1, 4):
@@ -350,12 +352,14 @@ def make_loadout():
             scoreboard players set @s PICKED 0
             function SHOW
 
-        # --- a weapon of this category in the hand after one of another: every ability anew
+        # --- a weapon of this category in the hand after one of another: every ability with a
+        # cooldown anew; one that costs mana has none and is ready at once
         function f"{PREFIX}/restart":
             for restart_entry in numbered:
-                RESTART_COOLING = f"weapons.cd.{category_name}.{restart_entry.key}"
                 RESTART_COOLDOWN = ability_cooldown(category_name, restart_entry.key, restart_entry.node.cost)
-                scoreboard players set @s RESTART_COOLING RESTART_COOLDOWN
+                if RESTART_COOLDOWN:
+                    RESTART_COOLING = f"weapons.cd.{category_name}.{restart_entry.key}"
+                    scoreboard players set @s RESTART_COOLING RESTART_COOLDOWN
 
         # --- an ability just bought in the skill tree, into the first empty slot
         for fill_entry in numbered:

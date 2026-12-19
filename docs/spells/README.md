@@ -243,7 +243,7 @@ note of the game, and heard). Whether they should get something is **Open**.
 effects. The texts of the nodes are **Proposed**; where a text leaves room, the reading below
 was chosen to build it and is **Proposed** too. Every number a text does not give is to tune:
 they are the constants at the top of `src/data/weapons/function/ability/<category>.mcfunction`.
-What 23 of them cost beside their cooldown: [mana](#mana).
+23 of them cost [mana](#mana) instead of a cooldown: an ability has one price or the other, never both.
 
 #### Casting an ability
 
@@ -258,7 +258,9 @@ slot then an ability the same; an ability that is in a slot already only changes
 slots clicked one after the other swap what they hold, each with its energy, empty or not.
 What starts anew: every ability of a weapon when a weapon of another category is taken in
 hand (their whole cooldowns); the ability put into a slot; the super when the ultimate in use
-changes (empty). An ability bought in the skill tree goes by itself into the first empty
+changes (empty). An ability that costs [mana](#mana) has no cooldown to start and is ready at
+once in all of these: the mana is the player's, not the weapon's. An ability bought in the
+skill tree goes by itself into the first empty
 slot, as an ultimate bought becomes the one in use. In creative the abilities and the
 ultimate wait for nothing, neither their cooldown, nor the mana, nor the super: all three
 are still shown and spent.
@@ -295,12 +297,13 @@ For testing, also (**Proposed**):
 Rules shared by the abilities, all **Proposed**:
 
 - **Cooldowns** (the designer asked for them; the values are **Proposed**, to tune): by the
-  cost of the node, 4 → 8 s, 5 → 12 s, 6 → 16 s (`COOLDOWN_BY_COST` in `landryl/abilities.py`);
-  an ability that costs [mana](#mana) keeps three quarters of that: 6, 9 and 12 s.
-  Cast with its node while it cools down, an ability says so in red and does nothing. The test
-  panel (`/test`) does not wait for it but starts it. An ability that finds nothing to act on
-  (Shadowstep, Smite, Death Grip, Sniper's Mark, Hawk Strike, Kill Command with no enemy) gives
-  its cooldown and its mana back. The cooldown of the weapon does not start with an ability.
+  cost of the node, 4 → 8 s, 5 → 12 s, 6 → 16 s (`COOLDOWN_BY_COST` in `landryl/abilities.py`).
+  Only an ability that costs no [mana](#mana) has one: one price or the other, never both
+  (**Decided**). Cast with its node while it cools down, an ability says so in red and does
+  nothing. The test panel (`/test`) does not wait for it but starts it. An ability that finds
+  nothing to act on (Shadowstep, Smite, Death Grip, Sniper's Mark, Hawk Strike, Kill Command
+  with no enemy) gives its cooldown or its mana back. The cooldown of the weapon does not
+  start with an ability.
 - **The way of a teleport** (**Decided** by the designer: nothing is passed through, fences
   included; the shape of the test is **Proposed**): an ability that teleports the player (the
   step behind an enemy of Shadowstep, Killing Spree, Vanishing Strike and Slide Cut; Blink;
@@ -341,8 +344,17 @@ Rules shared by the abilities, all **Proposed**:
   0.6 s unless the attack button was held: Arcane Missiles fired 3 missiles instead of 25.
 - **A hit of an ability** is a hit of the weapon in the hand times the % of the text: the
   same roll, critical hit, enchantments and element wheel as an attack.
-- **Enemies** are everything but the players and what the abilities leave in the world;
-  other players are never hurt. Armor stands count only when they are training dummies.
+- **Enemies** are everything but the players, what the abilities leave in the world, and the
+  companions of the players; other players are never hurt. Armor stands count only when they
+  are training dummies. A companion (tag `weapons.companion`) is never a target of a player
+  or of what belongs to a player: it takes no hit and nothing that comes with one, no pick,
+  mark, burn, push, drag or lure of the pack lands on it, and a view line, a projectile and
+  a melee ray go past it as if it were not there: the enemy behind it is the one taken
+  (**Decided** by the designer for the wild animals of Wild Call; **Proposed** for the other
+  companions, which the pack already spared in most places). What the pack cannot stop is
+  the game's own: a blow of the bare hand or of an item that is not of the pack (on a wild
+  ally or a called wolf it deals no damage through their Resistance, but it still knocks
+  them back), and the blast of real TNT (Chain Reaction lights the map's own TNT blocks).
 - **Allies** are the other players and the pets, summons and copies of any player: the wolf of
   Call Wolf, the doubles of Shadow Double, the images of Blink (tag `weapons.companion`;
   **Decided** by the designer). One of them heals a share of its own max health. The hawk and
@@ -372,15 +384,15 @@ Rules shared by the abilities, all **Proposed**:
 
 #### Mana
 
-**Decided** (the designer): some abilities need a cooldown and mana, the others only a
-cooldown; which ones, and the balance, were left to choose. The rule chosen (**Proposed**):
-magic costs mana, a technique of the weapon does not. An ability costs mana when what it does
-is conjured (light, shadow, souls, water, lightning, fire, the arcane, a totem); a blow, a
-cut, a shot, a throw, a dash or a guard made with the weapon and the body, a gadget (a trap,
-a mine, a ballista), a shout and an order to an animal cost only their cooldown. An ultimate
-never costs mana: the super pays for it. 23 of the 54 abilities cost mana
-(`MANA_ABILITIES`, `landryl/abilities.py`); every number below is in that file, never typed
-twice.
+**Decided** (the designer): an ability has a cooldown or a mana cost, never both. An
+ultimate costs no mana: only its super, which is what the designer calls its cooldown. Which
+abilities cost mana was left to choose; the rule chosen (**Proposed**): magic costs mana, a
+technique of the weapon does not. An ability costs mana when what it does is conjured
+(light, shadow, souls, water, lightning, fire, the arcane, a totem); a blow, a cut, a shot,
+a throw, a dash or a guard made with the weapon and the body, a gadget (a trap, a mine, a
+ballista), a shout and an order to an animal wait for their cooldown instead. 23 of the 54
+abilities cost mana (`MANA_ABILITIES`, `landryl/abilities.py`); every number below is in
+that file, never typed twice.
 
 - **The pool** (`weapons.mana`, thousandths of a point; the most of it: `weapons.mana_max`,
   points): the base mana of the player level, 100 at level 1 to 200 at the highest level,
@@ -388,51 +400,67 @@ twice.
   full; when the most goes down the pool is cut to it (`weapons:player/passives`).
 - **Regen** (**Proposed**, to tune): 25 mana every 5 s plus the sub effect Mana Regen (never
   below nothing in all), × (100% + the Intelligence passive of the armour: +0.5% a point,
-  +50% at most), given a little every tick so the line of the HUD rises smoothly
+  +50% at most), given a little every tick so the mana bar of the HUD rises smoothly
   (`weapons:ability/mana/regen`).
 - **Mana Steal** ("/3s"): once every 3 s, a hit of the player that hurts an enemy gives that
   much mana, built as Life Steal is (`weapons:ability/mana/steal`).
 - **Spell Cost** (%): the cost × (100 + it)%, never less than 30% of what is written: the
   −70% cap (`weapons:ability/mana/cost`).
-- **Costs and cooldowns** (**Proposed**, to tune): 20, 30 or 40 mana by the cost of the node
-  (4, 5, 6), and the ability keeps three quarters of the cooldown of its cost: 6, 9 and 12 s
-  where a technique waits 8, 12 and 16 (`MANA_BY_COST`, `MANA_COOLDOWN`). With mana to spend
-  a caster casts more often than a fighter; over a long fight mana is the limit: three
-  spells of 20, 30 and 40 cast every 12 s spend 7.5 mana a second, and 5 come back.
-- **Casting:** an ability that costs mana is cast only with that much mana, as it is cast
-  only with its cooldown over; else the action bar says "Not enough mana" in red, the way it
-  says one is not ready (with Blood Pact: "Not enough health"). The mana is spent where the
-  cooldown starts, and an ability that found nothing to act on gives it back with the
-  cooldown. An ability to hold pays when it starts. The test panel needs no mana; in
+- **Costs** (**Proposed**, to tune): 20, 30 or 40 mana by the cost of the node (4, 5, 6),
+  and no cooldown at all (`MANA_BY_COST`; `ability_cooldown` returns 0 and the cooldown
+  score is never set). The numbers stand alone because a point of mana buys what it bought
+  before: 2.5 mana pay for one second of the cooldown a technique of the same node cost
+  waits (20 for 8 s, 30 for 12 s, 40 for 16 s). Three techniques cast as their cooldowns
+  come back are worth 7.5 mana a second together, and the regen gives 5: a caster who puts
+  nothing into mana casts two thirds of what a fighter does in a long fight, starts it with
+  a full pool (worth 20 to 40 s of regen) to spend at once, and reaches the fighter with the
+  Intelligence passive at its most (+50% regen) or with the sub effect Mana Regen. What the
+  rule changes is only that the pool can be spent as fast as the moves allow.
+- **The guard** (`RECAST`, 20 ticks, **Proposed**, to tune): a held Q or F repeats like a
+  typed letter (an event every tick or two after a wait of about half a second), and with no
+  cooldown a key held a moment too long would cast until the mana is gone. So an ability
+  that costs mana does nothing, silently (no message, no sound, nothing spent), when it is
+  asked for again within `RECAST` ticks of its own last start; then it can be cast again,
+  also by a key still held: one cast a second. It has its own score
+  (`weapons.rc.<category>.<key>`), which is not a cooldown: nothing shows it, the sub effect
+  Spell Cooldown does not touch it, and an ability that found nothing to act on and gave its
+  mana back still waits for it. It holds in creative too (a held key repeats there the
+  same); the test panel has no guard: it casts at every click.
+- **Casting:** an ability that costs mana is cast only with that much mana, as one with a
+  cooldown is cast only with it over; else the action bar says "Not enough mana" in red, the
+  way the other says it is not ready (with Blood Pact: "Not enough health"). The mana is
+  spent when the ability starts, and an ability that found nothing to act on gives it back
+  (not the guard). An ability to hold pays when it starts. The test panel needs no mana; in
   creative nothing waits for it, and what there is is still spent and shown, as the cooldown
   and the super are.
 - **What the player reads:** the hover text of an ability in the skill tree, in the loadout
-  and in the test panel says its mana where it costs some ("Mana: 30"), and its cooldown in
-  seconds for every ability.
+  and in the test panel says its one price: "Mana: 30" for one that costs mana, "Cooldown:
+  12 s" for one that waits, never both.
 - **The HUD** reads `weapons.mana`, `weapons.mana_max` and `weapons.mana_short.<1-3>`: 1
   while the ability in that slot, for the weapon in the hand, costs more than the player can
   pay, after everything that changes its cost; 0 when it can be paid, costs none, or the
   slot is empty.
 
-The 23, with their mana and cooldown, beside the ones that cost only a cooldown:
+The 23 that cost mana, beside the ones that wait for a cooldown:
 
-| Tree | Costs mana (cooldown) | Only a cooldown |
+| Tree | Costs mana (no cooldown) | Has a cooldown (no mana) |
 |---|---|---|
-| Acies | Shadowstep (20 mana, 6 s), Shadow Double (30 mana, 9 s), Umbral Blades (40 mana, 12 s) | Puncture (8 s), Whirling Blades (12 s), Eviscerate (16 s), Blade Flurry (8 s), Riposte (12 s), Fan of Knives (16 s) |
-| Gladius | Judgment (20 mana, 6 s), Consecration (30 mana, 9 s), Divine Storm (40 mana, 12 s), Wind Slash (20 mana, 6 s) | Mortal Strike (8 s), Sweeping Edge (12 s), Sunder (16 s), Dash Strike (12 s), Rising Cut (16 s) |
-| Gravis | Ancestral Totem (30 mana, 9 s), Thunderclap (40 mana, 12 s) | Leap Slam (8 s), Bloodthirst (12 s), Intimidating Cry (16 s), Bull Rush (8 s), Brace (12 s), Challenge (16 s), Fissure (8 s) |
-| Hasta | Reap (20 mana, 6 s), Death Grip (30 mana, 9 s), Soul Rend (40 mana, 12 s), Whirlpool (30 mana, 9 s), Storm Lance (40 mana, 12 s) | Harpoon (8 s), Wildfire Trap (12 s), Spearfield (16 s), Riptide (8 s) |
+| Acies | Shadowstep (20 mana), Shadow Double (30 mana), Umbral Blades (40 mana) | Puncture (8 s), Whirling Blades (12 s), Eviscerate (16 s), Blade Flurry (8 s), Riposte (12 s), Fan of Knives (16 s) |
+| Gladius | Judgment (20 mana), Consecration (30 mana), Divine Storm (40 mana), Wind Slash (20 mana) | Mortal Strike (8 s), Sweeping Edge (12 s), Sunder (16 s), Dash Strike (12 s), Rising Cut (16 s) |
+| Gravis | Ancestral Totem (30 mana), Thunderclap (40 mana) | Leap Slam (8 s), Bloodthirst (12 s), Intimidating Cry (16 s), Bull Rush (8 s), Brace (12 s), Challenge (16 s), Fissure (8 s) |
+| Hasta | Reap (20 mana), Death Grip (30 mana), Soul Rend (40 mana), Whirlpool (30 mana), Storm Lance (40 mana) | Harpoon (8 s), Wildfire Trap (12 s), Spearfield (16 s), Riptide (8 s) |
 | Telum | — | Piercing Shot (8 s), Sniper's Mark (12 s), Barrage (16 s), Call Wolf (8 s), Hawk Strike (12 s), Kill Command (16 s), Explosive Arrow (8 s), Ballista (12 s), Blast Mine (16 s) |
-| Focus | Fireball (20 mana, 6 s), Flame Wall (30 mana, 9 s), Incinerate (40 mana, 12 s), Arcane Missiles (20 mana, 6 s), Blink (30 mana, 9 s), Arcane Orb (40 mana, 12 s), Smite (20 mana, 6 s), Sanctuary (30 mana, 9 s), Divine Ire (40 mana, 12 s) | — |
+| Focus | Fireball (20 mana), Flame Wall (30 mana), Incinerate (40 mana), Arcane Missiles (20 mana), Blink (30 mana), Arcane Orb (40 mana), Smite (20 mana), Sanctuary (30 mana), Divine Ire (40 mana) | — |
 
 To confirm:
 
 - Which abilities cost mana (the rule "magic costs mana" and the list above), and the
-  numbers: 20/30/40, three quarters of the cooldown, the regen of 25 per 5 s.
+  numbers: 20/30/40 with no cooldown, the regen of 25 per 5 s, the guard of a second.
 - `weapons.mana_short` with Blood Pact: the slot is marked when the health cannot pay,
   though no mana is asked for.
-- What only the game can tell: how the pool feels in a long fight, and whether the regen
-  line rises smoothly enough on the HUD.
+- What only the game can tell: how the pool feels in a long fight now that it can be spent
+  as fast as the moves allow, whether one cast a second is the right pace for a held key,
+  and whether the regen bar rises smoothly enough on the HUD.
 
 #### What each ability does
 
@@ -448,8 +476,8 @@ that breaks, the view that shakes ([combat](../combat/README.md#the-weight-of-a-
 | | Outlaw | Blade Flurry | to hold, 3 s at most: stabs of 100%, the wait between two going from 6 ticks down to 3. Let go: one hit on the enemy in front, 50% for each stab made | gold needles; at the end a burst and a cross |
 | | | Riposte | for 1.5 s the next hit from the front deals nothing, and who dealt it, when within 4 blocks, takes 250% as a critical hit | a gold shield in front of the player; it breaks, with a burst, when it parries |
 | | | Fan of Knives | 5 knives 12° apart that fly 20 blocks: each deals 80% to the first enemy it meets | the knives |
-| | Shadow | Shadowstep | behind the enemy looked at within 10 blocks, turned to it, when a body could go in a straight line from the player to the spot behind it (the way of a teleport, above); with no free way the step is refused: the sound of a refusal, and the cooldown is given back. The next attack that hits within 5 s deals 150% | smoke where the player leaves and arrives; a dark cross on the enemy of that attack |
-| | | Shadow Double | an image of the player for 6 s, an ally that fights (**Decided** by the designer: it acts like an ally, and casts what the player casts; how is **Proposed**). The enemies within 8 blocks turn on it. It walks to the nearest enemy within 8 blocks and stabs it by itself at the rhythm of the weapon; it also repeats each stab of the player; every stab of it is 40% of a hit of its owner. With nobody to fight it follows its owner (within 3 blocks; put back at their side when left more than 16 behind). When its owner casts an ability or an ultimate of the Acies tree, it casts it too from where it stands, every time: turned to the enemy nearest to it, or, with none, the way its owner looks, its hits then finding nothing, for 40% ([what each of the twelve becomes](nodes/acies_shadow.md#shadow-double)). One at a time | smoke when it comes and goes; a dark needle for each stab; what it repeats shows exactly what the player's own cast shows — the same sprites, sizes and ticks, at the same height of the body — only in the shadow palette |
+| | Shadow | Shadowstep | behind the enemy looked at within 10 blocks, turned to it, when a body could go in a straight line from the player to the spot behind it (the way of a teleport, above); with no free way the step is refused: the sound of a refusal, and the mana is given back (not the guard). The next attack that hits within 5 s deals 150% | smoke where the player leaves and arrives; a dark cross on the enemy of that attack |
+| | | Shadow Double | an image of the player for 6 s, an ally that fights (**Decided** by the designer: it acts like an ally, and casts what the player casts; how is **Proposed**). The enemies within 8 blocks turn on it. It walks to the nearest enemy within 8 blocks and stabs it by itself at the rhythm of the weapon; it also repeats each stab of the player; every stab of it is 40% of a hit of its owner. With nobody to fight it follows its owner (within 3 blocks; put back at their side when left more than 16 behind). When its owner casts an ability or an ultimate of the Acies tree, it casts it too from where it stands, every time: turned to the enemy nearest to it as a player who looks at it would be (the look goes from its eyes to the enemy's), or, with none, the way its owner looks, its hits then finding nothing, for 40% ([what each of the twelve becomes](nodes/acies_shadow.md#shadow-double)). One at a time | smoke when it comes and goes; a dark needle for each stab; what it repeats shows exactly what the player's own cast shows — the same sprites, sizes and ticks, at the same height of the body — only in the shadow palette |
 | | | Umbral Blades | for 6 s, twice a second, the enemies within 2 blocks of the player take 30% | three blades of shadow circling the player, a spark on each enemy cut |
 | Gladius | Vanguard | Mortal Strike | 220% to every enemy in the sweep of the weapon (150° wide with Wide Arc) | a cut of fire from above, a burst on each enemy |
 | | | Sweeping Edge | 150% to every enemy within 4 blocks, pushed away (2 levels of Knockback) | a ring of fire around the player, a cross on each enemy |
@@ -483,7 +511,7 @@ that breaks, the view that shakes ([combat](../combat/README.md#the-weight-of-a-
 | | | Barrage | 5 arrows, one every 2 ticks, all at the point looked at when it starts: 70% each | golden arrows (3D models), a burst where each lands |
 | | Beastmaster | Call Wolf | a tamed wolf of the game for 30 s: it cannot be hurt and its own bite deals nothing. It attacks what the arrows of the archer hit (made angry at it: it is never hit to send it); while its prey is within 2.5 blocks it deals 50% of the archer's hit, once a second. One at a time | the bow raised high, then brought down: a call; smoke when the wolf comes and goes, claw marks at each bite |
 | | | Hawk Strike | a hawk dives from over the archer on the enemy looked at within 30 blocks: 180%. Then it circles over it for 8 s, and the arrows of the archer deal 20% more to it. One at a time | the bow swung up, then forward at the enemy: the hawk is sent; the hawk (a 3D model: wings folded in the dive, beating while it circles), claw marks at the dive, a talon over the enemy |
-| | | Kill Command | with an enemy looked at within 40 blocks: every pet of the archer (the wolf, the hawk) is on it at once, each for 250% of its damage. The wolf's is 50% of the archer's hit; the texts give the hawk none, so the same is taken | the same swing up and sharp cut down and forward as Hawk Strike; a green burst on the enemy, claw marks for each pet |
+| | | Kill Command | with an enemy looked at within 40 blocks: every pet of the archer (the wolf, the hawk) is on it at once, each for 250% of its damage. The wolf's is 50% of the archer's hit; the texts give the hawk none, so the same is taken. A companion of a player never stops the look and is never the one pointed: the enemy behind it on the view line is the prey, and with none the ability finds nothing and gives its cooldown back | the same swing up and sharp cut down and forward as Hawk Strike; a green burst on the enemy, claw marks for each pet |
 | | Saboteur | Explosive Arrow | an arrow that deals nothing and sticks to the enemy or the block it hits. 1.5 s later: 160% within 3 blocks, plus 30% for each more arrow stuck meanwhile on the same enemy, or within 1.5 blocks on a block | the arrow and its fuse (a 3D model once stuck), sparks; a burst and a ring of fire |
 | | | Ballista | a ballista 2 blocks in front for 15 s: once a second it shoots an arrow with the hit of the archer's weapon at the nearest enemy within 20 blocks. 2 at most: one more takes the place of the oldest | the bow brought down in front, as when setting something on the ground; the ballista (a 3D model) turns to its target; at each shot its arms spring forward, its bolt (a 3D model) flies, then it is wound and loaded again; dust when it goes |
 | | | Blast Mine | a mine is thrown and stays where it lands. When the archer sneaks, each of their mines, armed half a second after it landed, deals 200% within 4 blocks. 4 at most: one more takes the place of the oldest. Gone after 2 minutes | the mine (a 3D model on the ground); a burst and a ring of fire |
@@ -621,11 +649,13 @@ tune (`CHARGE_*` in `landryl/abilities.py`).
   hold counts again from the start for the new weapon (before, the count went on across the
   change).
 
-**The super** (**Proposed**, to tune): one per player, kept across weapons and deaths;
-`SUPER_FULL` 100000 points. It fills by itself (`SUPER_PER_TICK` 28 a tick: full in about 3
-minute) and with the damage dealt: every hit of the pack that hurts an enemy (a training
-dummy too) gives 1% of it for each 100% of the weapon's hit (`SUPER_PER_HIT`, by the factor of
-the hit).
+**The super** (**Decided** by the designer: it is the only price of an ultimate, and it
+fills slowly; the values are **Proposed**, to tune): one per player, kept across weapons and deaths; `SUPER_FULL`
+100000 points. It fills by itself (`SUPER_PER_TICK` 21 a tick: full in about 4 minutes) and
+with the damage dealt: every hit of the pack that hurts an enemy (a training dummy too)
+gives 0.6% of it for each 100% of the weapon's hit (`SUPER_PER_HIT`, by the factor of the
+hit). In a steady fight against one enemy with a weapon of normal speed it is full in about
+a minute.
 
 | Tree | Ultimate | In game | Seen |
 |---|---|---|---|
@@ -645,15 +675,15 @@ the hit).
 | | Stampede | three spectral beasts (lanes 2.4 blocks apart) run 25 blocks ahead in 1 s: 300% once to every enemy in their way, thrown ahead and up | the beasts (3D models: a spectral green bison with horns, its legs in a gallop), dust; claw marks on the enemies |
 | | Blast Rain | on the point looked at within 30 blocks, for 4 s, every 4 ticks a blast at another point within 6 blocks of it (20 blasts, spread evenly): 60% within 2.5 blocks | a circle of fire on the ground; each blast is told 2 blasts before by a beam of fire from the sky (a 3D model) down which an arrow with a bomb (a 3D model) falls from 24 blocks; a burst at each blast, which heaves the ground 3 blocks around it and chips what stands there (nothing is broken) |
 | Focus | Meteor | on the point looked at within 30 blocks a meteor falls in 1.5 s: 500% within 5 blocks; the crater burns 8 s, 40% each second within 4 blocks | the meteor (a 3D model) falling and burning, a circle where it will land; a burst, a ring, the ground heaved 10 blocks around (twice as far as it hits) and what stands there chipped, flames on the crater |
-| | Arcane Surge | for 8 s the cooldowns of the player's abilities go down three times as fast, and their abilities cost no mana | a seal of arcane light at the feet |
+| | Arcane Surge | for 8 s the spells of the player cost no mana | a seal of arcane light at the feet |
 | | Divine Hymn | to hold, 6 s at most: every second the player and the allies within 10 blocks heal 6% of their max health, and the enemies within 10 blocks take 80% | a seal of light at the feet, a ring and a beam of light from the sky on each enemy at each verse (a 3D model), notes |
 
 Where the texts leave the most room, **to confirm**:
 
 - **Army of the Dead, "every enemy that died":** only the ones a hit of the pack killed (the
   pack does not see other deaths).
-- **Arcane Surge, "your spells cost no mana":** read as every ability of the player while the
-  surge lasts, whatever weapon is in the hand.
+- **Arcane Surge, "your spells cost no mana":** read as every ability of the player that
+  costs mana while the surge lasts, whatever weapon is in the hand.
 - **Nightfall, "lose track of you":** the enemies after the player turn on the dark instead.
 - **Unbreakable** ends early with no burst when the item in the hand changes.
 
@@ -670,18 +700,37 @@ its colour rising inside it as the cooldown goes (a newly equipped one starts em
 empty slot is a faint square; with no ultimate in use the line is gold and the diamond stays
 see-through.
 
-**Proposed** (the designer has not seen it), the mana on the HUD: under the super's line a
-thinner one (1 px), as long as it, is the mana of the player out of the most they hold
-(`weapons.mana` / `weapons.mana_max`), filling from left to right in a blue of its own
-(`#2850E0`, deeper than the sky blue, the pale blue and the teal of the styles so it is not
-taken for them; to tune). Its faint track is seen when it is empty, and it stays empty for a
-player whose mana scores were never set. It sits in the room the HUD already had between the
-line and the squares: nothing moved and the HUD kept its size. A slot whose ability costs
-more mana than the player has (`weapons.mana_short.<slot>` at 1) carries a thin edge in that
-blue on its square, its icon dim: off cooldown the square is see-through with its colour
-risen to the top, so it looks neither ready nor cooling down, and over a cooldown the edge
-lies on the rising colour, so both are seen. The mana line shows with every weapon, even one
-of a tree whose abilities cost none: the mana is the player's, not the weapon's.
+**Decided** by the designer (after a capture of Destiny 2's HUD): health and mana are two
+bars beside the abilities, one over the other, together exactly as tall as an ability's
+square, about twice as long as the abilities (the length left to work out), and the super's
+line is longer. How (**Proposed**, every number to tune): the bars sit right of the third
+square after the same 3 px gap the squares keep, health over mana, each 8 px tall with 2 px
+between them (8 + 2 + 8 = 18), filling from left to right one HUD pixel a step (`weapons.hp`
+/ `weapons.max_hp` and `weapons.mana` / `weapons.mana_max`); a bar whose scores are unset or
+0 is empty, one whose score is above its most is full. They are 80 px long: on the capture
+the panel right of the three ability squares is 99 px against their 74, 4/3, and 4/3 of the
+60 px the squares cover with their gaps is 80 (`BAR_LENGTH`, `landryl/hud.py`). The super's
+line reaches the bars' right end, so the whole HUD ends on one vertical line; the thin mana
+line it used to carry under the super's is gone. An empty bar is seen: a dark see-through
+track with a thin light frame, as a square that cools down has; no numbers. Health fills in
+a dark blood red (`#C01828`, to tune), deeper than the Assassin and Berserker reds and the
+oranges of the styles so it reads as health and not as a style; mana keeps its blue
+(`#2850E0`, deeper than the sky blue, the pale blue and the teal of the styles): the two are
+told apart by colour alone. A slot whose ability costs more mana than the player has
+(`weapons.mana_short.<slot>` at 1) carries a thin edge in that blue on its square, its icon
+dim: off cooldown the square is see-through with its colour risen to the top, so it looks
+neither ready nor cooling down, and over a cooldown the edge lies on the rising colour, so
+both are seen. The bars show with every weapon, even one of a tree whose abilities cost no
+mana: the health and the mana are the player's, not the weapon's.
+
+With the bars the HUD is 175 of its own pixels wide; its right edge stands at 50.1% of the
+screen's height from the left side, 28.2% of a 16:9 screen's width. It stays left of the
+game's hotbar and hearts (182 GUI px, centred; the hearts start at its left end): on
+1920 x 1080 the HUD ends at 541 px against a hotbar edge at 778, 687 and 596 px at GUI
+scales 2, 3 and 4; on 2560 x 1440 at the automatic scale (6) it ends at 721 px against 732.
+At twice the abilities (bars of 120 px) it would cross the hotbar at GUI scale 4 on
+1920 x 1080: that is why 4/3 was taken. What only the game can tell: how close the HUD and
+the hotbar feel in play, and whether the bars read at a glance over a busy scene.
 
 Size and place as in Destiny 2, whatever the GUI scale: the HUD is 9.6% of the
 screen's height tall, 3.4% of it from the left side and 9.2% from the bottom (measured on a
@@ -718,17 +767,19 @@ And, since the abilities, the health and [the mana](#mana) read the
 
 | Tree | Passives that act (each level) |
 |---|---|
-| Acies | Quick Draw (+6% Spell Range), Slip Away (−5% Spell Cooldown), Sleight of Hand (−3% Spell Cooldown), Dusk (+8 Max Mana) |
+| Acies | Quick Draw (+6% Spell Range), Slip Away (−5% Spell Cost), Sleight of Hand (−3% Spell Cooldown), Dusk (+8 Max Mana) |
 | Gladius | Second Wind (+12 Life Steal), Devotion (+10 Health Regen), Light Feet (−3% Spell Cooldown), Breath Control (+8 Max Mana) |
 | Gravis | Bloodlust (+10 Life Steal), Recovery (+15 Health Regen), Deep Roots (+8% Spell Duration), Wide Reach (+6% Spell Range) |
 | Hasta | Trapper (−6% Spell Cooldown), Long Arm (+6% Spell Range), Soul Thirst (+10 Life Steal), Sea Legs (+6% Spell Efficiency), Flow (+4 Mana Regen) |
 | Telum | Steady Hand (+8% Spell Range), Fletcher (+8% Spell Homing), Long Leash (+10% Spell Duration), Trainer (−5% Spell Cooldown), Long Fuse (+10% Spell Duration), Wide Blast (+6% Spell Range), Tinkerer (−4% Spell Cooldown) |
 | Focus | Fan the Flames (+8% Spell Duration), Seeker (+10% Spell Homing), Blessing (+8% Spell Efficiency), Vigil (+10 Health Regen), Inner Fire (+8 Max Mana), Deep Well (+10 Max Mana), Flow (+3 Mana Regen), Efficiency (−4% Spell Cost) |
 
-Three of them changed when mana arrived (**Proposed**: their styles' abilities cost no mana,
-so a mana discount was worth nothing there): Sleight of Hand and Tinkerer became bonuses to
-Spell Cooldown instead of Spell Cost, and Cold Blood (below) now shortens the cooldown of the
-next ability after a kill instead of its mana.
+A plain bonus is worth something only where its style reads it (**Proposed**): Sleight of
+Hand and Tinkerer are bonuses to Spell Cooldown, for styles whose abilities wait for
+cooldowns; Slip Away is a bonus to Spell Cost, because the three abilities of its style
+(Shadow) all cost mana and have no cooldown a Spell Cooldown bonus could shorten. The other
+styles whose three abilities all cost mana (Crusader, Reaper, the three of Focus) carry no
+Spell Cooldown bonus.
 
 The 7 passives that are not plain bonuses (Killer Instinct, Footwork, Momentum, Cold Blood,
 Lucky Coin, Kinship, Thick Fur) are with the nodes below.

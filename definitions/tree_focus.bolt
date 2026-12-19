@@ -48,7 +48,7 @@ skill_tree(
             "A3": ability("Incinerate", cost=6, tags="Spell, Channelling", text="Hold to pour out a cone of flame 6 blocks long: 50% damage four times a second, growing to 100% over 3 s."),
         }),
         style("Arcanist", "#B48CF8", "mana is the weapon. Spend it fast, take it back faster, bend space with what is left.", {
-            "U2": ultimate("Arcane Surge", cost=5, tags="Spell, Duration", text="For 8 s your spells cost no mana and their cooldowns run three times as fast."),
+            "U2": ultimate("Arcane Surge", cost=5, tags="Spell, Duration", text="For 8 s your spells cost no mana."),
             "A4": ability("Arcane Missiles", cost=4, tags="Spell, Projectile, Channelling", text="Hold to fire 5 missiles a second that seek the enemy you look at, 35% damage each."),
             "E5": effect("Leyline", cost=3, text="Standing still for 2 s opens a circle under you. In it you gain 5 mana a second and your spells reach 20% farther."),
             "M4": moveset("Arcane Barrage", cost=4, text="Each bolt you fire gives a charge, up to 4. Attack while sneaking to fire them all at once at the enemy you look at, 60% damage each."),

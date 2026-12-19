@@ -1,5 +1,5 @@
 scoreboard players set #near weapons.calc 0
-execute if entity @e[distance=..8, type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing] run scoreboard players set #near weapons.calc 1
+execute if entity @e[distance=..8, type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] run scoreboard players set #near weapons.calc 1
 execute if entity @e[distance=..8, type=minecraft:armor_stand, tag=weapons.dummy] run scoreboard players set #near weapons.calc 1
 execute if score #near weapons.calc matches 0 run return run function weapons:ability/acies/killing_spree/none
 scoreboard players set @s weapons.a.spree 60

@@ -7,5 +7,4 @@ execute if score @s weapons.slot.acies.1 matches 8 run scoreboard players operat
 execute if score @s weapons.slot.acies.3 matches 8 run scoreboard players set #fresh weapons.calc 0
 execute if score @s weapons.slot.acies.3 matches 8 run scoreboard players operation @s weapons.slot.acies.3 = @s weapons.slot.acies.2
 scoreboard players set @s weapons.slot.acies.2 8
-execute if score #fresh weapons.calc matches 1 run scoreboard players set @s weapons.cd.acies.shadow_double 180
 playsound minecraft:item.armor.equip_generic master @s ~ ~ ~ 1 1.2

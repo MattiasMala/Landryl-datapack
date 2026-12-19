@@ -9,8 +9,8 @@ from landryl.combat import PROJECTILE_BURSTS
 
 function weapons:combat/projectile/load
 for burst in PROJECTILE_BURSTS:
-    execute if score #p.burst weapons.calc matches (burst) at @e[tag=weapons.target, sort=nearest, limit=1] run tag @e[distance=..(burst), type=!#weapons:not_target, type=!player] add weapons.burst
-    execute if score #p.burst weapons.calc matches (burst) unless entity @e[tag=weapons.target] run tag @e[distance=..(burst), type=!#weapons:not_target, type=!player] add weapons.burst
+    execute if score #p.burst weapons.calc matches (burst) at @e[tag=weapons.target, sort=nearest, limit=1] run tag @e[distance=..(burst), type=!#weapons:not_target, type=!player, tag=!weapons.companion] add weapons.burst
+    execute if score #p.burst weapons.calc matches (burst) unless entity @e[tag=weapons.target] run tag @e[distance=..(burst), type=!#weapons:not_target, type=!player, tag=!weapons.companion] add weapons.burst
 tag @e[tag=weapons.burst] add weapons.target
 tag @e[tag=weapons.burst] remove weapons.burst
 # in a burst, armor stands only count when they are training dummies

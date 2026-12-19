@@ -4,7 +4,7 @@ scoreboard players set @s weapons.a.vaulting 0
 execute unless score @s weapons.node.hasta.vault matches 1.. run return 0
 execute unless score @s weapons.attack matches 6 run return 0
 function weapons:ability/range/caster
-execute if score #range weapons.calc matches 100 run tag @e[distance=..1.5, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+execute if score #range weapons.calc matches 100 run tag @e[distance=..1.5, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.target
 execute unless score #range weapons.calc matches 100 run function weapons:node/hasta/vault/flight/nested_execute_0
 execute unless entity @e[tag=weapons.target] run return 0
 scoreboard players set #s.factor weapons.calc 1200

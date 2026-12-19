@@ -36,14 +36,14 @@ from game.player import ORIGIN, Game, give  # noqa: E402
 from game.report import check, near, run  # noqa: E402
 from game.world import Context, Entity, snbt  # noqa: E402
 
-from landryl.abilities import ABILITIES, CAST_BUFFER, CHANNEL_DEBOUNCE, CHANNEL_RELEASE, CHANNEL_REPEAT, PITCH_BANDS, PRESETS, SELF_IS_ALLY, impulse_number, pitch_band, travel  # noqa: E402
+from landryl.abilities import ABILITIES, CAST_BUFFER, CHANNEL_DEBOUNCE, CHANNEL_RELEASE, CHANNEL_REPEAT, PITCH_BANDS, PRESETS, RECAST, SELF_IS_ALLY, impulse_number, pitch_band, travel  # noqa: E402
 from landryl.abilities import SUPER_FULL, SUPER_PER_HIT, SUPER_PER_TICK, ULTIMATES, ability_cooldown  # noqa: E402
 from landryl.abilities import COOLDOWN_BY_COST, MANA_ABILITIES, MANA_BASE, MANA_REGEN, MANA_REGEN_TICKS, MANA_UNIT, SPELL_COST_LEAST, ability_mana  # noqa: E402
 from landryl.abilities import SPELL_COOLDOWN_LEAST, SPELL_DURATION_LEAST, SPELL_RANGE_MOST  # noqa: E402
 from landryl.abilities import LOADOUT, LOADOUT_ABILITY, LOADOUT_EMPTY, LOADOUT_OPEN, LOADOUT_PICKED, LOADOUT_SLOT, LOADOUT_ULTIMATE, ULTIMATE_HOLD, ability_number, loadout_value, slot_objective  # noqa: E402
 from landryl.palette import PALETTES, STYLE_PALETTES  # noqa: E402
 from landryl.abilities import CHARGE_RINGS, CHARGE_SPARK_TICKS, CHARGING  # noqa: E402
-from landryl.hud import FILL_STEPS, HUD_WIDTH, MANA_STEPS, READY, SUPER_STEPS, fill_level, mana_level, super_level  # noqa: E402
+from landryl.hud import BAR_BITS, BAR_LEFT, BAR_LENGTH, FILL_STEPS, HUD_WIDTH, LINE_BITS, LINE_X, READY, SUPER_STEPS, fill_level, fill_parts, health_level, mana_level, super_level  # noqa: E402
 from landryl.abilities import MANA, MANA_MAX, MANA_UNIT, mana_short_objective  # noqa: E402
 from landryl.combat import ATTACKS, HEALTH_REGEN_EVERY, LIFE_STEAL_EVERY, PROJECTILE_STEP, PROJECTILE_STEPS, SKILL_CAP, SKILL_PASSIVE, SPELL_HOMING_MOST, cooldown_ticks  # noqa: E402
 from landryl.combat import CHEST_DROP, PROJECTILE_MAX_STEPS  # noqa: E402
@@ -287,11 +287,20 @@ def casting():
         wanted[category] = sorted(re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") for name in re.findall(r'ultimate\("([^"]+)"', text))
     check("every ultimate node of every tree is made", made, wanted)
 
-    # --- mana: an ability of MANA_ABILITIES is cast only with its mana, which is spent where
-    # the cooldown starts and given back with it (docs/spells "Mana"). The regen is frozen
-    # where an exact pool is read (Mana Regen set to -MANA_REGEN: nothing comes back).
+    # --- mana: an ability of MANA_ABILITIES is cast only with its mana, which is spent when
+    # it starts and given back when it finds nothing to act on; it has no cooldown at all,
+    # only the guard of RECAST ticks (docs/spells "Mana"). The regen is frozen where an exact
+    # pool is read (Mana Regen set to -MANA_REGEN: nothing comes back).
     def frozen(game):
         game.world.set_score(game.player, "weapons.id.manaRegen", -MANA_REGEN)
+
+    never_both = []
+    for both_category in ABILITIES:
+        for both_key in ABILITIES[both_category]:
+            both_cost = node_cost(both_category, game_node_name(both_category, both_key))
+            if (ability_mana(both_category, both_key, both_cost) > 0) == (ability_cooldown(both_category, both_key, both_cost) > 0):
+                never_both.append((both_category, both_key))
+    check("mana: each of the 54 abilities has a mana cost or a cooldown, never both", never_both, [])
 
     cost = ability_mana("acies", "shadowstep", node_cost("acies", "Shadowstep"))
     full = MANA_BASE[0] * MANA_UNIT
@@ -304,19 +313,19 @@ def casting():
     game.cast("shadowstep", wait=True)
     game.tick(count=3)
     check("mana: an ability that costs mana is not cast without it, and nothing is taken",
-          (game.score("weapons.cd.acies.shadowstep") or 0, game.score("weapons.mana")), (0, cost * MANA_UNIT - 1))
+          (game.score("weapons.rc.acies.shadowstep") or 0, game.score("weapons.mana")), (0, cost * MANA_UNIT - 1))
     game.world.set_score(game.player, "weapons.mana", cost * MANA_UNIT)
     game.cast("shadowstep", wait=True)
     game.tick(count=3)
-    check(f"mana: with its {cost} mana it is cast, and the mana is spent where the cooldown starts",
-          (game.score("weapons.cd.acies.shadowstep") > 0, game.score("weapons.mana")), (True, 0))
+    check(f"mana: with its {cost} mana it is cast, and the mana is spent when it starts; no cooldown score is set, only the guard",
+          (game.score("weapons.rc.acies.shadowstep") > 0, game.score("weapons.cd.acies.shadowstep"), game.score("weapons.mana")), (True, None, 0))
 
     game = play("acies", "shadowstep")
     frozen(game)
     game.cast("shadowstep")
     game.tick(count=3)
-    check("mana: shadowstep with nobody to step behind gives its mana back with its cooldown",
-          (game.score("weapons.cd.acies.shadowstep"), game.score("weapons.mana")), (0, full))
+    check("mana: shadowstep with nobody to step behind gives its mana back, and still waits for the guard",
+          (game.score("weapons.mana"), game.score("weapons.rc.acies.shadowstep") > 0), (full, True))
 
     game = Game("test_acies")
     frozen(game)
@@ -325,7 +334,7 @@ def casting():
     game.cast("shadowstep", test=True)
     game.tick(count=3)
     check("mana: the test panel needs no mana, and spends none",
-          (game.score("weapons.cd.acies.shadowstep") > 0, game.score("weapons.mana")), (True, 0))
+          (game.score("weapons.rc.acies.shadowstep") > 0, game.score("weapons.mana")), (True, 0))
 
     game = play("acies", "shadowstep")
     frozen(game)
@@ -335,7 +344,43 @@ def casting():
     game.cast("shadowstep", wait=True)
     game.tick(count=3)
     check("mana: creative waits for none, and what there is is still spent",
-          (game.score("weapons.cd.acies.shadowstep") > 0, game.score("weapons.mana")), (True, 0))
+          (game.score("weapons.rc.acies.shadowstep") > 0, game.score("weapons.mana")), (True, 0))
+
+    # --- the guard (RECAST, weapons.rc.<category>.<key>): a held Q or F repeats like a typed
+    # letter, so an ability that costs mana asked for again within RECAST ticks of its own
+    # last start does nothing, silently: no message (the function returns 0), nothing spent
+    game = play("acies", "shadowstep")
+    frozen(game)
+    game.mob(0, 3, name="front")
+    game.cast("shadowstep", wait=True)
+    game.tick()
+    spent = full - game.score("weapons.mana")
+    answered = game.cast("shadowstep", wait=True)
+    game.tick(count=RECAST - 2)
+    check("the guard: cast again inside it, nothing happens and nothing is spent, silently",
+          (answered, full - game.score("weapons.mana"), game.score("weapons.rc.acies.shadowstep") > 0), (0, spent, True))
+    game.tick()
+    game.cast("shadowstep", wait=True)
+    game.tick()
+    check("the guard: the first tick after it, the ability casts again",
+          (full - game.score("weapons.mana"), game.score("weapons.rc.acies.shadowstep") > 0), (2 * spent, True))
+
+    game = play("acies", "shadowstep")
+    frozen(game)
+    game.mob(0, 3, name="front")
+    for _ in range(2 * RECAST + 5):
+        game.cast("shadowstep", wait=True)
+        game.tick()
+    check("the guard: a key held down casts once a second",
+          (full - game.score("weapons.mana")) // (cost * MANA_UNIT), 3)
+
+    # what a cast that fails says: "Not enough mana" belongs to the abilities that cost mana,
+    # "not ready" to the ones with a cooldown (the compiled casts)
+    step_lines = "\n".join(game.world.function("weapons:ability/acies/shadowstep"))
+    wait_lines = "\n".join(game.world.function("weapons:ability/acies/puncture"))
+    check("the cast of an ability that costs mana says only \"Not enough mana\", one with a cooldown only \"not ready\"",
+          ("Not enough mana" in step_lines, "not ready" in step_lines, "not ready" in wait_lines, "Not enough mana" in wait_lines),
+          (True, False, True, False))
 
     # an ability to hold pays when it starts, and nothing more while it goes on
     hold_cost = ability_mana("focus", "incinerate", node_cost("focus", "Incinerate"))
@@ -411,25 +456,25 @@ def cooldowns():
     game.tick(count=10)
     check("a cooldown goes down by one a tick", game.score(cooling), left - 10)
 
-    # --- nothing to act on: the cooldown is given back
-    game = play("acies", "shadowstep")
-    game.cast("shadowstep")
+    # --- nothing to act on: the cooldown is given back (shadowstep costs mana now: its own
+    # refund is in the mana checks of casting())
+    game = play("telum", "sniper_s_mark")
+    game.cast("sniper_s_mark")
     game.tick(count=3)
-    check("shadowstep with nobody to step behind: its cooldown is given back", game.score("weapons.cd.acies.shadowstep"), 0)
+    check("sniper's mark with nobody to mark: its cooldown is given back", game.score("weapons.cd.telum.sniper_s_mark"), 0)
 
-    # --- an ability that costs mana keeps three quarters of the cooldown of its cost: 6, 9
-    # and 12 s where a technique waits 8, 12 and 16
+    # --- an ability that costs mana has no cooldown at all: casting it never sets its
+    # cooldown score, only the guard of RECAST ticks
     check("23 of the 54 abilities cost mana, none of the Telum, every one of the Focus",
           (sum(len(keys) for keys in MANA_ABILITIES.values()), MANA_ABILITIES["telum"], MANA_ABILITIES["focus"]),
           (23, (), ABILITIES["focus"]))
     for mana_category, mana_key in (("acies", "shadowstep"), ("gladius", "wind_slash"), ("gravis", "thunderclap"), ("hasta", "whirlpool"), ("focus", "fireball")):
-        quarters = COOLDOWN_BY_COST[node_cost(mana_category, game_node_name(mana_category, mana_key))] * 3 // 4
         game = play(mana_category, mana_key)
         game.mob(0, 3, name="front")
         game.cast(mana_key)
         game.tick()
-        check(f"{mana_key} costs mana: its cooldown starts at three quarters of its cost's ({quarters} ticks)",
-              game.score(f"weapons.cd.{mana_category}.{mana_key}"), quarters - 1)
+        check(f"{mana_key} costs mana: no cooldown starts, only its guard",
+              (game.score(f"weapons.cd.{mana_category}.{mana_key}"), (game.score(f"weapons.rc.{mana_category}.{mana_key}") or 0) > 0), (None, True))
 
     # --- Dash Strike: the second dash within 3 s of the first one's sweep does not wait for the cooldown
     game = play("gladius", "dash_strike")
@@ -439,7 +484,9 @@ def cooldowns():
     game.tick(count=3)
     check("dash strike: the second dash comes during the cooldown", [move for _, move in game.moves()], ["gladius_dash"] * 2)
 
-    # --- the super: by itself and by the damage dealt
+    # --- the super: by itself and by the damage dealt, at the two rates of landryl/abilities.py
+    check("the super's rates: alone it is full in about 4 minutes, and a hit of 100% gives 0.6% of it",
+          (210 <= SUPER_FULL // SUPER_PER_TICK // 20 <= 270, SUPER_PER_HIT * 1000 // SUPER_FULL), (True, 6))
     game = Game("test_acies")
     game.tick(count=10)
     check("the super fills by itself every tick", game.score("weapons.super"), 10 * SUPER_PER_TICK)
@@ -447,7 +494,7 @@ def cooldowns():
     before, since = game.score("weapons.super"), game.world.tick
     swing(game)
     gained = game.score("weapons.super") - before - (game.world.tick - since) * SUPER_PER_TICK
-    check("a hit of 100% fills 1% more of it", (len(game.hits()), gained), (1, SUPER_PER_HIT))
+    check("a hit of 100% fills 0.6% more of it", (len(game.hits()), gained), (1, SUPER_PER_HIT))
     game.world.set_score(game.player, "weapons.super", SUPER_FULL - 1)
     game.tick(count=3)
     check("never more than full", game.score("weapons.super"), SUPER_FULL)
@@ -549,6 +596,8 @@ def loadout():
     on_slot(game, 2)
     on_ability(game, keys[8])
     check("loadout: a slot first, then an ability: the same", slots(game), [number(keys[4]), number(keys[8]), 0])
+    check("loadout: an ability that costs mana put into a slot is ready at once: no cooldown, no guard",
+          (cooling(game, keys[8]), game.score(f"weapons.rc.acies.{keys[8]}") or 0), (0, 0))
     game.world.set_score(game.player, f"weapons.cd.acies.{keys[4]}", 0)
     on_ability(game, keys[4])
     on_slot(game, 3)
@@ -602,9 +651,9 @@ def loadout():
     check("loadout: the ultimates on top of the columns, the bought ones clickable",
           [f'set {loadout_value(attack, LOADOUT_ULTIMATE + style)}"' in shown for style in range(1, 4)], [False, True, True])
     check("loadout: what was chosen turns white", shown.count('"#FFFFFF"') > str(sent[-2]).count('"#FFFFFF"'), True)
-    check("loadout: the hover text of an ability that costs mana says it, with its cooldown in seconds",
-          (f"Mana: {ability_mana('acies', 'shadowstep', node_cost('acies', 'Shadowstep'))}" in shown,
-           f"Cooldown: {ability_cooldown('acies', 'shadowstep', node_cost('acies', 'Shadowstep')) / 20:g} s" in shown), (True, True))
+    check("loadout: the hover text of an ability that costs mana says its mana and no cooldown; a technique its cooldown in seconds",
+          (f"Mana: {ability_mana('acies', 'shadowstep', node_cost('acies', 'Shadowstep'))}" in shown, "Cooldown: 0 s" in shown,
+           f"Cooldown: {ability_cooldown('acies', 'riposte', node_cost('acies', 'Riposte')) / 20:g} s" in shown), (True, False, True))
 
     # G: a value with no category (category 0) is for the held weapon; any category can be changed
     sent.clear()
@@ -625,16 +674,16 @@ def loadout():
     give(game.player, "test_acies", 3, "hotbar.2")
     game.player.selected = 1
     game.check()
-    check("weapon change: Gladius in the hand after Acies: every Gladius ability starts anew (its whole cooldown)",
-          [game.score(f"weapons.cd.gladius.{key}") for key in gladius_keys], [ability_cooldown("gladius", key, node_cost("gladius", game_node_name("gladius", key))) for key in gladius_keys])
+    check("weapon change: Gladius in the hand after Acies: every Gladius ability with a cooldown starts anew; one that costs mana has none and is ready at once",
+          [game.score(f"weapons.cd.gladius.{key}") or 0 for key in gladius_keys], [ability_cooldown("gladius", key, node_cost("gladius", game_node_name("gladius", key))) for key in gladius_keys])
     for key in keys:
         game.world.set_score(game.player, f"weapons.cd.acies.{key}", 0)
     game.player.selected = 4  # nothing in the hand
     game.check()
     game.player.selected = 0
     game.check()
-    check("weapon change: Gladius, nothing in the hand, then Acies: every Acies ability starts anew",
-          [game.score(f"weapons.cd.acies.{key}") for key in keys], [ability_cooldown("acies", key, node_cost("acies", game_node_name("acies", key))) for key in keys])
+    check("weapon change: Gladius, nothing in the hand, then Acies: every Acies ability with a cooldown starts anew",
+          [game.score(f"weapons.cd.acies.{key}") or 0 for key in keys], [ability_cooldown("acies", key, node_cost("acies", game_node_name("acies", key))) for key in keys])
     for key in keys:
         game.world.set_score(game.player, f"weapons.cd.acies.{key}", 0)
     game.player.selected = 2
@@ -644,7 +693,7 @@ def loadout():
     game.player.selected = 0
     game.check()
     check("weapon change: another Acies, nothing in the hand, Acies again: nothing starts anew",
-          [game.score(f"weapons.cd.acies.{key}") for key in keys], [0] * len(keys))
+          [game.score(f"weapons.cd.acies.{key}") or 0 for key in keys], [0] * len(keys))
 
     # --- the keys: left click, Q and F cast slots 1 to 3; Shift held more than a second the ultimate
     game = Game("test_acies", nodes=[*keys[:3], ultimates[0]], ultimate=1)
@@ -1060,41 +1109,55 @@ def hud():
                 pen += advances[char]
         return glyphs, pen
 
+    def coloured(parts):
+        return [(name, x, READY) for name, x in parts]
+
+    def bar_glyphs(health, mana):
+        """The glyphs of the two bars at a fill each, in order: a track, then the segments of
+        the set bits of the fill, each laid after the last."""
+        parts = [("health_track", BAR_LEFT)] + fill_parts("health", health, BAR_LEFT, BAR_BITS)
+        parts += [("mana_track", BAR_LEFT)] + fill_parts("mana", mana, BAR_LEFT, BAR_BITS)
+        return coloured(parts)
+
+    check("hud: the super's line and the two bars end on the HUD's right edge", (LINE_X + SUPER_STEPS, BAR_LEFT + BAR_LENGTH), (HUD_WIDTH, HUD_WIDTH))
     keys = ABILITIES["acies"][:3]
     ultimate = ULTIMATES["acies"][0]
     game = Game("test_acies", nodes=[keys[0], keys[1], ultimate], ultimate=1)
     cooldown = ability_cooldown("acies", "puncture", node_cost("acies", "Puncture"))
     game.world.set_score(game.player, "weapons.super", SUPER_FULL // 2)
+    game.world.set_score(game.player, "weapons.hp", game.score("weapons.max_hp"))
     game.world.set_score(game.player, f"weapons.cd.acies.{keys[0]}", cooldown // 3)
     for slot in range(3):
         game.world.set_score(game.player, slot_objective("acies", slot + 1), slot + 1)
     glyphs, width = line(game, "weapons:hud/line/acies")
     red = re.search(r'style\("Assassin", "#(\w+)"', (ROOT / "definitions/tree_acies.bolt").read_text(encoding="utf-8")).group(1).lower()
-    check("hud: the super half full in the colour of the ultimate's style, the diamond see-through, the mana of a new player full; an ability cooling down, one ready, one not unlocked", glyphs, [
-        ("line_track", 28, READY), (f"line_{red}_{super_level(SUPER_FULL // 2, SUPER_FULL)}", 28, READY), ("diamond_empty", 0, READY), (f"ultimate_acies_{ultimate}_dim", 6, READY),
-        ("mana_track", 28, READY), (f"mana_{MANA_STEPS}", 28, READY),
-        (f"slot_{red}_{fill_level(cooldown // 3, cooldown)}", 32, READY), (f"icon_acies_{keys[0]}_dim", 34, READY),
-        (f"slot_{red}_{FILL_STEPS}", 53, READY), (f"icon_acies_{keys[1]}_bright", 55, READY),
-        (f"slot_{red}_0", 74, READY), (f"icon_acies_{keys[2]}_dim", 76, READY)])
+    wanted = coloured([("line_track", LINE_X)] + fill_parts(f"line_{red}", super_level(SUPER_FULL // 2, SUPER_FULL), LINE_X, LINE_BITS) + [("diamond_empty", 0), (f"ultimate_acies_{ultimate}_dim", 6)])
+    wanted += bar_glyphs(BAR_LENGTH, BAR_LENGTH)
+    wanted += coloured([
+        (f"slot_{red}_{fill_level(cooldown // 3, cooldown)}", 32), (f"icon_acies_{keys[0]}_dim", 34),
+        (f"slot_{red}_{FILL_STEPS}", 53), (f"icon_acies_{keys[1]}_bright", 55),
+        (f"slot_{red}_0", 74), (f"icon_acies_{keys[2]}_dim", 76)])
+    check("hud: the super half full in the colour of the ultimate's style, the diamond see-through, the health and the mana bars full; an ability cooling down, one ready, one not unlocked", glyphs, wanted)
     check("hud: the line is as wide as the shader expects", width, HUD_WIDTH)
     game.world.set_score(game.player, "weapons.super", SUPER_FULL)
     glyphs, width = line(game, "weapons:hud/line/acies")
-    check("hud: a full super, the line full, the diamond in the colour, the ultimate bright", ([name for name, _, _ in glyphs[:4]], width),
-          (["line_track", f"line_{red}_{SUPER_STEPS}", f"diamond_{red}", f"ultimate_acies_{ultimate}_bright"], HUD_WIDTH))
+    full_line = ["line_track"] + [name for name, _ in fill_parts(f"line_{red}", SUPER_STEPS, LINE_X, LINE_BITS)]
+    check("hud: a full super, the line full to the bars' right end, the diamond in the colour, the ultimate bright", ([name for name, _, _ in glyphs[:len(full_line) + 2]], width),
+          (full_line + [f"diamond_{red}", f"ultimate_acies_{ultimate}_bright"], HUD_WIDTH))
     game = Game("test_acies")
     if game.world.tick % 2:
         game.tick()
     game.world.set_score(game.player, "weapons.pid", 7)
-    # a player whose mana scores are unset (weapons:player/passives sets them: a Game starts
-    # with the pool full): the HUD draws the line empty
-    for unset in (MANA, MANA_MAX):
+    # a player whose mana and health scores are unset (weapons:player/passives and
+    # weapons:health/player set them): the HUD draws both bars empty
+    for unset in (MANA, MANA_MAX, "weapons.hp"):
         game.world.objective(unset).pop(game.world.key(game.player), None)
     glyphs, width = line(game, "weapons:hud/player")
-    check("hud: no ultimate in use and mana scores unset: the empty lines and diamond and three empty slots", ([(name, x) for name, x, _ in glyphs], width),
-          ([("line_track", 28), ("diamond_empty", 0), ("mana_track", 28), ("slot_empty", 32), ("slot_empty", 53), ("slot_empty", 74)], HUD_WIDTH))
+    check("hud: no ultimate in use and the scores of the bars unset: the empty line, diamond and bars and three empty slots", ([(name, x) for name, x, _ in glyphs], width),
+          ([("line_track", 28), ("diamond_empty", 0), ("health_track", BAR_LEFT), ("mana_track", BAR_LEFT), ("slot_empty", 32), ("slot_empty", 53), ("slot_empty", 74)], HUD_WIDTH))
 
-    # the mana line at every fill it can show: the most set but the mana unset, then every
-    # level from empty to full, then more mana than the most (clamped to full)
+    # the mana bar at every fill it can show: the most set but the mana unset, then every
+    # pixel from empty to full, then more mana than the most (clamped to full)
     game = Game("test_acies")
     most = 150
     game.world.objective(MANA).pop(game.world.key(game.player), None)
@@ -1102,8 +1165,8 @@ def hud():
     fills = []
     glyphs, width = line(game, "weapons:hud/line/acies")
     fills.append(([name for name, _, _ in glyphs if name.startswith("mana_")], width))
-    for level in range(MANA_STEPS + 1):
-        mana = -(-level * most * MANA_UNIT // MANA_STEPS)  # the least mana that reaches the level
+    for level in range(BAR_LENGTH + 1):
+        mana = -(-level * most * MANA_UNIT // BAR_LENGTH)  # the least mana that reaches the level
         assert mana_level(mana, most) == level
         game.world.set_score(game.player, MANA, mana)
         glyphs, width = line(game, "weapons:hud/line/acies")
@@ -1112,10 +1175,31 @@ def hud():
     glyphs, width = line(game, "weapons:hud/line/acies")
     fills.append(([name for name, _, _ in glyphs if name.startswith("mana_")], width))
     wanted = [(["mana_track"], HUD_WIDTH), (["mana_track"], HUD_WIDTH)]
-    for level in range(1, MANA_STEPS + 1):
-        wanted.append((["mana_track", f"mana_{level}"], HUD_WIDTH))
-    wanted.append((["mana_track", f"mana_{MANA_STEPS}"], HUD_WIDTH))
-    check("hud: the mana line at every fill (unset, empty, each level, full, more than the most), the line always as wide as the shader expects", fills, wanted)
+    for level in range(1, BAR_LENGTH + 1):
+        wanted.append((["mana_track"] + [name for name, _ in fill_parts("mana", level, BAR_LEFT, BAR_BITS)], HUD_WIDTH))
+    wanted.append((["mana_track"] + [name for name, _ in fill_parts("mana", BAR_LENGTH, BAR_LEFT, BAR_BITS)], HUD_WIDTH))
+    check("hud: the mana bar at every fill (unset, empty, each pixel, full, more than the most), the line always as wide as the shader expects", fills, wanted)
+
+    # the health bar the same way: weapons.hp out of weapons.max_hp, in points
+    game.world.set_score(game.player, "weapons.max_hp", 400)
+    game.world.objective("weapons.hp").pop(game.world.key(game.player), None)
+    fills = []
+    glyphs, width = line(game, "weapons:hud/line/acies")
+    fills.append(([name for name, _, _ in glyphs if name.startswith("health_")], width))
+    for level in range(BAR_LENGTH + 1):
+        hp = -(-level * 400 // BAR_LENGTH)  # the least health that reaches the level
+        assert health_level(hp, 400) == level
+        game.world.set_score(game.player, "weapons.hp", hp)
+        glyphs, width = line(game, "weapons:hud/line/acies")
+        fills.append(([name for name, _, _ in glyphs if name.startswith("health_")], width))
+    game.world.set_score(game.player, "weapons.hp", 800)
+    glyphs, width = line(game, "weapons:hud/line/acies")
+    fills.append(([name for name, _, _ in glyphs if name.startswith("health_")], width))
+    wanted = [(["health_track"], HUD_WIDTH), (["health_track"], HUD_WIDTH)]
+    for level in range(1, BAR_LENGTH + 1):
+        wanted.append((["health_track"] + [name for name, _ in fill_parts("health", level, BAR_LEFT, BAR_BITS)], HUD_WIDTH))
+    wanted.append((["health_track"] + [name for name, _ in fill_parts("health", BAR_LENGTH, BAR_LEFT, BAR_BITS)], HUD_WIDTH))
+    check("hud: the health bar at every fill (unset, empty, each pixel, full, more than the most), the line always as wide as the shader expects", fills, wanted)
 
     # a slot whose ability cannot be paid (weapons.mana_short.<slot> at 1): off cooldown the
     # square see-through with its colour risen to the top, the icon dim and a thin edge in the
@@ -1125,23 +1209,49 @@ def hud():
         game.world.set_score(game.player, slot_objective("acies", slot), slot)
     game.world.set_score(game.player, mana_short_objective(1), 1)
     glyphs, width = line(game, "weapons:hud/line/acies")
-    slots = [(name, x) for name, x, _ in glyphs if x >= 32]
+    slots = [(name, x) for name, x, _ in glyphs if 32 <= x < BAR_LEFT]
     check("hud: a slot too dear and off cooldown does not look ready: the short square, the blue edge, the icon dim; the slot beside it stays ready", (slots, width), ([
         (f"slot_{red}_short", 32), ("mana_edge", 32), (f"icon_acies_{keys[0]}_dim", 34),
         (f"slot_{red}_{FILL_STEPS}", 53), (f"icon_acies_{keys[1]}_bright", 55), ("slot_empty", 74)], HUD_WIDTH))
     game.world.set_score(game.player, f"weapons.cd.acies.{keys[0]}", cooldown // 3)
     glyphs, width = line(game, "weapons:hud/line/acies")
-    slots = [(name, x) for name, x, _ in glyphs if x >= 32]
+    slots = [(name, x) for name, x, _ in glyphs if 32 <= x < BAR_LEFT]
     check("hud: the too-dear edge over a cooldown does not hide it: the colour risen as far as the cooldown went, the edge on top", (slots, width), ([
         (f"slot_{red}_{fill_level(cooldown // 3, cooldown)}", 32), ("mana_edge", 32), (f"icon_acies_{keys[0]}_dim", 34),
         (f"slot_{red}_{FILL_STEPS}", 53), (f"icon_acies_{keys[1]}_bright", 55), ("slot_empty", 74)], HUD_WIDTH))
     game.world.set_score(game.player, mana_short_objective(1), 0)
     game.world.set_score(game.player, f"weapons.cd.acies.{keys[0]}", 0)
     glyphs, width = line(game, "weapons:hud/line/acies")
-    slots = [(name, x) for name, x, _ in glyphs if x >= 32]
+    slots = [(name, x) for name, x, _ in glyphs if 32 <= x < BAR_LEFT]
     check("hud: the short sign gone, the slot ready again", (slots, width), ([
         (f"slot_{red}_{FILL_STEPS}", 32), (f"icon_acies_{keys[0]}_bright", 34),
         (f"slot_{red}_{FILL_STEPS}", 53), (f"icon_acies_{keys[1]}_bright", 55), ("slot_empty", 74)], HUD_WIDTH))
+
+    # a square whose ability has no cooldown (it costs mana instead: after the mana rule its
+    # cooldown score is never set): ready by construction, or the "cannot pay" look, never a
+    # fill line
+    zero = []
+    for category in ABILITIES:
+        text = (ROOT / f"definitions/tree_{category}.bolt").read_text(encoding="utf-8")
+        costs = {re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_"): int(cost) for name, cost in re.findall(r'\("([^"]+)", cost=(\d+)', text)}
+        for key in ABILITIES[category]:
+            if ability_cooldown(category, key, costs[key]) == 0:
+                zero.append((category, key))
+    if zero:
+        category, key = zero[0]
+        game = Game(WEAPON[category], nodes=[key])
+        game.world.set_score(game.player, slot_objective(category, 1), ability_number(category, key))
+        glyphs, width = line(game, f"weapons:hud/line/{category}")
+        slots = [(name, x) for name, x, _ in glyphs if 32 <= x < BAR_LEFT]
+        check("hud: a square whose ability has no cooldown is ready by construction, with no fill line", (slots[0][0].endswith(f"_{FILL_STEPS}"), slots[0][1], slots[1][0], [name for name, _ in slots if re.fullmatch(r"slot_\w+_[0-8]", name)], width),
+              (True, 32, f"icon_{category}_{key}_bright", [], HUD_WIDTH))
+        game.world.set_score(game.player, mana_short_objective(1), 1)
+        glyphs, width = line(game, f"weapons:hud/line/{category}")
+        slots = [(name, x) for name, x, _ in glyphs if 32 <= x < BAR_LEFT]
+        check("hud: too dear with no cooldown: the short square, the blue edge, the icon dim, no fill line", (slots[0][0].endswith("_short"), slots[1][0], slots[2][0], [name for name, _ in slots if re.fullmatch(r"slot_\w+_[0-8]", name)], width),
+              (True, "mana_edge", f"icon_{category}_{key}_dim", [], HUD_WIDTH))
+    else:
+        print("hud: no ability without a cooldown in this build: its square has nothing to show yet")
 
 
 # =============================================================== the ultimates
@@ -1483,18 +1593,22 @@ def ultimates():
     check("meteor: flat in the middle, where the crater burns; heaved out to its rim; no block of the world changed",
           (min(math.hypot(x, z) for x, z in found) > flat if found else None, wide - 1 <= max(math.hypot(x, z) for x, z in found) <= wide + 0.3 if found else None, game.world.blocks == before), (True, True, True))
 
-    # --- Arcane Surge: 8 s, the cooldowns go down three times as fast
+    # --- Arcane Surge: for 8 s the spells of the player cost no mana
     game = ultimate_game("focus", "arcane_surge", nodes=["smite"])
-    game.world.set_score(game.player, "weapons.cd.focus.smite", 1000)
+    game.world.set_score(game.player, "weapons.id.manaRegen", -MANA_REGEN)  # the pool stands still
+    full_pool = game.score("weapons.mana_max") * MANA_UNIT
+    game.mob(0, 4, name="prey")
     game.cast("arcane_surge")
     game.tick(count=begun("focus_surge"))
-    left = game.score("weapons.cd.focus.smite")
-    game.tick(count=10)
-    check("arcane surge: the cooldowns go down three times as fast", left - game.score("weapons.cd.focus.smite"), 30)
+    game.world.set_score(game.player, "weapons.mana", full_pool)
+    game.cast("smite", wait=True)
+    game.tick(count=3)
+    check("arcane surge: while it lasts a spell costs no mana", game.score("weapons.mana"), full_pool)
     game.tick(count=n["SURGE_TICKS"])
-    left = game.score("weapons.cd.focus.smite")
-    game.tick(count=10)
-    check("arcane surge: for 8 s", left - game.score("weapons.cd.focus.smite"), 10)
+    game.cast("smite", wait=True)
+    game.tick(count=3)
+    check("arcane surge: for 8 s: after it a spell pays its mana again",
+          full_pool - game.score("weapons.mana"), ability_mana("focus", "smite", node_cost("focus", "Smite")) * MANA_UNIT)
 
     # --- Divine Hymn: held up to 6 s; each second 6% healed to the player and the allies within 10, 80% to the enemies
     game = ultimate_game("focus", "divine_hymn")
@@ -1694,7 +1808,7 @@ def acies():
     check("shadowstep: a stab that hits nobody does not use it up", [amount for _, _, amount in named(game.hits())], [b * 1500 // 1000])
 
     # the way of the step: a body two blocks tall must be able to go in a straight line from
-    # the player to the spot behind the enemy (weapons:move/way); refused, the cooldown is back
+    # the player to the spot behind the enemy (weapons:move/way); refused, the mana is back
     def across(game, z, height=0, block=None):
         """A line of blocks across the way at z: solid ones `height` high, or one of `block`."""
         for way_x in range(-2, 3):
@@ -1708,23 +1822,23 @@ def acies():
     across(game, 3, height=2)
     game.cast("shadowstep")
     game.tick()
-    check("shadowstep: a wall two blocks high hides the enemy: no step, the cooldown is back",
-          (game.player.pos, game.score("weapons.cd.acies.shadowstep")), ((0.5, 64.0, 0.5), 0))
+    check("shadowstep: a wall two blocks high hides the enemy: no step, the mana is back",
+          (game.player.pos, game.score("weapons.mana") - game.score("weapons.mana_max") * 1000), ((0.5, 64.0, 0.5), 0))
     for barrier in ("minecraft:oak_fence", "minecraft:cobblestone_wall"):
         game = play("acies", "shadowstep")
         game.mob(0, 6, name="prey")
         across(game, 3, block=barrier)
         game.cast("shadowstep")
         game.tick()
-        check(f"shadowstep: {barrier.split(':')[1].replace('_', ' ')} between (the eyes see the enemy): no step, the cooldown is back",
-              (game.player.pos, game.score("weapons.cd.acies.shadowstep")), ((0.5, 64.0, 0.5), 0))
+        check(f"shadowstep: {barrier.split(':')[1].replace('_', ' ')} between (the eyes see the enemy): no step, the mana is back",
+              (game.player.pos, game.score("weapons.mana") - game.score("weapons.mana_max") * 1000), ((0.5, 64.0, 0.5), 0))
     game = play("acies", "shadowstep")
     game.mob(0, 6, name="prey")  # the spot 1.5 past it is inside the wall, the ground past that free
     across(game, 8, height=2)
     game.cast("shadowstep")
     game.tick()
-    check("shadowstep: a wall right behind the enemy: no step, the cooldown is back",
-          (game.player.pos, game.score("weapons.cd.acies.shadowstep")), ((0.5, 64.0, 0.5), 0))
+    check("shadowstep: a wall right behind the enemy: no step, the mana is back",
+          (game.player.pos, game.score("weapons.mana") - game.score("weapons.mana_max") * 1000), ((0.5, 64.0, 0.5), 0))
     game = play("acies", "shadowstep")
     game.mob(0, 6, name="prey")
     across(game, 3, height=1)  # a rise of one block, open above: the way climbs it
@@ -1765,8 +1879,8 @@ def acies():
     game.player.rot = (0.0, -28.0)  # looking up at the enemy
     game.cast("shadowstep")
     game.tick()
-    check("shadowstep: an enemy on a ledge three blocks up with a sheer face: no step, the cooldown is back",
-          (game.player.pos, game.score("weapons.cd.acies.shadowstep")), ((0.5, 64.0, 0.5), 0))
+    check("shadowstep: an enemy on a ledge three blocks up with a sheer face: no step, the mana is back",
+          (game.player.pos, game.score("weapons.mana") - game.score("weapons.mana_max") * 1000), ((0.5, 64.0, 0.5), 0))
     # a diagonal wall of full blocks, three high, corner to corner, crossed square-on: the
     # body's width at the head (ROOM of weapons:move/way) closes the corner gaps for every
     # placement of the crossing line: a sweep over one period of the wall never teleports
@@ -2788,8 +2902,8 @@ def focus():
         game.world.solid.add((0, height, 1))
     game.cast("blink")
     game.tick()
-    check("blink: a wall at the player's face: nothing happens, the cooldown is back",
-          (game.player.pos, game.score("weapons.cd.focus.blink"), things(game, "weapons.image")), ((0.5, 64.0, 0.5), 0, []))
+    check("blink: a wall at the player's face: nothing happens, the mana is back",
+          (game.player.pos, game.score("weapons.mana") - game.score("weapons.mana_max") * 1000, things(game, "weapons.image")), ((0.5, 64.0, 0.5), 0, []))
     # aimed 30 degrees up in the open: the player lands up there, as far as the look goes
     game = play("focus", "blink")
     game.player.rot = (0.0, -30.0)

@@ -8,7 +8,6 @@ execute as @a if score @s weapons.a.spree matches 1.. at @s run function weapons
 execute as @a if score @s weapons.a.spree matches 1.. run scoreboard players remove @s weapons.a.spree 1
 execute as @a if score @s weapons.a.death_from_above_safe matches 1.. run scoreboard players remove @s weapons.a.death_from_above_safe 1
 execute as @a if score @s weapons.a.one_by_one matches 1.. run scoreboard players remove @s weapons.a.one_by_one 1
-execute as @a if score @s weapons.a.surge matches 1.. at @s run function weapons:ability/cooldowns/hasten
 execute as @a if score @s weapons.a.surge matches 1.. run scoreboard players remove @s weapons.a.surge 1
 execute as @a if score @s weapons.a.hallowed matches 1.. run scoreboard players remove @s weapons.a.hallowed 1
 execute as @a if score @s weapons.a.redash matches 1.. run scoreboard players remove @s weapons.a.redash 1

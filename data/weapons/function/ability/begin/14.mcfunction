@@ -1,7 +1,5 @@
 scoreboard players set @s weapons.casting 14
-scoreboard players set #cooldown weapons.calc 180
-function weapons:ability/cooldown/start
-scoreboard players operation @s weapons.cd.focus.flame_wall = #cooldown weapons.calc
+scoreboard players set @s weapons.rc.focus.flame_wall 20
 scoreboard players set @s weapons.a.mana_spent 0
 scoreboard players set @s weapons.a.toll_spent 0
 execute if score #cast_real weapons.calc matches 1 run function weapons:ability/mana/cost/14

@@ -11,9 +11,10 @@
 #                                     ultimate in use; full, the diamond in that colour and the
 #                                     ultimate's icon bright (weapons:hud/super/none: no
 #                                     ultimate in use, the line in NO_ULTIMATE)
-#   weapons:hud/mana                  the mana line, right under the super's: filled with
-#                                     weapons.mana / weapons.mana_max, empty while they are
-#                                     unset (a player who never had mana)
+#   weapons:hud/bars                  the health and mana bars right of the squares: filled
+#                                     with weapons.hp / weapons.max_hp and weapons.mana /
+#                                     weapons.mana_max, empty while a score is unset (a
+#                                     player who never had mana)
 #   weapons:hud/slot/<cat>/<slot>/<n> the square and the icon of ability n in a slot, in the
 #                                     colour of its style
 # Every part of a line starts and ends at its left end (landryl/hud.py HudAssets.at), so a line
@@ -22,7 +23,7 @@
 from landryl.abilities import ABILITIES, SUPER_FULL, ULTIMATES, ability_cooldown, ability_number, slot_objective
 from landryl.abilities import MANA, MANA_MAX, MANA_UNIT, mana_short_objective
 from landryl.combat import ATTACKS
-from landryl.hud import FILL_STEPS, HUD_FONT, HUD_WIDTH, MANA_STEPS, NO_ULTIMATE, READY, SUPER_STEPS, HudAssets, slot_x
+from landryl.hud import BAR_BITS, BAR_LEFT, BAR_LENGTH, FILL_STEPS, HUD_FONT, HUD_WIDTH, LINE_BITS, LINE_X, NO_ULTIMATE, READY, SUPER_STEPS, HudAssets, fill_parts, slot_x
 from landryl.tree import node_objective, ultimate_objective
 from weapons:abilities import cooldown_objective
 from weapons:forge import ASSETS, PREVIEWS, VANILLA
@@ -42,15 +43,34 @@ def append(part):
     data modify storage weapons:hud line append value PART
 
 
+def fill(hud, start, span, bits, glyphs):
+    """The filled part of a line or a bar, at the level in #hud weapons.calc (0 to `span`
+    pixels, clamped here): from `start`, the segment of each set bit of the level laid after
+    the last, then the pen brought back by the same bits (`glyphs`: the segment of each width
+    of `bits`). A texture and four commands a bit instead of one a level."""
+    execute if score #hud weapons.calc matches (span + 1).. run scoreboard players set #hud weapons.calc (span)
+    append(fragment(hud.spacing(start)))
+    scoreboard players operation #hud_bits weapons.calc = #hud weapons.calc
+    for fill_bit in bits:
+        FILL_BIT = fill_bit
+        SEGMENT = fragment(glyphs[fill_bit].char + hud.spacing(-1))
+        execute if score #hud_bits weapons.calc matches (FILL_BIT).. run data modify storage weapons:hud line append value SEGMENT
+        execute if score #hud_bits weapons.calc matches (FILL_BIT).. run scoreboard players remove #hud_bits weapons.calc FILL_BIT
+    scoreboard players operation #hud_bits weapons.calc = #hud weapons.calc
+    for fill_bit in bits:
+        FILL_BIT = fill_bit
+        BACK = fragment(hud.spacing(-fill_bit))
+        execute if score #hud_bits weapons.calc matches (FILL_BIT).. run data modify storage weapons:hud line append value BACK
+        execute if score #hud_bits weapons.calc matches (FILL_BIT).. run scoreboard players remove #hud_bits weapons.calc FILL_BIT
+    append(fragment(hud.spacing(-start)))
+
+
 def super_line(hud, colour):
     """The filled part of the super's line in a colour, at the level in #hud."""
-    for line_step in range(1, SUPER_STEPS + 1):
-        LINE_STEP = line_step
-        LINE_PART = fragment(hud.at(hud.line(colour, line_step)))
-        if line_step == SUPER_STEPS:
-            execute if score #hud weapons.calc matches (LINE_STEP).. run data modify storage weapons:hud line append value LINE_PART
-        else:
-            execute if score #hud weapons.calc matches (LINE_STEP) run data modify storage weapons:hud line append value LINE_PART
+    line_glyphs = {}
+    for line_bit in LINE_BITS:
+        line_glyphs[line_bit] = hud.line_bit(colour, line_bit)
+    fill(hud, LINE_X, SUPER_STEPS, LINE_BITS, line_glyphs)
 
 
 def make_hud():
@@ -62,27 +82,38 @@ def make_hud():
         super_line(hud, NO_ULTIMATE)
         append(EMPTY_DIAMOND)
 
-    # as the player: the mana line under the super's, its track then the filled part at the
-    # level mana / most mana reaches, empty while either score is unset
+    # as the player: the two bars right of the squares, health over mana, each its track then
+    # the filled part, one pixel a step, empty while one of its scores is unset
+    HP = "weapons.hp"
+    MAX_HP = "weapons.max_hp"
+    HEALTH_TRACK = fragment(hud.at(hud.health_track()))
     MANA_TRACK = fragment(hud.at(hud.mana_track()))
-    function weapons:hud/mana:
+    health_glyphs = {}
+    mana_glyphs = {}
+    for bar_bit in BAR_BITS:
+        health_glyphs[bar_bit] = hud.health_bit(bar_bit)
+        mana_glyphs[bar_bit] = hud.mana_bit(bar_bit)
+    function weapons:hud/bars:
+        append(HEALTH_TRACK)
+        scoreboard players set #hud weapons.calc 0
+        execute if score @s HP matches 1.. if score @s MAX_HP matches 1..:
+            scoreboard players operation #hud weapons.calc = @s HP
+            scoreboard players set #t weapons.calc BAR_LENGTH
+            scoreboard players operation #hud weapons.calc *= #t weapons.calc
+            scoreboard players operation #t weapons.calc = @s MAX_HP
+            scoreboard players operation #hud weapons.calc /= #t weapons.calc
+        fill(hud, BAR_LEFT, BAR_LENGTH, BAR_BITS, health_glyphs)
         append(MANA_TRACK)
         scoreboard players set #hud weapons.calc 0
         execute if score @s MANA matches 1.. if score @s MANA_MAX matches 1..:
             scoreboard players operation #hud weapons.calc = @s MANA
-            scoreboard players set #t weapons.calc MANA_STEPS
+            scoreboard players set #t weapons.calc BAR_LENGTH
             scoreboard players operation #hud weapons.calc *= #t weapons.calc
             scoreboard players operation #t weapons.calc = @s MANA_MAX
             scoreboard players operation #hud weapons.calc /= #t weapons.calc
             scoreboard players set #t weapons.calc MANA_UNIT
             scoreboard players operation #hud weapons.calc /= #t weapons.calc
-        for mana_step in range(1, MANA_STEPS + 1):
-            MANA_STEP = mana_step
-            MANA_PART = fragment(hud.at(hud.mana(mana_step)))
-            if mana_step == MANA_STEPS:
-                execute if score #hud weapons.calc matches (MANA_STEP).. run data modify storage weapons:hud line append value MANA_PART
-            else:
-                execute if score #hud weapons.calc matches (MANA_STEP) run data modify storage weapons:hud line append value MANA_PART
+        fill(hud, BAR_LEFT, BAR_LENGTH, BAR_BITS, mana_glyphs)
     samples = []
     for category_name, attack in ATTACKS.items():
         tree = load_trees()[category_name]
@@ -120,7 +151,7 @@ def make_hud():
                 LINE_SUPER = f"weapons:hud/super/{category_name}/{LINE_STYLE}"
                 execute if score @s IN_USE matches (LINE_STYLE) run function LINE_SUPER
             execute unless score @s IN_USE matches 1..3 run function weapons:hud/super/none
-            function weapons:hud/mana
+            function weapons:hud/bars
             for line_slot in range(3):
                 LINE_SLOT = slot_objective(category_name, line_slot + 1)
                 EMPTY_PART = fragment(hud.at(hud.empty_slot(), slot_x(line_slot)))
@@ -153,6 +184,19 @@ def make_hud():
                 ICON_READY = fragment(hud.at(hud.icon(category_name, part_key, True), PART_X))
                 ICON_WAITING = fragment(hud.at(hud.icon(category_name, part_key, False), PART_X))
                 SQUARE_SHORT = fragment(hud.at(hud.short_slot(part_colour), PART_X))
+                if PART_COOLDOWN == 0:
+                    # an ability without a cooldown (it costs mana instead): its cooldown
+                    # score is never set, so the square is ready, or the "cannot pay" look,
+                    # with no fill steps and no division
+                    SQUARE_LOCKED = fragment(hud.at(hud.slot(part_colour, 0), PART_X))
+                    function f"weapons:hud/slot/{category_name}/{part_slot + 1}/{PART_NUMBER}":
+                        execute if score @s PART_NODE matches 1.. unless score @s PART_SHORT matches 1.. run data modify storage weapons:hud line append value SQUARE_READY
+                        execute if score @s PART_NODE matches 1.. unless score @s PART_SHORT matches 1.. run return run data modify storage weapons:hud line append value ICON_READY
+                        execute if score @s PART_NODE matches 1.. run data modify storage weapons:hud line append value SQUARE_SHORT
+                        execute unless score @s PART_NODE matches 1.. run data modify storage weapons:hud line append value SQUARE_LOCKED
+                        execute if score @s PART_NODE matches 1.. run data modify storage weapons:hud line append value EDGE_PART
+                        append(ICON_WAITING)
+                    continue
                 function f"weapons:hud/slot/{category_name}/{part_slot + 1}/{PART_NUMBER}":
                     execute if score @s PART_NODE matches 1.. unless score @s PART_COOLING matches 1.. unless score @s PART_SHORT matches 1.. run data modify storage weapons:hud line append value SQUARE_READY
                     execute if score @s PART_NODE matches 1.. unless score @s PART_COOLING matches 1.. unless score @s PART_SHORT matches 1.. run return run data modify storage weapons:hud line append value ICON_READY
@@ -173,32 +217,56 @@ def make_hud():
                     append(ICON_WAITING)
 
         # previews/hud.png: each category with its first ultimate ready and its first three
-        # abilities, the mana line empty; the first category also with the super half full, the
-        # mana half, an ability cooling down and too dear, and an empty slot, and in its ready
-        # row the mana full and an ability too dear while off cooldown
-        first_colour = tree.styles[0].colour
+        # abilities; the bars run through their states across the rows (health full, half,
+        # low and empty, mana full, half and empty); the first category also with the super
+        # half full, an ability cooling down and too dear, an empty slot, and in its ready
+        # row an ability too dear while off cooldown
+        first_colour = tree.styles[0].colour[1:].lower()
         ultimate_key = ULTIMATES[category_name][0]
-        ready_parts = [("line_track", 0), (f"line_{first_colour[1:].lower()}_{SUPER_STEPS}", 0), (f"diamond_{first_colour[1:].lower()}", 0), (f"ultimate_{category_name}_{ultimate_key}_bright", 0), ("mana_track", 0)]
+        sample_colours = []
         for sample_index in range(3):
             sample_key = ABILITIES[category_name][sample_index]
-            sample_colour = tree.styles[entries[sample_key].style].colour[1:].lower()
-            ready_parts.append((f"slot_{sample_colour}_{FILL_STEPS}", slot_x(sample_index)))
-            ready_parts.append((f"icon_{category_name}_{sample_key}_bright", slot_x(sample_index)))
+            sample_colours.append(tree.styles[entries[sample_key].style].colour[1:].lower())
+        if len(samples) == 2:
+            bar_levels = (BAR_LENGTH // 10, 0)  # health low, mana empty
+        elif len(samples) == 3:
+            bar_levels = (0, BAR_LENGTH)  # health empty, mana full
+        else:
+            bar_levels = (BAR_LENGTH, BAR_LENGTH)
+        ready_parts = [("line_track", 0)]
+        ready_parts += fill_parts(f"line_{first_colour}", SUPER_STEPS, LINE_X, LINE_BITS)
+        ready_parts += [(f"diamond_{first_colour}", 0), (f"ultimate_{category_name}_{ultimate_key}_bright", 0), ("health_track", 0), ("mana_track", 0)]
+        ready_parts += fill_parts("health", bar_levels[0], BAR_LEFT, BAR_BITS)
+        ready_parts += fill_parts("mana", bar_levels[1], BAR_LEFT, BAR_BITS)
         if not samples:
-            charging = [("line_track", 0), (f"line_{first_colour[1:].lower()}_{SUPER_STEPS // 2}", 0), ("diamond_empty", 0), (f"ultimate_{category_name}_{ultimate_key}_dim", 0), ("mana_track", 0), (f"mana_{MANA_STEPS // 2}", 0)]
-            charging.append((ready_parts[5][0].replace(f"_{FILL_STEPS}", "_3"), slot_x(0)))
+            # the first category, charging: the super and both bars half full, the first
+            # ability cooling down and too dear, the second ready, the third slot empty
+            charging = [("line_track", 0)]
+            charging += fill_parts(f"line_{first_colour}", SUPER_STEPS // 2, LINE_X, LINE_BITS)
+            charging += [("diamond_empty", 0), (f"ultimate_{category_name}_{ultimate_key}_dim", 0), ("health_track", 0), ("mana_track", 0)]
+            charging += fill_parts("health", BAR_LENGTH // 2, BAR_LEFT, BAR_BITS)
+            charging += fill_parts("mana", BAR_LENGTH // 2, BAR_LEFT, BAR_BITS)
+            charging_key = ABILITIES[category_name][0]
+            if ability_cooldown(category_name, charging_key, entries[charging_key].node.cost):
+                charging.append((f"slot_{sample_colours[0]}_3", slot_x(0)))
+            else:
+                charging.append((f"slot_{sample_colours[0]}_short", slot_x(0)))
             charging.append(("mana_edge", slot_x(0)))
-            charging.append((f"icon_{category_name}_{ABILITIES[category_name][0]}_dim", slot_x(0)))
-            charging += ready_parts[7:9]
+            charging.append((f"icon_{category_name}_{charging_key}_dim", slot_x(0)))
+            charging.append((f"slot_{sample_colours[1]}_{FILL_STEPS}", slot_x(1)))
+            charging.append((f"icon_{category_name}_{ABILITIES[category_name][1]}_bright", slot_x(1)))
             charging.append(("slot_empty", slot_x(2)))
             samples.append(charging)
-            # the ready row of the first category: the mana full, the second slot too dear
-            short_key = ABILITIES[category_name][1]
-            short_colour = tree.styles[entries[short_key].style].colour[1:].lower()
-            ready_parts.insert(5, (f"mana_{MANA_STEPS}", 0))
-            ready_parts[8] = (f"slot_{short_colour}_short", slot_x(1))
-            ready_parts[9] = (f"icon_{category_name}_{short_key}_dim", slot_x(1))
-            ready_parts.insert(9, ("mana_edge", slot_x(1)))
+        for sample_index in range(3):
+            sample_key = ABILITIES[category_name][sample_index]
+            if len(samples) == 1 and sample_index == 1:
+                # the ready row of the first category: the second slot too dear off cooldown
+                ready_parts.append((f"slot_{sample_colours[1]}_short", slot_x(1)))
+                ready_parts.append(("mana_edge", slot_x(1)))
+                ready_parts.append((f"icon_{category_name}_{sample_key}_dim", slot_x(1)))
+            else:
+                ready_parts.append((f"slot_{sample_colours[sample_index]}_{FILL_STEPS}", slot_x(sample_index)))
+                ready_parts.append((f"icon_{category_name}_{sample_key}_bright", slot_x(sample_index)))
         samples.append(ready_parts)
 
     function weapons:hud/player:

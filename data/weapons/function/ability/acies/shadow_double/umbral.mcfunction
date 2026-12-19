@@ -4,7 +4,7 @@ scoreboard players set #n weapons.calc 10
 scoreboard players operation #t weapons.calc %= #n weapons.calc
 execute unless score #t weapons.calc matches 0 run return 0
 function weapons:ability/range/caster
-execute if score #range weapons.calc matches 100 run tag @e[distance=..2, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+execute if score #range weapons.calc matches 100 run tag @e[distance=..2, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.target
 execute unless score #range weapons.calc matches 100 run function weapons:ability/acies/shadow_double/umbral/nested_execute_0
 scoreboard players set #umbral.cut weapons.calc 1
 execute as @a[tag=weapons.master, limit=1] run scoreboard players set @s weapons.a.double_acting 1

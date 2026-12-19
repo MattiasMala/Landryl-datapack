@@ -2,7 +2,7 @@ scoreboard players operation #fall weapons.calc = @s weapons.a.cushion_of_air_pe
 scoreboard players operation #fall weapons.calc -= @s weapons.a.cushion_of_air_y
 execute unless score #fall weapons.calc matches 5.. run return 0
 function weapons:ability/range/caster
-execute if score #range weapons.calc matches 100 run tag @e[distance=..4, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.gusted
+execute if score #range weapons.calc matches 100 run tag @e[distance=..4, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.gusted
 execute unless score #range weapons.calc matches 100 run function weapons:node/gladius/cushion_of_air/landed/nested_execute_0
 tag @e[type=minecraft:armor_stand, tag=weapons.gusted, tag=!weapons.dummy] remove weapons.gusted
 execute as @e[tag=weapons.gusted] facing entity @s feet rotated ~ 0 positioned as @s run function weapons:node/gladius/cushion_of_air/landed/nested_execute_1

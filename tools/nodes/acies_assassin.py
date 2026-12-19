@@ -9,7 +9,7 @@ from check_abilities import CRIT, PLAIN, WEAPON, amounts, game_node_name, node_c
 from game.player import Game
 from game.report import check
 
-from landryl.abilities import ability_cooldown
+from landryl.abilities import MANA_REGEN, MANA_UNIT, ability_cooldown, ability_mana
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = (ROOT / "src/data/weapons/module/nodes/acies_assassin.bolt").read_text(encoding="utf-8")
@@ -49,6 +49,22 @@ def cold_blood():
         game.tick()
         check(f"cold blood {level}: only the next one: the ability after starts its whole cooldown",
               game.score("weapons.cd.acies.puncture"), full - 1)
+
+    # the next ability can be of either kind: armed, one that costs mana is cheaper instead
+    mana_cost = ability_mana("acies", "shadowstep", node_cost("acies", game_node_name("acies", "shadowstep")))
+    for level in (1, 2):
+        game = Game(WEAPON["acies"], nodes=["shadowstep"])
+        game.world.set_score(game.player, "weapons.node.acies.cold_blood", level)
+        game.world.set_score(game.player, "weapons.id.manaRegen", -MANA_REGEN)  # the pool stands still
+        game.mob(0, 2, name="prey", health=1.0)
+        swing(game)  # the kill arms it
+        full_pool = game.score("weapons.mana_max") * MANA_UNIT
+        game.mob(0, 3, name="next")
+        game.cast("shadowstep")
+        game.tick(count=3)
+        cheaper = mana_cost * (1000 - level * N["COLD_BLOOD_PER_LEVEL"]) // 1000
+        check(f"cold blood {level}: the next spell costs {level * 15}% less mana, and the kill is used up",
+              (full_pool - game.score("weapons.mana"), game.score("weapons.a.cold_blood_armed")), (cheaper * MANA_UNIT, 0))
 
     # without the node a kill shortens nothing
     game = Game(WEAPON["acies"], nodes=["puncture"])

@@ -1,5 +1,5 @@
 function weapons:ability/range/caster
-execute if score #range weapons.calc matches 100 run tag @e[distance=..4, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+execute if score #range weapons.calc matches 100 run tag @e[distance=..4, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.target
 execute unless score #range weapons.calc matches 100 run function weapons:ability/gladius/sweeping_edge/hit/nested_execute_0
 scoreboard players set #s.factor weapons.calc 1500
 scoreboard players set #s.push weapons.calc 2

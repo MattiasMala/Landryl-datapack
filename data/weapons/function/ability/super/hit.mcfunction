@@ -1,5 +1,5 @@
 scoreboard players operation #gain weapons.calc = #p.factor weapons.calc
-scoreboard players set #t weapons.calc 1000
+scoreboard players set #t weapons.calc 600
 scoreboard players operation #gain weapons.calc *= #t weapons.calc
 scoreboard players operation #gain weapons.calc /= #thousand weapons.calc
 scoreboard players operation @s weapons.super += #gain weapons.calc

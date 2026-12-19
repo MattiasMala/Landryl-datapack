@@ -5,8 +5,8 @@
 # What each node does:
 #   Pinned            an enemy a hit of the player pushes against a wall is held there a
 #                     moment, and the next hit of that player on it is a critical hit
-#   Cold Blood        a kill by a hit of the player arms it; the next ability of theirs that
-#                     starts a cooldown starts it COLD_BLOOD_PER_LEVEL shorter per level, and
+#   Cold Blood        a kill by a hit of the player arms it; the next ability of theirs costs
+#                     COLD_BLOOD_PER_LEVEL less per level, its cooldown or its mana, and
 #                     uses the kill up
 #   Death From Above  an attack while the player falls deals DFA_PER_BLOCK more per block
 #                     fallen, up to DFA_CAP more, and the landing after it hurts them nothing
@@ -17,7 +17,8 @@
 #                     at half damage
 #   Perfect Crime     critical hits deal CRIME_CRIT of their damage, every other hit CRIME_PLAIN
 # The numbers the texts do not give are choices to tune.
-from weapons:abilities import around, counter, hook, kind, make_crit, mark, mark_here, nearest, node, scale_hit, spawn, timer
+from weapons:abilities import CAST, around, counter, hook, kind, make_crit, mark, mark_here, nearest, node, scale_hit, spawn, timer
+from landryl.abilities import MANA_ABILITIES
 from weapons:vfx import vfx
 from weapons:impact import impact
 from landryl.combat import ATTACKS
@@ -29,7 +30,7 @@ DFA_PER_BLOCK = 150  # thousandths more per block fallen (the text: 15%)
 DFA_CAP = 1500  # the bonus at most (the text: 150%)
 DFA_SAFE_TICKS = 100  # ticks the landing after the falling hit can still deal nothing
 KI_PER_LEVEL = 60  # thousandths more per level (the text: 6%)
-COLD_BLOOD_PER_LEVEL = 150  # thousandths of the cooldown spared per level (the text: 15%)
+COLD_BLOOD_PER_LEVEL = 150  # thousandths of the cooldown or the mana spared per level (the text: 15%)
 BURST_BLOCKS = 3  # blocks around the burst (the text)
 ECHO_BLOCKS = 4  # blocks the echo looks for the nearest enemy in (the text)
 CRIME_CRIT = 1300  # a critical hit of the keystone (the text: 30% more)
@@ -47,23 +48,51 @@ def make_assassin():
     # kill arms the next ability of the killer
     hook("slain", "weapons:node/acies/cold_blood/slain")
     # as a player whose ability's cooldown was just worked out (#cooldown, ticks): armed, the
-    # cooldown is 15% shorter per level, and the kill is used up
+    # cooldown is 15% shorter per level, and the kill is used up (a cooldown is only worked
+    # out when the ability starts for real)
     hook("cooldown", "weapons:node/acies/cold_blood/shorten", COLD_BLOOD)
+    # as a player whose ability's mana cost was just worked out (#mana_cost, points): armed,
+    # it is 15% cheaper per level. The hook also prices the slots of the HUD and the check of
+    # a cast, so the kill is used up only when the ability begins (the begun hook below)
+    hook("mana", "weapons:node/acies/cold_blood/cheapen", COLD_ARMED)
+    # as a player whose ability just began for real: an ability that costs mana used the kill
+    # up (one with a cooldown used it in the cooldown hook)
+    hook("begun", "weapons:node/acies/cold_blood/spend", COLD_ARMED)
 
     function weapons:node/acies/cold_blood/slain:
         execute as @a[tag=weapons.owner, limit=1] if score @s COLD_BLOOD matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set @s COLD_ARMED 1
+
+    def cold_blood_share():
+        # #u: 1000 - COLD_BLOOD_PER_LEVEL per level bought
+        scoreboard players set #t weapons.calc COLD_BLOOD_PER_LEVEL
+        scoreboard players operation #t weapons.calc *= @s COLD_BLOOD
+        scoreboard players set #u weapons.calc 1000
+        scoreboard players operation #u weapons.calc -= #t weapons.calc
 
     function weapons:node/acies/cold_blood/shorten:
         execute unless score @s weapons.attack matches (ATTACK) run return 0
         execute unless score @s COLD_ARMED matches 1.. run return 0
         execute unless score #cast_real weapons.calc matches 1 run return 0
         scoreboard players set @s COLD_ARMED 0
-        scoreboard players set #t weapons.calc COLD_BLOOD_PER_LEVEL
-        scoreboard players operation #t weapons.calc *= @s COLD_BLOOD
-        scoreboard players set #u weapons.calc 1000
-        scoreboard players operation #u weapons.calc -= #t weapons.calc
+        cold_blood_share()
         scoreboard players operation #cooldown weapons.calc *= #u weapons.calc
         scoreboard players operation #cooldown weapons.calc /= #thousand weapons.calc
+
+    function weapons:node/acies/cold_blood/cheapen:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute unless score @s COLD_BLOOD matches 1.. run return 0
+        cold_blood_share()
+        scoreboard players operation #mana_cost weapons.calc *= #u weapons.calc
+        scoreboard players operation #mana_cost weapons.calc /= #thousand weapons.calc
+
+    function weapons:node/acies/cold_blood/spend:
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute unless score @s COLD_BLOOD matches 1.. run return 0
+        execute unless score #cast_real weapons.calc matches 1 run return 0
+        execute if score #cast.ultimate weapons.calc matches 1 run return 0
+        for freed_key in MANA_ABILITIES["acies"]:
+            FREED_NUMBER = CAST.index(("acies", freed_key)) + 1
+            execute if score #cast.number weapons.calc matches (FREED_NUMBER) run scoreboard players set @s COLD_ARMED 0
 
     # -------------------------------------------------------------- Pinned
     # A hit remembers its push (hook after); for a few ticks the enemy looks for a wall right

@@ -7,6 +7,7 @@ execute if entity @s[tag=weapons.element.air] run function weapons:combat/hit/ne
 execute if entity @s[tag=weapons.element.thunder] run function weapons:combat/hit/nested_execute_3
 execute if entity @s[tag=weapons.element.earth] run function weapons:combat/hit/nested_execute_4
 execute if entity @s[type=player] run return 0
+execute if entity @s[tag=weapons.companion] run return 0
 scoreboard players operation #hit_crit weapons.calc = #p.crit weapons.calc
 execute if entity @s[tag=weapons.marked] run function weapons:ability/mark/hit
 function weapons:ability/hit

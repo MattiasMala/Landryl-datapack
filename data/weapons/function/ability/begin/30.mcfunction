@@ -1,7 +1,5 @@
 scoreboard players set @s weapons.casting 30
-scoreboard players set #cooldown weapons.calc 240
-function weapons:ability/cooldown/start
-scoreboard players operation @s weapons.cd.gladius.divine_storm = #cooldown weapons.calc
+scoreboard players set @s weapons.rc.gladius.divine_storm 20
 scoreboard players set @s weapons.a.mana_spent 0
 scoreboard players set @s weapons.a.toll_spent 0
 execute if score #cast_real weapons.calc matches 1 run function weapons:ability/mana/cost/30

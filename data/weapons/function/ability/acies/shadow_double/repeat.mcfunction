@@ -2,7 +2,7 @@ scoreboard players operation #owner weapons.calc = @s weapons.pid
 execute as @e[type=minecraft:mannequin, tag=weapons.double] if score @s weapons.t.owner = #owner weapons.calc run tag @s add weapons.mirroring
 execute unless entity @e[tag=weapons.mirroring] run return 0
 execute at @e[tag=weapons.mirroring, limit=1] run function weapons:ability/acies/shadow_double/repeat/nested_execute_0
-execute if entity @e[tag=weapons.mirror] as @e[tag=weapons.mirroring, limit=1] at @s run tp @s ~ ~ ~ facing entity @e[tag=weapons.mirror, limit=1] eyes
+execute if entity @e[tag=weapons.mirror] as @e[tag=weapons.mirroring, limit=1] at @s anchored eyes run tp @s ~ ~ ~ facing entity @e[tag=weapons.mirror, limit=1] eyes
 execute unless entity @e[tag=weapons.mirror] run rotate @e[tag=weapons.mirroring, limit=1] ~ ~
 tag @e[tag=weapons.mirroring] add weapons.copying
 function weapons:ability/acies/shadow_double/rhythm

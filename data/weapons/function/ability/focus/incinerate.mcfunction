@@ -1,7 +1,7 @@
 execute unless score @s weapons.node.focus.incinerate matches 1.. run return run title @s actionbar {text: "Incinerate is not unlocked in your Focus skill tree.", color: "red"}
 execute unless score @s weapons.attack matches 1 run return run title @s actionbar {text: "Hold a weapon of the Focus category to cast Incinerate.", color: "red"}
 execute if score @s weapons.channel matches 1.. if score @s weapons.casting matches 15 run return run function weapons:ability/channel/key
-execute if score @s weapons.cd.focus.incinerate matches 1.. unless entity @s[gamemode=creative] run return run title @s actionbar {text: "Incinerate is not ready yet.", color: "red"}
+execute if score @s weapons.rc.focus.incinerate matches 1.. run return 0
 scoreboard players set #mana_need weapons.calc 0
 execute unless entity @s[gamemode=creative] run function weapons:ability/mana/need/15
 execute if score #mana_need weapons.calc matches 1 run return run title @s actionbar {text: "Not enough mana for Incinerate.", color: "red"}

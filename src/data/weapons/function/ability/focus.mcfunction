@@ -146,7 +146,7 @@ function weapons:ability/focus/flame_wall/flame_turned:
 function weapons:ability/focus/flame_wall/tick:
     for wall_offset in range(-WALL_HALF, WALL_HALF + 1):
         WALL_SIDE = wall_offset
-        execute positioned ^WALL_SIDE ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.crossing
+        execute positioned ^WALL_SIDE ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.crossing
     execute as @e[tag=weapons.crossing] if score @s BURNING matches 1.. run tag @s remove weapons.crossing
     execute if entity @e[tag=weapons.crossing] as @a[tag=weapons.master, limit=1] run function weapons:ability/focus/flame_wall/scorch
     scoreboard players operation #owner weapons.calc = @s weapons.t.owner
@@ -327,7 +327,7 @@ function weapons:ability/focus/blink/tick:
     execute unless score #t weapons.calc matches 1 run return 0
     scoreboard players operation #lure weapons.calc = @s weapons.t.a
     tag @s add weapons.luring
-    execute as @e[distance=..(BLINK_LURE), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing] unless score @s LURED = #lure weapons.calc run function weapons:ability/focus/blink/drawn
+    execute as @e[distance=..(BLINK_LURE), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] unless score @s LURED = #lure weapons.calc run function weapons:ability/focus/blink/drawn
     tag @s remove weapons.luring
 
 # as an enemy near the image: a hit of no damage from it, and the enemy turns on it
@@ -641,8 +641,8 @@ function weapons:ability/focus/meteor/burn:
 # ------------------------------------------------------------------ Arcane Surge
 ultimate("focus", "arcane_surge")
 SURGE_TICKS = 160
-SURGE = timer("surge", each="weapons:ability/cooldowns/hasten")  # ticks the surge still lasts
-# while the surge lasts, every ability of the player costs no mana (hook mana, weapons:ability/mana/cost)
+SURGE = timer("surge")  # ticks the surge still lasts
+# while the surge lasts, the spells of the player cost no mana (hook mana, weapons:ability/mana/cost)
 hook("mana", "weapons:ability/focus/arcane_surge/free", SURGE)
 
 function weapons:ability/focus/arcane_surge/free:

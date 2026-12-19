@@ -1,5 +1,5 @@
 function weapons:ability/range/caster
-execute if score #range weapons.calc matches 100 run tag @e[distance=..12, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.conducted
+execute if score #range weapons.calc matches 100 run tag @e[distance=..12, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.conducted
 execute unless score #range weapons.calc matches 100 run function weapons:node/gravis/conductive/flood/nested_execute_0
 execute as @e[tag=weapons.conducted] at @s unless block ~ ~ ~ minecraft:water run tag @s remove weapons.conducted
 tag @e[tag=weapons.clapped, tag=weapons.conducted] remove weapons.conducted

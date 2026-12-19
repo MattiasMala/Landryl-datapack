@@ -1,6 +1,6 @@
 scoreboard players set @s weapons.a.challenge 120
 function weapons:ability/range/caster
-execute if score #range weapons.calc matches 100 run tag @e[distance=..10, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.dared
+execute if score #range weapons.calc matches 100 run tag @e[distance=..10, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.dared
 execute unless score #range weapons.calc matches 100 run function weapons:ability/gravis/challenge/shout/nested_execute_0
 tag @e[type=minecraft:armor_stand, tag=weapons.dared, tag=!weapons.dummy] remove weapons.dared
 scoreboard players set @e[tag=weapons.dared] weapons.a.challenged 120

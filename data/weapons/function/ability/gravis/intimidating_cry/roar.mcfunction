@@ -1,6 +1,6 @@
 scoreboard players set @s weapons.a.cry 2
 function weapons:ability/range/caster
-execute if score #range weapons.calc matches 100 run tag @e[distance=..8, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.cowed
+execute if score #range weapons.calc matches 100 run tag @e[distance=..8, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.cowed
 execute unless score #range weapons.calc matches 100 run function weapons:ability/gravis/intimidating_cry/roar/nested_execute_0
 function weapons:ability/efficiency
 execute as @e[tag=weapons.cowed] facing entity @s feet rotated ~ 0 positioned as @s run function weapons:ability/gravis/intimidating_cry/roar/nested_execute_1

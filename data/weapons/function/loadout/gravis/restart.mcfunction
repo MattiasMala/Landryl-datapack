@@ -5,5 +5,3 @@ scoreboard players set @s weapons.cd.gravis.bull_rush 160
 scoreboard players set @s weapons.cd.gravis.brace 240
 scoreboard players set @s weapons.cd.gravis.challenge 320
 scoreboard players set @s weapons.cd.gravis.fissure 160
-scoreboard players set @s weapons.cd.gravis.ancestral_totem 180
-scoreboard players set @s weapons.cd.gravis.thunderclap 240

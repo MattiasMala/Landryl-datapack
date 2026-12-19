@@ -340,6 +340,130 @@ def wild_call():
           (alone.tags & ally_tags, alone.modifiers, alone.pos), (set(), set(), (2.5, 64.0, 1.5)))
 
 
+def companion_of(game, right, ahead, kind="cow", owner=4242):
+    """A wild ally of Wild Call standing in the world, as the join leaves it (the three tags,
+    the owner's number in weapons.t.owner): by default another archer's, who is not even here."""
+    animal = Entity(kind, (game.player.pos[0] - right, game.player.pos[1], game.player.pos[2] + ahead))
+    animal.name = "ally"
+    animal.tags |= {"weapons.wild_ally", "weapons.pet", "weapons.companion"}
+    game.world.entities.append(animal)
+    game.world.set_score(animal, "weapons.t.owner", owner)
+    return animal
+
+
+def fire_ticks(entity):
+    """The Fire ticks a command set on an entity."""
+    if not entity.nbt.contains("Fire"):
+        return 0
+    return int(str(entity.nbt.get("Fire")).rstrip("sbL"))
+
+
+def never_target():
+    """A companion of the players is never a target of a player or of what belongs to a
+    player: it takes no hit, is never picked, marked, burned, pulled or taunted, and a view
+    line, a projectile and a melee ray go past it to the enemy behind (the designer's rule
+    for the wild animals of Wild Call, applied to every weapons.companion)."""
+    b = PLAIN["telum"]
+    a = numbers("telum")
+    # an arrow shot through an ally hits the enemy behind it
+    game = Game(WEAPON["telum"])
+    blocker = companion_of(game, 0, 4)
+    enemy = game.mob(0, 8, name="enemy")
+    swing(game)
+    check("never target: an arrow flies through an ally and hits the enemy behind",
+          (named(game.hits(enemy))[:1], game.hits(blocker), game.motion(blocker)),
+          ([(game.hits(enemy)[0][0] if game.hits(enemy) else 0, "enemy", b)], [], None))
+    # an ability that looks: the ally in front of the enemy never stops the view
+    game = Game(WEAPON["telum"], nodes=["sniper_s_mark"])
+    blocker = companion_of(game, 0, 4)
+    enemy = game.mob(0, 8, name="enemy")
+    game.cast("sniper_s_mark")
+    game.tick(count=10)
+    check("never target: the view of Sniper's Mark goes past the ally to the enemy behind",
+          ((game.score("weapons.a.sniped", enemy) or 0) > 0, icons(game, enemy)), (True, ["sniper"]))
+    check("never target: the ally in front is not marked",
+          (game.score("weapons.a.sniped", blocker), icons(game, blocker)), (None, []))
+    # Kill Command with an ally on the view line: the enemy behind it is the prey
+    game = Game(WEAPON["telum"], nodes=["call_wolf", "wild_call", "kill_command"])
+    packmate = Entity("fox", (2.5, 64.0, 1.5))
+    packmate.name = "packmate"
+    game.world.entities.append(packmate)
+    blocker = companion_of(game, 0, 4)
+    enemy = game.mob(0, 8, name="enemy")
+    game.cast("call_wolf")
+    game.tick()
+    game.world.entities.remove(things(game, "weapons.wolf")[0])  # only the wild ally leaps
+    leap = b * (N["WILD_FACTOR"] * N["COMMAND_SHARE"] // 1000) // 1000
+    game.cast("kill_command")
+    game.tick()
+    check("never target: Kill Command looks past the ally: the enemy behind is the prey",
+          (leap in [amount for _, who, amount in named(game.hits()) if who == "enemy"],
+           icons(game, enemy), (game.score("weapons.a.wild_quarry", enemy) or 0) > 0),
+          (True, ["wild"], True))
+    check("never target: the ally in front of the prey is not hit, taunted or claimed",
+          (game.hits(blocker), [t for t in taunts(game) if t[1] == "ally"],
+           game.score("weapons.a.wild_quarry", blocker), icons(game, blocker)),
+          ([], [], None, []))
+    # Kill Command with the ally alone: nothing is sent, the cooldown is given back
+    game = Game(WEAPON["telum"], nodes=["call_wolf", "wild_call", "kill_command"])
+    packmate = Entity("fox", (2.5, 64.0, 1.5))
+    packmate.name = "packmate"
+    game.world.entities.append(packmate)
+    blocker = companion_of(game, 0, 4)
+    game.cast("call_wolf")
+    game.tick()
+    game.world.entities.remove(things(game, "weapons.wolf")[0])
+    game.cast("kill_command")
+    game.tick(count=3)
+    check("never target: Kill Command on an ally alone finds nothing and gives its cooldown back",
+          (game.hits(blocker), [t for t in taunts(game) if t[1] == "ally"],
+           game.score("weapons.a.wild_quarry", blocker), game.score("weapons.cd.telum.kill_command")),
+          ([], [], None, 0))
+    # a thing of the archer that hits around: the ally inside the blast is not hurt
+    game = Game(WEAPON["telum"], nodes=["explosive_arrow"])
+    carrier = game.mob(0, 6, name="carrier")
+    ally = companion_of(game, 1.5, 5.5, kind="fox")
+    before = (ally.pos, game.motion(ally))
+    game.cast("explosive_arrow")
+    game.tick(count=a["BOMB_FUSE"] + 15)
+    check("never target: the bomb on the enemy spares the ally inside its blast",
+          (b * a["BOMB_FACTOR"] // 1000 in [amount for _, _, amount in game.hits(carrier)],
+           game.hits(ally), ally.pos, game.motion(ally)),
+          (True, [], before[0], before[1]))
+    # a trap of another archer: an ally alone does not set it off, and does not burn
+    ah = numbers("hasta")
+    game = Game(WEAPON["hasta"], nodes=["wildfire_trap"])
+    ally = companion_of(game, 0, 30, kind="fox")
+    game.cast("wildfire_trap")
+    game.tick(count=int(ah["TRAP_FLIGHT"]) + int(ah["TRAP_ARM"]) + 4)
+    trap = things(game, "weapons.thing")[0]
+    ally.pos = (trap.pos[0] + 1.0, trap.pos[1], trap.pos[2])
+    game.tick(count=12)
+    check("never target: an ally alone does not set a trap off", (trap.alive, fire_ticks(ally)), (True, 0))
+    enemy = game.mob(0, 2, name="enemy")
+    enemy.pos = (trap.pos[0] - 1.0, trap.pos[1], trap.pos[2])
+    game.tick(count=14)
+    check("never target: the enemy sets the trap off and burns, the ally beside it does not",
+          (fire_ticks(enemy) > 0, len(game.hits(enemy)) > 0, fire_ticks(ally), game.hits(ally)),
+          (True, True, 0, []))
+    # a drag that goes on (Arcane Orb) never moves an ally
+    af = numbers("focus")
+    game = Game(WEAPON["focus"], nodes=["arcane_orb"])
+    ally = companion_of(game, 0.5, 3.5, kind="fox")
+    enemy = game.mob(-1.0, 4, name="enemy")
+    game.cast("arcane_orb")
+    game.tick(count=int(4 / af["ORB_SPEED"]) + 4)
+    check("never target: the orb drags the enemy and never the ally",
+          (game.motion(enemy) is not None, game.motion(ally), game.hits(ally)), (True, None, []))
+    # a melee attack: the single-target ray goes past the ally to the enemy behind
+    game = Game(WEAPON["acies"])
+    blocker = companion_of(game, 0, 1.5)
+    enemy = game.mob(0, 2.8, name="enemy")
+    swing(game)
+    check("never target: a stab goes past the ally in front and hits the enemy behind",
+          (len(game.hits(enemy)) > 0, game.hits(blocker), game.motion(blocker)), (True, [], None))
+
+
 def thick_fur():
     # "+10% health of your pets per level."
     game, _, wolf = wolf_game(["thick_fur"])
@@ -479,4 +603,4 @@ def pounce():
     check("pounce: without the node height weighs nothing", bites[:1], [plain])
 
 
-CASES = [kinship, tracker, wild_call, thick_fur, pack_leader, feeding_frenzy, pounce]
+CASES = [kinship, tracker, wild_call, never_target, thick_fur, pack_leader, feeding_frenzy, pounce]

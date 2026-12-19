@@ -4,11 +4,12 @@
 #   Lurker         in the dark (light LURKER_LIGHT or lower) hits deal 20% more, and the
 #                  enemies near notice the player less far (their follow range is halved)
 #   Echo of Night  an enemy killed by the player's double rises as a shadow that fights for 4 s
-#   One by One     a kill within 3 s of Shadowstep or Vanishing Strike readies Shadowstep again
+#   One by One     a kill within 3 s of Shadowstep or Vanishing Strike makes the next
+#                  Shadowstep cost no mana (Shadowstep has no cooldown: it costs mana)
 #   Dark Pool      where an enemy dies to the blades of shadow, a pool of darkness stays 4 s
 #   Unseen         25% more damage to enemies not targeting the player, 15% less to those that are
 from beet import Predicate
-from weapons:abilities import around, cooldown_objective, counter, dots, hook, kind, node, settle, spawn, thing_hit, timer
+from weapons:abilities import CAST, around, counter, dots, hook, kind, node, settle, spawn, thing_hit, timer
 from weapons:vfx import dress, vfx
 from landryl.combat import ATTACKS
 
@@ -59,7 +60,7 @@ def make_shadow():
         execute unless score @s LURKER matches 1.. run return 0
         execute unless score @s weapons.attack matches (ATTACK) run return 0
         execute unless predicate weapons:node/acies/lurker_dark run return 0
-        tag @e[distance=..(LURKER_RANGE), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing] add weapons.lurked_now
+        tag @e[distance=..(LURKER_RANGE), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] add weapons.lurked_now
     # as an enemy that came near a lurking player: it notices half as far
     function weapons:node/acies/lurker/dulled:
         attribute @s minecraft:follow_range modifier add weapons:lurker -0.5 add_multiplied_total
@@ -100,10 +101,12 @@ def make_shadow():
         execute positioned ~ ~1 ~:
             vfx("puff", "shadow", size=1.8)
 
-    # --- One by One: a kill within 3 s of Shadowstep or Vanishing Strike readies Shadowstep
+    # --- One by One: a kill within 3 s of Shadowstep or Vanishing Strike makes the next
+    # Shadowstep cost no mana
     ONE_BY_ONE = node("acies", "one_by_one")
-    ONE_BY_ONE_READY = timer("one_by_one")  # ticks the step is fresh: a kill inside them gives it back
-    SHADOWSTEP_COOLDOWN = cooldown_objective("acies", "shadowstep")
+    ONE_BY_ONE_READY = timer("one_by_one")  # ticks the step is fresh: a kill inside them earns the free step
+    ONE_BY_ONE_FREE = counter("one_by_one_free")  # on a player: 1 while their next Shadowstep costs no mana
+    STEP_NUMBER = CAST.index(("acies", "shadowstep")) + 1
     # as the player, right after Shadowstep or Vanishing Strike took them behind an enemy
     # (weapons:ability/acies/shadowstep/start, weapons:move/acies/vanish): the timer starts,
     # with the node bought and an Acies weapon in the hand
@@ -117,17 +120,32 @@ def make_shadow():
     function weapons:node/acies/one_by_one/slain:
         execute if score #p.image weapons.calc matches 1 run return 0
         execute as @a[tag=weapons.owner, limit=1] at @s run function weapons:node/acies/one_by_one/kill
-    # as the killer, at them: one kill, one step: the timer is spent and Shadowstep is ready,
-    # with a spark in the shadow palette and a sound on the player
+    # as the killer, at them: one kill, one step: the timer is spent and the next Shadowstep
+    # costs no mana, with a spark in the shadow palette and a sound on the player
     function weapons:node/acies/one_by_one/kill:
         execute unless score @s ONE_BY_ONE_READY matches 1.. run return 0
         execute unless score @s ONE_BY_ONE matches 1.. run return 0
         execute unless score @s weapons.attack matches (ATTACK) run return 0
         scoreboard players set @s ONE_BY_ONE_READY 0
-        scoreboard players set @s SHADOWSTEP_COOLDOWN 0
+        scoreboard players set @s ONE_BY_ONE_FREE 1
         execute positioned ~ ~1.2 ~:
             vfx("spark", "shadow", size=1.2, ticks=3)
         playsound minecraft:entity.enderman.teleport player @a ~ ~ ~ 0.5 1.9
+    # as a player whose Shadowstep's mana cost was just worked out, with the free step earned:
+    # it costs nothing (the cast, the slot of the HUD and the check of a cast read this alike)
+    hook("mana", "weapons:node/acies/one_by_one/mana", ONE_BY_ONE_FREE)
+    function weapons:node/acies/one_by_one/mana:
+        execute unless score @s ONE_BY_ONE matches 1.. run return 0
+        execute unless score @s weapons.attack matches (ATTACK) run return 0
+        execute unless score #mana.ability weapons.calc matches (STEP_NUMBER) run return 0
+        scoreboard players set #mana_cost weapons.calc 0
+    # as a player whose Shadowstep just began for real: the free step is used up
+    hook("begun", "weapons:node/acies/one_by_one/spend", ONE_BY_ONE_FREE)
+    function weapons:node/acies/one_by_one/spend:
+        execute unless score @s ONE_BY_ONE matches 1.. run return 0
+        execute unless score #cast_real weapons.calc matches 1 run return 0
+        execute unless score #cast.number weapons.calc matches (STEP_NUMBER) run return 0
+        scoreboard players set @s ONE_BY_ONE_FREE 0
 
     # --- Dark Pool: where an enemy dies to the blades of shadow, a pool stays for 4 s
     POOL = node("acies", "dark_pool")

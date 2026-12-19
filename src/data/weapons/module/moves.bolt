@@ -298,7 +298,7 @@ for area_name, area_entry in AREAS.items():
             for reach in points(area_entry):
                 execute unless score #blocked weapons.calc matches 1 rotated ~RAY_YAW ~ positioned ^RAY_SIDE ^ ^reach unless block ~ ~ ~ #weapons:passable run scoreboard players set #blocked weapons.calc 1
                 if SHAPE == "single":
-                    execute unless score #blocked weapons.calc matches 1 if score #found weapons.calc matches 0 rotated ~RAY_YAW ~ positioned ^RAY_SIDE ^ ^reach positioned ~-0.5 ~-0.5 ~-0.5 as @e[dx=0, dy=0, dz=0, type=!#weapons:not_target, type=!player, sort=nearest, limit=1] run function weapons:move/area/found
+                    execute unless score #blocked weapons.calc matches 1 if score #found weapons.calc matches 0 rotated ~RAY_YAW ~ positioned ^RAY_SIDE ^ ^reach positioned ~-0.5 ~-0.5 ~-0.5 as @e[dx=0, dy=0, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.companion, sort=nearest, limit=1] run function weapons:move/area/found
                 elif SHAPE == "circle":
                     execute unless score #blocked weapons.calc matches 1 rotated ~RAY_YAW ~ positioned ^RAY_SIDE ^ ^reach positioned ~-0.5 ~-1 ~-0.5 as @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player] run tag @s add weapons.target
                 else:

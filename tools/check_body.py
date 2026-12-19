@@ -555,6 +555,19 @@ def server():
         check(f"the double repeats {key}: its body goes through the animation its owner's does ({cast}), its weapon hidden in its hand, its display out",
               (said[:FLAG_RESTART], said[FLAG_NUMBER:], display_of(game, double) is not None),
               ([True], body_flags(NUMBERS[cast], 0)[FLAG_NUMBER:], True))
+    # the body is posed from the pitch of the head (the animation reads head_pitch): the
+    # double repeating next to an enemy must hold a player's look, which goes from the eyes
+    # to the enemy's, or its whole body and its display aim wrong
+    game, double = doubled("puncture")
+    prey = game.mob(0, 2)
+    game.world.set_score(double, "weapons.a.image_wait", 999)  # its own stab would turn it to the enemy's feet
+    game.cast("puncture", test=True)
+    game.tick()
+    wanted = -math.degrees(math.atan2((prey.pos[1] + prey.eye) - (double.pos[1] + double.eye),
+                                      math.hypot(prey.pos[0] - double.pos[0], prey.pos[2] - double.pos[2])))
+    check("the double repeats next to an enemy: its head holds a player's look, from its eyes to the enemy's (the pitch its body follows)",
+          round(double.rot[1] - wanted, 2), 0.0)
+
     game, double = doubled("riposte")
     game.cast("riposte", test=True)
     game.tick(count=ANIMATIONS["acies_parry"].end + LINGER_TICKS + 3)
@@ -657,6 +670,23 @@ def same():
     check("an image of a player whose weapon has a player's flags of an animation (the one that hides it too): the mods see them in its NBT, and its body plays the animation",
           (client.off[:3], max(frame.holding["right"] for frame in frames) > 0.99, flags_of(weapon(world, NUMBERS["acies_stab"], 1))),
           ([], True, body_flags(NUMBERS["acies_stab"], 1)))
+    # an image that looks somewhere is posed as a player who looks there: the animation
+    # reads head_pitch, the pitch of the entity, the same for both. So the pitch of the
+    # Shadow Double decides where its whole body reaches: pitched up, it reaches elsewhere
+    client = Client()
+    rest(client, 4000.0)
+    pitched = shown(world, client, "acies_stab", 4003.0, image=True, pitch=-3.4)
+    client = Client()
+    rest(client, 4000.0)
+    as_player = shown(world, client, "acies_stab", 4003.0, pitch=-3.4)
+    check("an image pitched as a player: the animation poses its body exactly as the player's (head_pitch is read the same way)",
+          (len(pitched) == len(as_player), next(((a.tick, key) for a, b in zip(pitched, as_player) for key in a.moved if abs(a.moved[key] - b.moved[key]) > 1e-9), None)),
+          (True, None))
+    client = Client()
+    rest(client, 4000.0)
+    up = shown(world, client, "acies_stab", 4003.0, image=True, pitch=-41.0)
+    reached_apart = max(math.dist(a.hands["right"], b.hands["right"]) for a, b in zip(pitched, up))
+    check("an image pitched 41 degrees up reaches elsewhere with its whole body: the double must hold a player's look pitch", reached_apart > 2.0, True)
     print(f"     the most a value of the mod's animation and landryl/body.py's ever differ: {max(apart):.1e} (pixels of the model, radians, ticks)")
 
 

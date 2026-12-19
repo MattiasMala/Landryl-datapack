@@ -1,4 +1,4 @@
-tag @e[distance=..5, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.target] add weapons.near
+tag @e[distance=..5, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, tag=!weapons.target] add weapons.near
 tag @e[type=minecraft:armor_stand, tag=weapons.near, tag=!weapons.dummy] remove weapons.near
 tag @e[tag=weapons.near, sort=nearest, limit=3] add weapons.split
 tag @e[tag=weapons.near] remove weapons.near

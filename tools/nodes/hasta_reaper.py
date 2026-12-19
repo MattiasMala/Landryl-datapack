@@ -45,7 +45,7 @@ def blood_pact():
     game.cast("whirlpool", wait=True)
     game.tick(count=3)
     check(f"blood pact: the whirlpool is paid {toll} health (1% of the max for every 2 of its {cost} mana) and needs no mana",
-          (game.score("weapons.cd.hasta.whirlpool") > 0, game.score("weapons.max_hp") - game.score("weapons.hp"), game.score("weapons.mana")),
+          ((game.score("weapons.rc.hasta.whirlpool") or 0) > 0, game.score("weapons.max_hp") - game.score("weapons.hp"), game.score("weapons.mana")),
           (True, toll, 0))
 
     # the cost in health follows every change of the mana cost (Spell Cost here)
@@ -62,14 +62,14 @@ def blood_pact():
     game.cast("whirlpool", wait=True)
     game.tick(count=3)
     check("blood pact: it cannot be cast when the player has no more health than it costs",
-          (game.score("weapons.cd.hasta.whirlpool") or 0, game.score("weapons.hp")), (0, toll))
+          (game.score("weapons.rc.hasta.whirlpool") or 0, game.score("weapons.hp")), (0, toll))
 
     # a refund gives the health back
     game = pact_game(["blood_pact", "death_grip"])
     game.cast("death_grip")  # nobody to grip: it gives back what it cost
     game.tick(count=1 + EVENTS["hasta_grip"][0] + 2)
     check("blood pact: an ability that found nothing gives the health back",
-          (game.score("weapons.cd.hasta.death_grip"), game.score("weapons.hp")), (0, game.score("weapons.max_hp")))
+          (game.score("weapons.cd.hasta.death_grip"), game.score("weapons.hp")), (None, game.score("weapons.max_hp")))
 
     # without the node the mana pays, and the health stays
     game = pact_game([])

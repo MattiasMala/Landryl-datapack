@@ -20,7 +20,7 @@ tag @e[tag=weapons.ally] remove weapons.ally
 function weapons:node/focus/luminary/given
 function weapons:node/focus/lantern/light
 function weapons:ability/range/caster
-execute if score #range weapons.calc matches 100 run tag @e[distance=..10, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+execute if score #range weapons.calc matches 100 run tag @e[distance=..10, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.target
 execute unless score #range weapons.calc matches 100 run function weapons:ability/focus/divine_hymn/sing/nested_execute_1
 scoreboard players set #s.factor weapons.calc 800
 scoreboard players set #s.push weapons.calc 0

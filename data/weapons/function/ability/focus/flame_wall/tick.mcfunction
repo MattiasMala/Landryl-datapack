@@ -1,10 +1,10 @@
-execute positioned ^-3 ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.crossing
-execute positioned ^-2 ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.crossing
-execute positioned ^-1 ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.crossing
-execute positioned ^ ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.crossing
-execute positioned ^1 ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.crossing
-execute positioned ^2 ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.crossing
-execute positioned ^3 ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.crossing
+execute positioned ^-3 ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.crossing
+execute positioned ^-2 ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.crossing
+execute positioned ^-1 ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.crossing
+execute positioned ^ ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.crossing
+execute positioned ^1 ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.crossing
+execute positioned ^2 ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.crossing
+execute positioned ^3 ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.crossing
 execute as @e[tag=weapons.crossing] if score @s weapons.a.burning matches 1.. run tag @s remove weapons.crossing
 execute if entity @e[tag=weapons.crossing] as @a[tag=weapons.master, limit=1] run function weapons:ability/focus/flame_wall/scorch
 scoreboard players operation #owner weapons.calc = @s weapons.t.owner

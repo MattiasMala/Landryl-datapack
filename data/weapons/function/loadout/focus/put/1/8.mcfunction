@@ -7,5 +7,4 @@ execute if score @s weapons.slot.focus.2 matches 8 run scoreboard players operat
 execute if score @s weapons.slot.focus.3 matches 8 run scoreboard players set #fresh weapons.calc 0
 execute if score @s weapons.slot.focus.3 matches 8 run scoreboard players operation @s weapons.slot.focus.3 = @s weapons.slot.focus.1
 scoreboard players set @s weapons.slot.focus.1 8
-execute if score #fresh weapons.calc matches 1 run scoreboard players set @s weapons.cd.focus.sanctuary 180
 playsound minecraft:item.armor.equip_generic master @s ~ ~ ~ 1 1.2

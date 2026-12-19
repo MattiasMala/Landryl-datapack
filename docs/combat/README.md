@@ -206,8 +206,10 @@ works, and which hand holds what, is **Proposed**; every number is to tune.
   stance of Riposte for as long as the stance stands). During a move an image gets what a
   player gets: a weapon display of its own at its eyes plays the animation, the weapon in
   its hand is hidden meanwhile with a player's flags, and the hands hold the weapon the
-  display shows. When the move and its linger are over, the display goes and the weapon is
-  back in its hand; when the image goes, its display goes with it.
+  display shows. The animation follows the pitch of the head, so the double is turned to
+  what it fights as a player who looks at it is turned: the look goes from its eyes to the
+  target's, never from its feet. When the move and its linger are over, the display goes
+  and the weapon is back in its hand; when the image goes, its display goes with it.
 - **In the first-person view** and in the inventory the model is the game's, untouched.
 - **How far the hands are from the weapon** at worst, for a player who stands and looks
   level, from the second tick of an animation to its last pose (pixels of the model: an arm

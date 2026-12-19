@@ -1,7 +1,7 @@
 execute unless score @s weapons.node.focus.smite matches 1.. run return run title @s actionbar {text: "Smite is not unlocked in your Focus skill tree.", color: "red"}
 execute unless score @s weapons.attack matches 1 run return run title @s actionbar {text: "Hold a weapon of the Focus category to cast Smite.", color: "red"}
 execute if score @s weapons.channel matches 1.. if score @s weapons.casting matches 19 run return run function weapons:ability/channel/key
-execute if score @s weapons.cd.focus.smite matches 1.. unless entity @s[gamemode=creative] run return run title @s actionbar {text: "Smite is not ready yet.", color: "red"}
+execute if score @s weapons.rc.focus.smite matches 1.. run return 0
 scoreboard players set #mana_need weapons.calc 0
 execute unless entity @s[gamemode=creative] run function weapons:ability/mana/need/19
 execute if score #mana_need weapons.calc matches 1 run return run title @s actionbar {text: "Not enough mana for Smite.", color: "red"}

@@ -1,6 +1,6 @@
 execute if score @s weapons.t.b matches 1.. run scoreboard players remove @s weapons.t.b 1
 execute if score @s weapons.t.b matches 1.. run return 0
-execute on target if entity @s[distance=..2.5, type=!player, type=!#weapons:not_target] run tag @s add weapons.target
+execute on target if entity @s[distance=..2.5, type=!player, type=!#weapons:not_target, tag=!weapons.companion] run tag @s add weapons.target
 execute unless entity @e[tag=weapons.target] run return 0
 scoreboard players set @s weapons.t.b 20
 function weapons:node/telum/pets

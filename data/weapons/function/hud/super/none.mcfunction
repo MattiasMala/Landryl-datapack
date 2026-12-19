@@ -1,29 +1,38 @@
-execute if score #hud weapons.calc matches 1 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue002\uf00d", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 2 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue003\uf00d\uf005\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 3 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue004\uf00d\uf007\uf005", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 4 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue005\uf00d\uf009\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 5 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue006\uf00d\uf009\uf007", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 6 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue007\uf00d\uf009\uf007\uf005\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 7 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue008\uf00d\uf00b\uf005", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 8 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue009\uf00d\uf00b\uf007\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 9 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue00a\uf00d\uf00b\uf009", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 10 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue00b\uf00d\uf00b\uf009\uf005\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 11 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue00c\uf00d\uf00b\uf009\uf007\uf005", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 12 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue00d\uf00f\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 13 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue00e\uf00f\uf007", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 14 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue00f\uf00f\uf007\uf005\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 15 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue010\uf00f\uf009\uf005", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 16 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue011\uf00f\uf009\uf007\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 17 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue012\uf00f\uf00b", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 18 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue013\uf00f\uf00b\uf005\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 19 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue014\uf00f\uf00b\uf007\uf005", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 20 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue015\uf00f\uf00b\uf009\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 21 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue016\uf00f\uf00b\uf009\uf007", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 22 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue017\uf00f\uf00b\uf009\uf007\uf005\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 23 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue018\uf00f\uf00d\uf005", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 24 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue019\uf00f\uf00d\uf007\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 25 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue01a\uf00f\uf00d\uf009", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 26 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue01b\uf00f\uf00d\uf009\uf005\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 27 run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue01c\uf00f\uf00d\uf009\uf007\uf005", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
-execute if score #hud weapons.calc matches 28.. run data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006\ue01d\uf00f\uf00d\uf00b\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud weapons.calc matches 148.. run scoreboard players set #hud weapons.calc 147
+data modify storage weapons:hud line append value {text: "\uf00a\uf008\uf006", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+scoreboard players operation #hud_bits weapons.calc = #hud weapons.calc
+execute if score #hud_bits weapons.calc matches 128.. run data modify storage weapons:hud line append value {text: "\ue002\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 128.. run scoreboard players remove #hud_bits weapons.calc 128
+execute if score #hud_bits weapons.calc matches 64.. run data modify storage weapons:hud line append value {text: "\ue003\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 64.. run scoreboard players remove #hud_bits weapons.calc 64
+execute if score #hud_bits weapons.calc matches 32.. run data modify storage weapons:hud line append value {text: "\ue004\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 32.. run scoreboard players remove #hud_bits weapons.calc 32
+execute if score #hud_bits weapons.calc matches 16.. run data modify storage weapons:hud line append value {text: "\ue005\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 16.. run scoreboard players remove #hud_bits weapons.calc 16
+execute if score #hud_bits weapons.calc matches 8.. run data modify storage weapons:hud line append value {text: "\ue006\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 8.. run scoreboard players remove #hud_bits weapons.calc 8
+execute if score #hud_bits weapons.calc matches 4.. run data modify storage weapons:hud line append value {text: "\ue007\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 4.. run scoreboard players remove #hud_bits weapons.calc 4
+execute if score #hud_bits weapons.calc matches 2.. run data modify storage weapons:hud line append value {text: "\ue008\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 2.. run scoreboard players remove #hud_bits weapons.calc 2
+execute if score #hud_bits weapons.calc matches 1.. run data modify storage weapons:hud line append value {text: "\ue009\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 1.. run scoreboard players remove #hud_bits weapons.calc 1
+scoreboard players operation #hud_bits weapons.calc = #hud weapons.calc
+execute if score #hud_bits weapons.calc matches 128.. run data modify storage weapons:hud line append value {text: "\uf011", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 128.. run scoreboard players remove #hud_bits weapons.calc 128
+execute if score #hud_bits weapons.calc matches 64.. run data modify storage weapons:hud line append value {text: "\uf00f", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 64.. run scoreboard players remove #hud_bits weapons.calc 64
+execute if score #hud_bits weapons.calc matches 32.. run data modify storage weapons:hud line append value {text: "\uf00d", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 32.. run scoreboard players remove #hud_bits weapons.calc 32
+execute if score #hud_bits weapons.calc matches 16.. run data modify storage weapons:hud line append value {text: "\uf00b", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 16.. run scoreboard players remove #hud_bits weapons.calc 16
+execute if score #hud_bits weapons.calc matches 8.. run data modify storage weapons:hud line append value {text: "\uf009", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 8.. run scoreboard players remove #hud_bits weapons.calc 8
+execute if score #hud_bits weapons.calc matches 4.. run data modify storage weapons:hud line append value {text: "\uf007", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 4.. run scoreboard players remove #hud_bits weapons.calc 4
+execute if score #hud_bits weapons.calc matches 2.. run data modify storage weapons:hud line append value {text: "\uf005", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 2.. run scoreboard players remove #hud_bits weapons.calc 2
+execute if score #hud_bits weapons.calc matches 1.. run data modify storage weapons:hud line append value {text: "\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
+execute if score #hud_bits weapons.calc matches 1.. run scoreboard players remove #hud_bits weapons.calc 1
+data modify storage weapons:hud line append value {text: "\uf00b\uf009\uf007", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}
 data modify storage weapons:hud line append value {text: "\ue001\uf00b\uf009\uf007\uf005\uf003", font: "weapons:hud", color: "#FFFFFE", shadow_color: 0}

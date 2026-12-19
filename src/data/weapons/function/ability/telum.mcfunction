@@ -143,7 +143,7 @@ function weapons:ability/telum/sniper_s_mark/split:
 
 # at the point behind the marked enemy: up to SNIPE_SPLITS enemies around it take a share of the arrow
 function weapons:ability/telum/sniper_s_mark/behind:
-    tag @e[distance=..(SNIPE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.target] add weapons.near
+    tag @e[distance=..(SNIPE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, tag=!weapons.target] add weapons.near
     tag @e[type=minecraft:armor_stand, tag=weapons.near, tag=!weapons.dummy] remove weapons.near
     tag @e[tag=weapons.near, sort=nearest, limit=SNIPE_SPLITS] add weapons.split
     tag @e[tag=weapons.near] remove weapons.near
@@ -237,7 +237,7 @@ function weapons:ability/telum/call_wolf/setup:
 function weapons:ability/telum/call_wolf/tick:
     execute if score @s weapons.t.b matches 1.. run scoreboard players remove @s weapons.t.b 1
     execute if score @s weapons.t.b matches 1.. run return 0
-    execute on target if entity @s[distance=..(WOLF_REACH), type=!player, type=!#weapons:not_target] run tag @s add weapons.target
+    execute on target if entity @s[distance=..(WOLF_REACH), type=!player, type=!#weapons:not_target, tag=!weapons.companion] run tag @s add weapons.target
     execute unless entity @e[tag=weapons.target] run return 0
     scoreboard players set @s weapons.t.b WOLF_EVERY
     function weapons:node/telum/pets

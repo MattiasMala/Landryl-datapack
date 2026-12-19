@@ -11,7 +11,7 @@ from game.player import Game
 from game.report import check, near
 from game.world import Entity, snbt
 
-from landryl.abilities import MANA_REGEN
+from landryl.abilities import MANA_REGEN, MANA_UNIT, ability_mana
 
 ROOT = Path(__file__).resolve().parents[2]
 CRIT = 1500
@@ -78,8 +78,8 @@ def scavenger():
     game.world.set_score(game.player, "weapons.mana", 0)
     game.cast("shadowstep", wait=True)
     game.tick(count=3)
-    check("scavenger: a picked blade makes an ability that costs mana free: cast with none, and none spent",
-          (game.score("weapons.a.scavenger_ready"), game.score("weapons.cd.acies.shadowstep"), game.score("weapons.mana")), (0, 0, 0))
+    check("scavenger: a picked blade makes an ability that costs mana free: cast with none, and none spent (it has no cooldown to forgive)",
+          (game.score("weapons.a.scavenger_ready"), game.score("weapons.cd.acies.shadowstep"), game.score("weapons.mana")), (0, None, 0))
 
     # without the node nothing drops
     game = Game(WEAPON["acies"])
@@ -231,8 +231,9 @@ def ricochet():
 
 
 def lucky_coin():
-    # 5% chance per level that an ability's cooldown is set back to 0 as it starts; played
-    # many times, the share of forgiven cooldowns sits near the chance (seeded world)
+    # 5% chance per level that an ability costs nothing as it starts: its cooldown is set
+    # back to 0, or its mana comes back; played many times, the share of forgiven costs sits
+    # near the chance (seeded world)
     trials = 160
     for level, low, high in ((1, 1, 20), (2, 5, 32)):
         game = play("acies", "lucky_coin", ["puncture"])
@@ -244,6 +245,24 @@ def lucky_coin():
             if (game.score("weapons.cd.acies.puncture") or 0) == 0:
                 freed += 1
         check(f"lucky coin at level {level}: around {5 * level}% of {trials} casts start with no cooldown (got {freed})", low <= freed <= high, True)
+
+    # an ability that costs mana has no cooldown to forgive: its mana comes back instead
+    game = play("acies", "lucky_coin", ["shadowstep"])
+    game.world.set_score(game.player, "weapons.node.acies.lucky_coin", 2)
+    game.world.set_score(game.player, "weapons.id.manaRegen", -MANA_REGEN)  # the pool stands still
+    game.mob(0, 3, name="front")
+    full_pool = game.score("weapons.mana_max") * MANA_UNIT
+    cost = ability_mana("acies", "shadowstep", 4) * MANA_UNIT
+    freed = 0
+    spells = 120
+    for _ in range(spells):
+        game.cast("shadowstep")  # the guard of the last cast is cleared, the pool refilled
+        game.tick(count=3)
+        if game.score("weapons.mana") == full_pool:
+            freed += 1
+        elif game.score("weapons.mana") != full_pool - cost:
+            check("lucky coin: a spell pays its whole mana or none", game.score("weapons.mana"), (full_pool, full_pool - cost))
+    check(f"lucky coin: around 10% of {spells} spells cost nothing: the mana comes back (got {freed})", 2 <= freed <= 30, True)
     game = Game(WEAPON["acies"], nodes=["puncture"])
     freed = 0
     for _ in range(40):

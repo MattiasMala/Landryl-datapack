@@ -185,7 +185,7 @@ function weapons:ability/hasta/wildfire_trap/burn:
     scoreboard players operation #t weapons.calc = @s weapons.t.age
     scoreboard players set #n weapons.calc 10
     scoreboard players operation #t weapons.calc %= #n weapons.calc
-    execute if score #t weapons.calc matches 1 as @e[distance=..(TRAP_REACH), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing] run data modify entity @s Fire set value 40s
+    execute if score #t weapons.calc matches 1 as @e[distance=..(TRAP_REACH), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] run data modify entity @s Fire set value 40s
 
 # ------------------------------------------------------------------ Spearfield
 ability("hasta", "spearfield")

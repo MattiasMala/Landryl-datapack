@@ -95,7 +95,7 @@ def make_tidecaller():
         particle minecraft:splash ~ ~1 ~ 0.4 0.4 0.4 0 8
         execute unless score #p.event weapons.calc matches (LANCE_EVENT) run return 0
         tag @s add weapons.soaking
-        tag @e[distance=..(CONDUCT_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.soaking] add weapons.soaked_near
+        tag @e[distance=..(CONDUCT_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, tag=!weapons.soaking] add weapons.soaked_near
         tag @e[type=minecraft:armor_stand, tag=weapons.soaked_near, tag=!weapons.dummy] remove weapons.soaked_near
         execute as @e[tag=weapons.soaked_near] at @s run function weapons:node/hasta/soaked/reach
         tag @e[tag=weapons.soaked_near] remove weapons.soaked_near

@@ -3,7 +3,7 @@ scoreboard players operation #refraction.owner weapons.calc = @s weapons.p.owner
 scoreboard players set #refraction.on weapons.calc 0
 execute as @a if score @s weapons.pid = #refraction.owner weapons.calc if score @s weapons.node.focus.refraction matches 1.. if score @s weapons.attack matches 1 run scoreboard players set #refraction.on weapons.calc 1
 execute unless score #refraction.on weapons.calc matches 1 run return 0
-tag @e[distance=..12, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.nothing] add weapons.near
+tag @e[distance=..12, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, tag=!weapons.nothing] add weapons.near
 tag @e[type=minecraft:armor_stand, tag=weapons.near, tag=!weapons.dummy] remove weapons.near
 tag @e[tag=weapons.near, sort=nearest, limit=1] add weapons.node.refraction.to
 tag @e[tag=weapons.near] remove weapons.near

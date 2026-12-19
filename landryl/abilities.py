@@ -23,7 +23,7 @@ __all__ = [
     "ABILITIES", "ULTIMATES", "CAST_BUFFER", "CHANNEL_DEBOUNCE", "CHANNEL_REPEAT", "CHANNEL_RELEASE", "SELF_IS_ALLY", "ABILITY_OBJECTIVES", "Impulse", "IMPULSES", "MOTION_ENCHANTMENT",
     "WET_PREDICATE", "impulse_number", "motion_enchantment", "panel_text", "PRESETS", "PITCH_BAND", "PITCH_BANDS", "LIFT",
     "travel", "ahead_for", "pitch_band", "COOLDOWN_BY_COST", "ability_cooldown", "SUPER_FULL", "SUPER_PER_TICK", "SUPER_PER_HIT",
-    "MANA_ABILITIES", "MANA_BY_COST", "MANA_COOLDOWN", "ability_mana", "MANA", "MANA_MAX", "MANA_UNIT", "MANA_BASE", "MANA_REGEN", "MANA_REGEN_TICKS",
+    "MANA_ABILITIES", "MANA_BY_COST", "RECAST", "recast_objective", "ability_mana", "MANA", "MANA_MAX", "MANA_UNIT", "MANA_BASE", "MANA_REGEN", "MANA_REGEN_TICKS",
     "MANA_STEAL_TICKS", "SPELL_COST_LEAST", "MANA_SHORT", "mana_short_objective", "cost_lines",
     "style_nodes", "scatter", "SLOT_KEYS", "ULTIMATE_HOLD", "LOADOUT", "slot_objective", "ability_number", "loadout_value",
     "LOADOUT_OPEN", "LOADOUT_SLOT", "LOADOUT_EMPTY", "LOADOUT_ABILITY", "LOADOUT_ULTIMATE", "LOADOUT_PICKED", "LOADOUT_CATEGORY", "LEFT_CLICK_FUNCTION",
@@ -65,17 +65,18 @@ CHANNEL_RELEASE = 5  # ticks without an event after which a key that was held do
 # ability reach its caster). Not decided.
 SELF_IS_ALLY = False
 
-# Cooldown of an ability, in ticks, by the cost of its node (Proposed, to tune): it starts when
-# the ability does, and an ability cast with its node (not from the test panel) waits for it.
+# Cooldown of an ability that costs no mana, in ticks, by the cost of its node (Proposed, to
+# tune): it starts when the ability does, and an ability cast with its node (not from the test
+# panel) waits for it. An ability that costs mana has no cooldown at all (ability_cooldown).
 COOLDOWN_BY_COST = {4: 160, 5: 240, 6: 320}
 
-# Mana (docs/spells "Mana"). The designer: some abilities need their cooldown and mana, the
-# others only their cooldown; which ones, and how they are balanced, was left to choose. Chosen
-# (Proposed, to tune): magic costs mana, a technique of the weapon does not. An ability costs
-# mana when what it does is conjured (light, shadow, souls, water, lightning, fire, the arcane,
-# a totem); a blow, a cut, a shot, a throw, a dash or a guard made with the weapon and the
-# body, a gadget (a trap, a mine, a ballista), a shout and an order to an animal cost only
-# their cooldown. An ultimate never costs mana: the super pays for it.
+# Mana (docs/spells "Mana"). The designer (Decided): an ability has a cooldown or a mana cost,
+# never both; an ultimate costs no mana, only its super. Which ones cost mana was left to
+# choose. Chosen (Proposed): magic costs mana, a technique of the weapon does not. An ability
+# costs mana when what it does is conjured (light, shadow, souls, water, lightning, fire, the
+# arcane, a totem); a blow, a cut, a shot, a throw, a dash or a guard made with the weapon and
+# the body, a gadget (a trap, a mine, a ballista), a shout and an order to an animal wait for
+# their cooldown instead.
 MANA_ABILITIES: dict[str, tuple[str, ...]] = {
     "acies": ("shadowstep", "shadow_double", "umbral_blades"),
     "gladius": ("judgment", "consecration", "divine_storm", "wind_slash"),
@@ -85,9 +86,13 @@ MANA_ABILITIES: dict[str, tuple[str, ...]] = {
     "focus": ("fireball", "flame_wall", "incinerate", "arcane_missiles", "blink", "arcane_orb", "smite", "sanctuary", "divine_ire"),
 }
 MANA_BY_COST = {4: 20, 5: 30, 6: 40}  # the mana such an ability costs, by the cost of its node
-# thousandths of the cooldown of its cost that an ability that costs mana keeps: with mana to
-# spend it comes back sooner than a technique, and over a long fight mana is what limits it
-MANA_COOLDOWN = 750
+# The guard of an ability that costs mana (it has no cooldown): asked for again within this
+# many ticks of its own last start it does nothing, silently (no message, nothing spent). A
+# held Q or F repeats like a typed letter, so without it a key held a moment too long would
+# cast until the mana is gone; with it a held key casts once a second. It is not a cooldown:
+# nothing shows it, the sub effect Spell Cooldown does not touch it, and an ability that found
+# nothing to act on and gave its mana back still waits for it (Proposed, to tune).
+RECAST = 20
 MANA = "weapons.mana"  # on a player: their mana, in MANA_UNITths of a point
 MANA_MAX = "weapons.mana_max"  # on a player: the most mana they hold, in points
 MANA_UNIT = 1000
@@ -107,6 +112,12 @@ def mana_short_objective(slot: int) -> str:
     return f"{MANA_SHORT}.{slot}"
 
 
+def recast_objective(category: str, key: str) -> str:
+    """The guard of an ability that costs mana, on a player: the ticks of RECAST left in which
+    asking for it again does nothing."""
+    return f"weapons.rc.{category}.{key}"
+
+
 def ability_mana(category: str, key: str, cost: int) -> int:
     """The mana an ability costs before the sub effect Spell Cost, 0: none (`cost`: the cost
     of its node in skill points)."""
@@ -114,24 +125,21 @@ def ability_mana(category: str, key: str, cost: int) -> int:
 
 
 def ability_cooldown(category: str, key: str, cost: int) -> int:
-    """The cooldown of an ability, in ticks (`cost`: the cost of its node in skill points): an
-    ability that costs mana keeps MANA_COOLDOWN thousandths of the cooldown of its cost."""
-    ticks = COOLDOWN_BY_COST[cost]
+    """The cooldown of an ability, in ticks (`cost`: the cost of its node in skill points).
+    An ability that costs mana has none: 0, and its cooldown score is never set."""
     if key in MANA_ABILITIES[category]:
-        ticks = ticks * MANA_COOLDOWN // 1000
-    return ticks
+        return 0
+    return COOLDOWN_BY_COST[cost]
 
 
 def cost_lines(category: str, key: str, cost: int) -> list[dict[str, Any]]:
     """What casting an ability costs, for its hover texts (the skill tree, the loadout, the
-    test panel): its mana where it costs some, and its cooldown in seconds. Not for an
-    ultimate: it costs the super, never mana, and has no cooldown."""
-    lines: list[dict[str, Any]] = []
+    test panel): its mana, or its cooldown in seconds, never both. Not for an ultimate: it
+    costs the super, never mana, and has no cooldown."""
     mana = ability_mana(category, key, cost)
     if mana:
-        lines.append({"text": f"\nMana: {mana}", "color": "aqua"})
-    lines.append({"text": f"\nCooldown: {ability_cooldown(category, key, cost) / 20:g} s", "color": "dark_aqua"})
-    return lines
+        return [{"text": f"\nMana: {mana}", "color": "aqua"}]
+    return [{"text": f"\nCooldown: {ability_cooldown(category, key, cost) / 20:g} s", "color": "dark_aqua"}]
 
 
 # The sub effect Spell Cooldown (%, negative is good) changes the cooldown an ability starts:
@@ -158,14 +166,16 @@ SPELL_EFFICIENCY_MOST = 200
 # it. It fills by SUPER_PER_TICK every tick, and by SUPER_PER_HIT for each hit of 100% (an
 # attack or an ability of the player, in proportion to its factor) that hurts an enemy.
 SUPER_FULL = 100000
-SUPER_PER_TICK = 28  # alone: full in about 3 minutes
-SUPER_PER_HIT = 1000  # a hit of 100%: 1% of the super
+SUPER_PER_TICK = 21  # alone: full in about 4 minutes
+SUPER_PER_HIT = 600  # a hit of 100%: 0.6% of the super
 
 # The loadout (G, weapons:loadout/*): three slots of abilities for each category, each any
 # unlocked ability of its tree, cast by these keys with a weapon of the category; the ultimate
 # in use is cast by holding Shift for more than a second. An ability put into a slot starts
 # with no energy (its whole cooldown), and so does every ability of a weapon taken in hand
-# after one of another category; another ultimate in use starts the super from empty.
+# after one of another category; an ability that costs mana has no cooldown to start and is
+# ready at once (the mana is the player's, not the weapon's). Another ultimate in use starts
+# the super from empty.
 SLOT_KEYS = ("Left click", "Q", "F")
 ULTIMATE_HOLD = 21  # ticks of Shift held (more than a second)
 # The charge of an ultimate (weapons:ability/charge/*; Proposed, to tune): what is seen and heard

@@ -3,7 +3,7 @@
 # An attack that carries no damage (a thrown trap, the arrow of a bomb) does nothing to it.
 # - element wheel: an enemy tagged weapons.element.<element> takes +2% per piece of each base
 #   element part that beats its element (#p.<element> = part × pieces; landryl/combat.py wheel_bonus)
-# - player: an ally, takes nothing
+# - player, or a companion of a player (weapons.companion): an ally, takes nothing
 # - what the abilities left on it (tag weapons.marked, weapons:ability/mark/hit): more damage,
 #   a critical hit (#hit_crit)
 # - training dummy: records the damage
@@ -30,6 +30,7 @@ for attacker, beaten in WHEEL.items():
         scoreboard players operation #hit_damage weapons.calc += #t weapons.calc
 
 execute if entity @s[type=player] run return 0
+execute if entity @s[tag=weapons.companion] run return 0
 scoreboard players operation #hit_crit weapons.calc = #p.crit weapons.calc
 execute if entity @s[tag=weapons.marked] run function weapons:ability/mark/hit
 # what the nodes of the attacker's skill tree do to the hit (hook hit)

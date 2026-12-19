@@ -9,7 +9,7 @@ texts do not give are constants at the top of the module, to tune.
 |---|---|---|---|
 | Lurker | Sub effect | With a weapon of the tree in hand and the player standing in light level 7 or lower (the predicate `weapons:node/acies/lurker_dark`), every hit of theirs deals 20% more damage. Every tick, the enemies within 48 blocks (`LURKER_RANGE`, to tune) of such a player get their follow range halved (an attribute modifier), and get it back when no lurking player is near: the closest thing vanilla commands allow to "enemies notice you from half as far"; it holds for everyone while a lurker is near, not per player. | A pinch of shadow dust on the player with each hit dealt in the dark; enemies simply stop noticing so far. |
 | Echo of Night | Sub effect | An enemy killed by a hit of the player's double (its stabs, its repeated abilities, its thrown knives — the hit carries `#p.image`) rises where it fell as a shadow: an image of the player that fights like the double (walks to the nearest enemy within 8 blocks, stabs in reach at the rhythm of the main attack), each stab a hit of its owner at 40% (`ECHO_FACTOR`, to tune), for 4 s. It draws no enemies, copies no stabs and repeats no abilities; its kills raise no further shadows. | A dark puff as it rises and as it fades, smoke while it stands, the small shadow thrust on its stabs. |
-| One by One | Sub effect | When Shadowstep or Vanishing Strike has taken the player behind an enemy, a timer of 3 s (`ONE_BY_ONE_TICKS`) starts on them, with the node bought and an Acies weapon in the hand. While it runs, a kill by a hit of the player's own (not the double's: its hits carry `#p.image`) ends the cooldown of Shadowstep and spends the timer: one kill, one step. | A dark spark over the player and a short teleport note when the step comes back; the HUD shows the slot ready by itself. |
+| One by One | Sub effect | When Shadowstep or Vanishing Strike has taken the player behind an enemy, a timer of 3 s (`ONE_BY_ONE_TICKS`) starts on them, with the node bought and an Acies weapon in the hand. While it runs, a kill by a hit of the player's own (not the double's: its hits carry `#p.image`) spends the timer and makes the next Shadowstep cost no mana (`weapons.a.one_by_one_free`, hook `mana`; Shadowstep has no cooldown): one kill, one free step, used up when that step starts for real. | A dark spark over the player and a short teleport note when the free step is earned; the HUD stops marking the slot as too dear. |
 | Dark Pool | Sub effect | Where an enemy dies to blades of shadow (an Umbral Blades cut of the player, or of their double), a pool of darkness 2.5 blocks around (`POOL_REACH`, to tune) stays for 4 s. Each second it is there (4 times), the enemies in it take a hit of the owner's weapon at 40%, pushed away from its centre. | A dark circle laid on the ground with shadow dust drifting over it, a spark on each enemy it bites. |
 | Unseen | Keystone | Every hit of the pack by the player deals 25% more damage to an enemy whose current target is not the player, and 15% less to one whose target is the player. An enemy that turned on the double is not targeting the player: it takes the 25% more. | Nothing of its own: the numbers change. |
 
@@ -24,10 +24,12 @@ To confirm:
   owner.
 - One by One reads "a kill" as a kill by the player's own hit of the pack, any hit: a stab,
   an ability, a knife — only the double's kills are left out. A step taken while the timer
-  of an earlier one still runs simply restarts it.
+  of an earlier one still runs simply restarts it. The free step skips the mana, not the
+  recast guard: a held key still casts once a second.
 
-Not made: nothing of this style waits. Slip Away (a plain bonus to Spell Cooldown) and Dusk
-(a plain bonus to Max Mana) are read centrally.
+Not made: nothing of this style waits. Slip Away (a plain bonus to Spell Cost: the three
+abilities of this style cost mana, and have no cooldown a Spell Cooldown bonus could
+shorten) and Dusk (a plain bonus to Max Mana) are read centrally.
 
 ## Shadow Double
 
@@ -55,9 +57,15 @@ and now also fights like an ally. The pack moves the mannequin every tick:
   `begun`, which `weapons:ability/begin/<n>` runs for every cast — the charged ultimates
   after their Shift hold and the channel of Blade Flurry too, with `#cast.number` naming the
   cast), the double does the same from where it stands, every time, with or without an enemy
-  near it. With a target — the enemy nearest to it within `DOUBLE_SEEK` — it turns to it;
-  with none it turns the way its owner looks and does the ability there, and its hits find
-  nothing. Every hit of it is at 40%. Its effects are the player's own: the same sprites,
+  near it. With a target — the enemy nearest to it within `DOUBLE_SEEK` — it is turned as a
+  player who looks at that enemy would be: the look goes from its eyes to the target's eyes
+  (`anchored eyes`; without the anchor the game measures a `tp ... facing` from the feet,
+  `Entity.lookAt` with the anchor of the source, and the double would aim up). Its weapon
+  display, its body and every effect that takes the turn of who makes it follow that look,
+  as the player's own follow the player's. With no target it turns the way its owner looks
+  and does the ability there, and its hits find nothing. Every hit of it is at 40%. What a
+  player's own cast makes level (the spin of the dash, the blades of shadow, the circle of
+  Nightfall, the stance's shield) is level on the double too. Its effects are the player's own: the same sprites,
   kinds, sizes, frames and ticks, drawn by the same shared `def`s of the ability file
   (`puncture_fx`, `whirl_spin_fx`, `riposte_stance_fx` and so on, the palette a parameter),
   only in the `shadow` palette. A display that follows the player (`follow="owner"`/`"turn"`)
@@ -88,11 +96,11 @@ What it does for each of the twelve (all **Proposed**):
 | The owner casts | The double, from where it stands |
 |---|---|
 | Puncture | Stabs at its target, or the way its owner looks: 180% at its factor (72%), always a critical hit, with the player's own thrust and burst. |
-| Whirling Blades | Dashes 6 blocks towards its target, or the way its owner looks, one block a tick for `DOUBLE_DASH_TICKS` (6, to tune) ticks, the player's spin riding it, cutting each enemy it passes once for 120% at its factor (48%). The dash does not climb steps and stops at walls. |
+| Whirling Blades | Dashes 6 blocks towards its target, or the way its owner looks, one block a tick for `DOUBLE_DASH_TICKS` (6, to tune) ticks, keeping its look as a player keeps theirs (the dash itself goes level), the player's spin riding it level, cutting each enemy it passes once for 120% at its factor (48%). The dash does not climb steps and stops at walls. |
 | Eviscerate | A finishing blow at its target, or the way its owner looks: 150% up to 450% by the health the enemy has lost, at its factor (60% to 180%). |
 | Blade Flurry | Stabs along with every stab of the owner's flurry, with the flurry's own needle, even with nobody in its reach (40% each on the enemy next to it, within `DOUBLE_REACH`); when the flurry is let go, its own stabs land again at once at half damage at its factor, with the player's burst and cross. |
 | Riposte | Takes the stance: the player's own shield rides it for the same 1.5 s (`RIPOSTE_TICKS`, counter `DOUBLE_RIPOSTE`). An image cannot be hurt, so coming close is its parry: the first enemy that comes within 4 blocks (`RIPOSTE_REACH`) while it stands is answered at once with a critical hit for 250% at its factor (100%), and the stance is spent. |
-| Fan of Knives | Throws its own 5 knives in a fan at its target, or the way its owner looks, level with the ground; each deals 80% at its factor (32%) to the first enemy it meets. |
+| Fan of Knives | Throws its own 5 knives in a fan the way it looks, as the player's own fan flies the way the player looks; each deals 80% at its factor (32%) to the first enemy it meets. |
 | Shadowstep | Appears 1.5 blocks behind its target, when a body two blocks tall could go there in a straight line from where it stands (`weapons:move/way`, the way of a teleport of [the shared rules](../README.md)); with no free way it stays where it is, without the step's boost. Its next stab of its own deals 150% of its usual (60% of a weapon hit). No second buff reaches the owner. With no target the step has nowhere to go, as the owner's own cast. |
 | Shadow Double | Nothing of its own: the new double replaces it, and the old one goes in the same puff as when its time is over (a double makes no doubles). |
 | Umbral Blades | The player's blades of shadow ride the double for 6 s at the same height of the body, cutting the enemies within 2 blocks of it twice a second for 30% at its factor (12%). Their kills leave Dark Pools too. |

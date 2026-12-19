@@ -3,9 +3,10 @@ line from the right corner of a diamond, filling in the colour of the style of t
 use; full, the diamond takes that colour too (the icon of the ultimate inside it). Under the
 line the three abilities of the slots of the loadout (left click, Q, F): a square in the
 colour of the ability's style, see-through while it cools down, its colour rising inside it.
-Right under the super's line a thinner one, in the mana's own blue, is the mana of the player
-out of the most they hold; a slot whose ability costs more mana than the player has carries a
-thin edge in that blue, its icon dim, whatever its cooldown shows.
+Right of the squares, health over mana, two bars together as tall as a square: each fills from
+its left end, one HUD pixel a step, health in its own red and mana in its own blue, over a
+dark see-through track with a thin light frame. A slot whose ability costs more mana than the
+player has carries a thin edge in the mana's blue, its icon dim, whatever its cooldown shows.
 
 A data pack cannot draw on the screen, so the HUD is the name of a boss bar of each player
 (weapons:hud/<...>, module weapons:hud): one line of glyphs of the font weapons:hud. The bar of
@@ -34,7 +35,7 @@ from PIL import Image, ImageDraw
 
 from landryl.abilities import MANA_UNIT
 
-__all__ = ["HUD_FONT", "READY", "SUPER_STEPS", "FILL_STEPS", "HUD_WIDTH", "NO_ULTIMATE", "MANA_STEPS", "MANA_COLOUR", "HudAssets", "Glyph", "fill_level", "super_level", "mana_level", "slot_x"]
+__all__ = ["HUD_FONT", "READY", "SUPER_STEPS", "FILL_STEPS", "HUD_WIDTH", "NO_ULTIMATE", "MANA_COLOUR", "HEALTH_COLOUR", "LINE_X", "LINE_BITS", "BAR_LEFT", "BAR_LENGTH", "BAR_BITS", "HudAssets", "Glyph", "fill_level", "fill_parts", "super_level", "health_level", "mana_level", "slot_x"]
 
 ICONS = Path(__file__).resolve().parents[1] / "art" / "hud" / "icons"
 HUD_FONT = "weapons:hud"
@@ -58,15 +59,39 @@ SLOT_GAP = 3
 SLOT_LEFT = SUPER_SIZE + 2
 SLOT_TOP = LINE_Y + LINE_HEIGHT + 2
 HUD_HEIGHT = SLOT_TOP + SLOT_SIZE
-HUD_WIDTH = 112  # even: the game halves it; the line reaches its end
-SUPER_STEPS = 28  # levels of the line (full included): 3 px each
 FILL_STEPS = 9  # levels of the colour rising in an ability cooling down; FILL_STEPS: ready
-MANA_Y = LINE_Y + LINE_HEIGHT  # the mana's line: right under the super's, in the room before the slots
-MANA_HEIGHT = 1
-MANA_STEPS = SUPER_STEPS  # levels of the mana line (full included): as fine as the super's
+# the bars of health and mana, right of the third square after a slot gap, health over mana,
+# together exactly as tall as a square (the designer): from its top to its bottom
+BAR_LEFT = SLOT_LEFT + 3 * (SLOT_SIZE + SLOT_GAP)
+BAR_HEIGHT = 8
+BAR_GAP = SLOT_SIZE - 2 * BAR_HEIGHT  # the 2 px between the two bars
+MANA_BAR_TOP = SLOT_TOP + BAR_HEIGHT + BAR_GAP
+# how long the bars are: the designer guessed "about twice the abilities" and asked to work it
+# out; on his capture the panel right of the three squares is 99 px against their 74, 4/3, so
+# the bars are 4/3 of the 60 px the three squares cover with their gaps (to tune: at twice the
+# squares, 120, the HUD would reach past the game's hotbar at GUI scale 4 on 1920 x 1080)
+BAR_LENGTH = (3 * SLOT_SIZE + 2 * SLOT_GAP) * 4 // 3
+# the whole HUD ends on one vertical line: the bars and the super's line reach HUD_WIDTH (odd
+# is fine: the game puts the name at width / 2 - HUD_WIDTH / 2 in whole numbers, the same
+# floor the shader takes)
+HUD_WIDTH = BAR_LEFT + BAR_LENGTH
+SUPER_STEPS = HUD_WIDTH - LINE_X  # levels of the line (full included): one a pixel
 # the blue of mana, beside the colours of the styles (definitions/tree_*.bolt): deeper than the
 # sky blue #4AA8F0, the pale blue #8CB8E8 and the teal #56D6C2
 MANA_COLOUR = "#2850E0"
+# the red of health: a dark blood red, deeper than the Assassin #E0485C, the Berserker #E8503C
+# and the oranges, so it reads as health and not as a style (to tune)
+HEALTH_COLOUR = "#C01828"
+
+
+def _bits(span: int) -> list[int]:
+    """The powers of two, largest first, that write any fill of 0 to `span` pixels as glyphs
+    laid one after the other: a glyph a bit instead of a glyph a level."""
+    return [1 << bit for bit in range(span.bit_length() - 1, -1, -1)]
+
+
+LINE_BITS = _bits(SUPER_STEPS)
+BAR_BITS = _bits(BAR_LENGTH)
 OVERSAMPLE = 4  # texture pixels for a GUI pixel: the shader draws the HUD larger than the GUI
 SHADE = (20, 20, 20, 150)  # inside of what is not full
 
@@ -78,8 +103,9 @@ class Glyph(NamedTuple):
 
 
 def super_level(super_points: int, full: int) -> int:
-    """The level of the line for a super (as weapons:hud/line works it out)."""
-    return super_points * SUPER_STEPS // full
+    """The level of the line for a super, 0 to SUPER_STEPS pixels (as weapons:hud/line works
+    it out)."""
+    return min(SUPER_STEPS, super_points * SUPER_STEPS // full)
 
 
 def fill_level(cooldown_left: int, cooldown: int) -> int:
@@ -87,12 +113,31 @@ def fill_level(cooldown_left: int, cooldown: int) -> int:
     return FILL_STEPS - (cooldown_left * FILL_STEPS + cooldown - 1) // cooldown
 
 
+def health_level(hp: int, max_hp: int) -> int:
+    """The fill of the health bar, 0 to BAR_LENGTH pixels (as weapons:hud/bars works it out)."""
+    if hp <= 0 or max_hp <= 0:
+        return 0
+    return min(BAR_LENGTH, hp * BAR_LENGTH // max_hp)
+
+
 def mana_level(mana: int, mana_max: int) -> int:
-    """The level of the mana line, 0 to MANA_STEPS (as weapons:hud/mana works it out; `mana` in
-    MANA_UNITths of a point, `mana_max` in points)."""
+    """The fill of the mana bar, 0 to BAR_LENGTH pixels (as weapons:hud/bars works it out;
+    `mana` in MANA_UNITths of a point, `mana_max` in points)."""
     if mana <= 0 or mana_max <= 0:
         return 0
-    return min(MANA_STEPS, mana * MANA_STEPS // mana_max // MANA_UNIT)
+    return min(BAR_LENGTH, mana * BAR_LENGTH // mana_max // MANA_UNIT)
+
+
+def fill_parts(prefix: str, level: int, left: int, bits: list[int]) -> list[tuple[str, int]]:
+    """The glyphs of a fill at a level, as (name, x in the line): the segment of each set bit
+    of the level, each laid after the last, from `left`."""
+    parts = []
+    for bit in bits:
+        if level >= bit:
+            parts.append((f"{prefix}_{bit}", left))
+            left += bit
+            level -= bit
+    return parts
 
 
 def slot_x(slot: int) -> int:
@@ -149,22 +194,34 @@ class HudAssets:
         image = Image.new("RGBA", (HUD_WIDTH - LINE_X, LINE_HEIGHT), (255, 255, 255, 55))
         return self._glyph("line_track", image, LINE_X, LINE_Y, LINE_HEIGHT)
 
-    def line(self, colour: str, level: int) -> Glyph:
-        """The filled part of the line at a level (1 to SUPER_STEPS), in a colour."""
-        width = round((HUD_WIDTH - LINE_X) * level / SUPER_STEPS)
+    def line_bit(self, colour: str, width: int) -> Glyph:
+        """A segment of the filled line, `width` a power of two (LINE_BITS), in a colour: the
+        segments of the set bits of a level, one after the other, are the fill."""
         image = Image.new("RGBA", (width, LINE_HEIGHT), (*_rgb(colour), 255))
-        return self._glyph(f"line_{colour[1:].lower()}_{level}", image, LINE_X, LINE_Y, LINE_HEIGHT)
+        return self._glyph(f"line_{colour[1:].lower()}_{width}", image, 0, LINE_Y, LINE_HEIGHT)
+
+    def _bar_track(self, name: str, top: int) -> Glyph:
+        """A bar of the panel, empty: a dark see-through track with a thin light frame, as a
+        square that cools down has (2 texture pixels a GUI pixel: the frame half a pixel)."""
+        image = Image.new("RGBA", (BAR_LENGTH * 2, BAR_HEIGHT * 2), SHADE)
+        ImageDraw.Draw(image).rectangle((0, 0, image.width - 1, image.height - 1), outline=(255, 255, 255, 120), width=1)
+        return self._glyph(name, image, BAR_LEFT, top, BAR_HEIGHT)
+
+    def health_track(self) -> Glyph:
+        return self._bar_track("health_track", SLOT_TOP)
 
     def mana_track(self) -> Glyph:
-        """The line of the mana, empty: a faint trace right under the super's line."""
-        image = Image.new("RGBA", (HUD_WIDTH - LINE_X, MANA_HEIGHT), (255, 255, 255, 55))
-        return self._glyph("mana_track", image, LINE_X, MANA_Y, MANA_HEIGHT)
+        return self._bar_track("mana_track", MANA_BAR_TOP)
 
-    def mana(self, level: int) -> Glyph:
-        """The filled part of the mana line at a level (1 to MANA_STEPS), in the mana's blue."""
-        width = round((HUD_WIDTH - LINE_X) * level / MANA_STEPS)
-        image = Image.new("RGBA", (width, MANA_HEIGHT), (*_rgb(MANA_COLOUR), 255))
-        return self._glyph(f"mana_{level}", image, LINE_X, MANA_Y, MANA_HEIGHT)
+    def health_bit(self, width: int) -> Glyph:
+        """A segment of the health bar's fill, `width` a power of two (BAR_BITS)."""
+        image = Image.new("RGBA", (width, BAR_HEIGHT), (*_rgb(HEALTH_COLOUR), 255))
+        return self._glyph(f"health_{width}", image, 0, SLOT_TOP, BAR_HEIGHT)
+
+    def mana_bit(self, width: int) -> Glyph:
+        """A segment of the mana bar's fill, `width` a power of two (BAR_BITS)."""
+        image = Image.new("RGBA", (width, BAR_HEIGHT), (*_rgb(MANA_COLOUR), 255))
+        return self._glyph(f"mana_{width}", image, 0, MANA_BAR_TOP, BAR_HEIGHT)
 
     def diamond(self, colour: str | None) -> Glyph:
         """The diamond: see-through with a white frame (None), or full of a colour."""

@@ -171,8 +171,10 @@ def make_beastmaster():
         execute as @e[type=#weapons:wild, distance=..(WILD_RANGE), tag=!weapons.thing] unless data entity @s Owner at @s run function weapons:node/telum/wild_call/join
 
     # as a wild animal near the call, at it: on the archer's side for WILD_TICKS. It is a
-    # companion (an ally for the abilities, never hit by the pack: weapons:combat/strike)
-    # and cannot be hurt while it fights, so it comes out unharmed
+    # companion (an ally for the abilities; never a target of a player or of what belongs
+    # to one: weapons:combat/strike and weapons:combat/hit drop it, the picks, the pushes
+    # and the view lines go past it) and cannot be hurt while it fights, so it comes out
+    # unharmed
     function weapons:node/telum/wild_call/join:
         tag @s add weapons.wild_ally
         tag @s add weapons.pet

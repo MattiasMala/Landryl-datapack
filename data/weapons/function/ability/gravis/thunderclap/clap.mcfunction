@@ -2,7 +2,7 @@ scoreboard players set #slam.n weapons.calc 5
 scoreboard players set #slam.r weapons.calc 12
 execute if function weapons:node/gravis/slam/claim run return 0
 function weapons:ability/range/caster
-execute if score #range weapons.calc matches 100 run tag @e[distance=..6, type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+execute if score #range weapons.calc matches 100 run tag @e[distance=..6, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.target
 execute unless score #range weapons.calc matches 100 run function weapons:ability/gravis/thunderclap/clap/nested_execute_0
 execute if score #slam.wide weapons.calc matches 1 run function weapons:ability/gravis/thunderclap/clap/nested_execute_2
 scoreboard players set #s.factor weapons.calc 1800

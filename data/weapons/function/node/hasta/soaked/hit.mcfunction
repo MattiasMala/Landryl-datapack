@@ -10,7 +10,7 @@ scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
 particle minecraft:splash ~ ~1 ~ 0.4 0.4 0.4 0 8
 execute unless score #p.event weapons.calc matches 6 run return 0
 tag @s add weapons.soaking
-tag @e[distance=..6, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.soaking] add weapons.soaked_near
+tag @e[distance=..6, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, tag=!weapons.soaking] add weapons.soaked_near
 tag @e[type=minecraft:armor_stand, tag=weapons.soaked_near, tag=!weapons.dummy] remove weapons.soaked_near
 execute as @e[tag=weapons.soaked_near] at @s run function weapons:node/hasta/soaked/reach
 tag @e[tag=weapons.soaked_near] remove weapons.soaked_near

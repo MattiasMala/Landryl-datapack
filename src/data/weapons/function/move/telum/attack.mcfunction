@@ -193,7 +193,7 @@ function weapons:move/telum/lure_setup:
     attribute @s minecraft:max_health base set 1024
     data modify entity @s Health set value 1024f
     tag @s add weapons.luring
-    execute as @e[distance=..(WHISTLE_RANGE), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing] run damage @s 0 weapons:taunt by @e[type=minecraft:mannequin, tag=weapons.luring, limit=1]
+    execute as @e[distance=..(WHISTLE_RANGE), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] run damage @s 0 weapons:taunt by @e[type=minecraft:mannequin, tag=weapons.luring, limit=1]
     tag @s add weapons.prey
     execute as @e[type=minecraft:wolf, tag=weapons.wolf] if score @s weapons.t.owner = #t.owner weapons.calc run function weapons:ability/telum/call_wolf/send
     tag @s remove weapons.prey

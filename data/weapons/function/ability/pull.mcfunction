@@ -1,4 +1,5 @@
 execute if entity @s[tag=weapons.dummy] run return 0
+execute if entity @s[tag=weapons.companion] run return 0
 execute store result score #x weapons.calc run data get entity @s Pos[0] 1000
 execute store result score #z weapons.calc run data get entity @s Pos[2] 1000
 execute summon minecraft:marker run function weapons:combat/knockback_probe

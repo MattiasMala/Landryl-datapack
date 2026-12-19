@@ -11,8 +11,8 @@ execute if score #cast.number weapons.calc matches 3 run scoreboard players set 
 execute if score #cast.number weapons.calc matches 4 run scoreboard players set @s weapons.cd.acies.blade_flurry 0
 execute if score #cast.number weapons.calc matches 5 run scoreboard players set @s weapons.cd.acies.riposte 0
 execute if score #cast.number weapons.calc matches 6 run scoreboard players set @s weapons.cd.acies.fan_of_knives 0
-execute if score #cast.number weapons.calc matches 7 run scoreboard players set @s weapons.cd.acies.shadowstep 0
-execute if score #cast.number weapons.calc matches 8 run scoreboard players set @s weapons.cd.acies.shadow_double 0
-execute if score #cast.number weapons.calc matches 9 run scoreboard players set @s weapons.cd.acies.umbral_blades 0
+execute if score #cast.number weapons.calc matches 7 run function weapons:ability/mana/refund
+execute if score #cast.number weapons.calc matches 8 run function weapons:ability/mana/refund
+execute if score #cast.number weapons.calc matches 9 run function weapons:ability/mana/refund
 playsound minecraft:block.amethyst_block.chime player @a ~ ~ ~ 0.8 1.8
 execute positioned ~ ~1.2 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/56

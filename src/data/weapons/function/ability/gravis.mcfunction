@@ -208,7 +208,7 @@ function weapons:ability/gravis/bull_rush/go:
 function weapons:ability/gravis/bull_rush/carry:
     execute unless score @s RUSHING matches 1 run return 0
     scoreboard players operation #me weapons.calc = @s weapons.pid
-    execute rotated ~ 0 positioned ^ ^ ^RUSH_POINT as @e[distance=..(RUSH_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] unless score @s RUSHED = #me weapons.calc run tag @s add weapons.target
+    execute rotated ~ 0 positioned ^ ^ ^RUSH_POINT as @e[distance=..(RUSH_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] unless score @s RUSHED = #me weapons.calc run tag @s add weapons.target
     execute if entity @e[tag=weapons.target] run function weapons:ability/gravis/bull_rush/ram
     scoreboard players operation #me weapons.calc = @s weapons.pid
     execute rotated ~ 0 positioned ^ ^ ^RUSH_AHEAD if block ~ ~ ~ #weapons:passable as @e[distance=..12, type=!#weapons:not_target, type=!player, tag=!weapons.dummy] if score @s RUSHED = #me weapons.calc run tp @s ~ ~ ~

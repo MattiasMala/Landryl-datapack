@@ -1,6 +1,5 @@
 scoreboard players operation #me weapons.calc = @s weapons.t.a
 execute as @e[distance=..32, type=!#weapons:not_target, type=!player] if score @s weapons.a.double_whirl = #me weapons.calc run scoreboard players set @s weapons.a.double_whirl 0
-execute at @s run tp @s ~ ~ ~ ~ 0
 scoreboard players set @s weapons.a.double_dash 6
 scoreboard players set @s weapons.move 8
 scoreboard players set @s weapons.move_t 0

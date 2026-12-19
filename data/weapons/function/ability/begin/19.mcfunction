@@ -1,7 +1,5 @@
 scoreboard players set @s weapons.casting 19
-scoreboard players set #cooldown weapons.calc 120
-function weapons:ability/cooldown/start
-scoreboard players operation @s weapons.cd.focus.smite = #cooldown weapons.calc
+scoreboard players set @s weapons.rc.focus.smite 20
 scoreboard players set @s weapons.a.mana_spent 0
 scoreboard players set @s weapons.a.toll_spent 0
 execute if score #cast_real weapons.calc matches 1 run function weapons:ability/mana/cost/19

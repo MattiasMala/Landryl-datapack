@@ -426,7 +426,7 @@ function weapons:ability/acies/shadow_double/tick:
 function weapons:ability/acies/shadow_double/lure:
     scoreboard players operation #lure weapons.calc = @s weapons.t.a
     tag @s add weapons.luring
-    execute as @e[distance=..(DOUBLE_LURE), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand] unless score @s LURED = #lure weapons.calc run function weapons:ability/acies/shadow_double/drawn
+    execute as @e[distance=..(DOUBLE_LURE), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.companion] unless score @s LURED = #lure weapons.calc run function weapons:ability/acies/shadow_double/drawn
     tag @s remove weapons.luring
 
 # as an enemy near a double: a hit of no damage from it, and the enemy turns on it
@@ -491,7 +491,7 @@ hook("stab", "weapons:ability/acies/shadow_double/copy", DOUBLE)
 function weapons:ability/acies/shadow_double/copy:
     scoreboard players operation #owner weapons.calc = @s weapons.pid
     execute as @e[type=minecraft:mannequin, tag=weapons.double] if score @s weapons.t.owner = #owner weapons.calc run tag @s add weapons.copying
-    execute at @e[tag=weapons.copying, limit=1] run tag @e[distance=..(DOUBLE_REACH), type=!#weapons:not_target, type=!player, sort=nearest, limit=1] add weapons.target
+    execute at @e[tag=weapons.copying, limit=1] run tag @e[distance=..(DOUBLE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.companion, sort=nearest, limit=1] add weapons.target
     execute at @e[tag=weapons.copying, limit=1] facing entity @e[tag=weapons.target, limit=1] feet run function weapons:ability/acies/shadow_double/stab
     tag @e[tag=weapons.copying] remove weapons.copying
 
@@ -831,8 +831,8 @@ function weapons:ability/acies/nightfall/tick:
     scoreboard players operation #owner weapons.calc = @s weapons.t.owner
     scoreboard players operation #mark.by weapons.calc = @s weapons.t.owner
     tag @s add weapons.luring
-    execute as @e[distance=..(NIGHT_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] unless score @s NIGHT_USED = #owner weapons.calc run function weapons:ability/acies/nightfall/darkened
-    execute as @e[distance=..(NIGHT_REACH), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing] if function weapons:ability/acies/nightfall/hunting run damage @s 0 weapons:taunt by @e[type=minecraft:mannequin, tag=weapons.luring, limit=1]
+    execute as @e[distance=..(NIGHT_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] unless score @s NIGHT_USED = #owner weapons.calc run function weapons:ability/acies/nightfall/darkened
+    execute as @e[distance=..(NIGHT_REACH), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] if function weapons:ability/acies/nightfall/hunting run damage @s 0 weapons:taunt by @e[type=minecraft:mannequin, tag=weapons.luring, limit=1]
     tag @s remove weapons.luring
 
 # as an enemy in the dark whose first hit by its owner is still to come: the mark, for a little
@@ -877,9 +877,12 @@ function weapons:ability/acies/shadow_double/repeat:
     execute unless entity @e[tag=weapons.mirroring] run return 0
     execute at @e[tag=weapons.mirroring, limit=1]:
         nearest(DOUBLE_SEEK, "weapons.mirror")
-    # the double turns to its target or, with none, the way its owner looks (the rotation of
-    # a tp or a rotate is read in the context of the command: the player's own)
-    execute if entity @e[tag=weapons.mirror] as @e[tag=weapons.mirroring, limit=1] at @s run tp @s ~ ~ ~ facing entity @e[tag=weapons.mirror, limit=1] eyes
+    # the double turns to its target as a player who looks at it would be turned: the look
+    # goes from its eyes to the target's (anchored eyes; without the anchor the game measures
+    # the look from the feet, Entity.lookAt with the anchor of the source, and the double
+    # aims up). With no target it takes the way its owner looks (the rotation of a rotate is
+    # read in the context of the command: the player's own)
+    execute if entity @e[tag=weapons.mirror] as @e[tag=weapons.mirroring, limit=1] at @s anchored eyes run tp @s ~ ~ ~ facing entity @e[tag=weapons.mirror, limit=1] eyes
     execute unless entity @e[tag=weapons.mirror] run rotate @e[tag=weapons.mirroring, limit=1] ~ ~
     # busy with the ability: the attack rhythm passes before the double's next stab of its own
     tag @e[tag=weapons.mirroring] add weapons.copying
@@ -897,10 +900,11 @@ function weapons:ability/acies/shadow_double/repeat:
 # --- Puncture: the double stabs a weak point of its target, a critical hit; with no target
 # the stab goes the way its owner looks and finds nothing
 function weapons:ability/acies/shadow_double/repeat/puncture:
-    execute if entity @e[tag=weapons.mirror] at @e[tag=weapons.mirroring, limit=1] facing entity @e[tag=weapons.mirror, limit=1] feet run return run function weapons:ability/acies/shadow_double/repeat/puncture_hit
     execute at @e[tag=weapons.mirroring, limit=1] run function weapons:ability/acies/shadow_double/repeat/puncture_hit
 
-# as the player, at the double, facing its stab
+# as the player, at the double, turned as it is (the repeat turned it to its target, or the
+# way its owner looks): the stab goes the way the double looks, as the player's own goes the
+# way the player looks
 function weapons:ability/acies/shadow_double/repeat/puncture_hit:
     execute as @e[tag=weapons.mirroring, limit=1]:
         image_plays("acies_puncture")
@@ -915,12 +919,12 @@ function weapons:ability/acies/shadow_double/repeat/puncture_hit:
 function weapons:ability/acies/shadow_double/repeat/whirling_blades:
     execute as @e[tag=weapons.mirroring, limit=1] at @s run function weapons:ability/acies/shadow_double/repeat/whirl_go
 
-# as the double, turned to its target or its owner's look: level, the spin rides it at the
-# height it has on the player, and the dash begins
+# as the double, turned to its target or its owner's look, which it keeps (a player keeps
+# their look through the dash too; the dash itself goes level whatever the pitch): the spin
+# rides it at the height it has on the player, and the dash begins
 function weapons:ability/acies/shadow_double/repeat/whirl_go:
     scoreboard players operation #me weapons.calc = @s weapons.t.a
     execute as @e[distance=..32, type=!#weapons:not_target, type=!player] if score @s DOUBLE_WHIRL = #me weapons.calc run scoreboard players set @s DOUBLE_WHIRL 0
-    execute at @s run tp @s ~ ~ ~ ~ 0
     scoreboard players set @s DOUBLE_DASH DOUBLE_DASH_TICKS
     image_plays("acies_whirl")
     whirl_spin_fx("shadow", "ride", (0.0, 1.0 - DOUBLE_RIDE, 0.0))
@@ -930,7 +934,7 @@ function weapons:ability/acies/shadow_double/repeat/whirl_go:
 function weapons:ability/acies/shadow_double/dash:
     scoreboard players remove @s DOUBLE_DASH 1
     scoreboard players operation #me weapons.calc = @s weapons.t.a
-    execute rotated ~ 0 positioned ^ ^ ^1 if block ~ ~ ~ #weapons:passable if block ~ ~1 ~ #weapons:passable run tp @s ~ ~ ~ ~ ~
+    execute rotated ~ 0 positioned ^ ^ ^1 if block ~ ~ ~ #weapons:passable if block ~ ~1 ~ #weapons:passable run tp @s ~ ~ ~
     execute at @s run function weapons:ability/acies/shadow_double/dash_cut
     execute if score @s DOUBLE_DASH matches ..0 at @s run function weapons:ability/acies/shadow_double/dash_done
 
@@ -959,10 +963,9 @@ function weapons:ability/acies/shadow_double/dash_done:
 # --- Eviscerate: the double's finishing blow on its target; with no target the blow goes
 # the way its owner looks and finds nothing
 function weapons:ability/acies/shadow_double/repeat/eviscerate:
-    execute if entity @e[tag=weapons.mirror] at @e[tag=weapons.mirroring, limit=1] facing entity @e[tag=weapons.mirror, limit=1] feet run return run function weapons:ability/acies/shadow_double/repeat/eviscerate_hit
     execute at @e[tag=weapons.mirroring, limit=1] run function weapons:ability/acies/shadow_double/repeat/eviscerate_hit
 
-# as the player, at the double, facing its blow
+# as the player, at the double, turned as it is: the blow goes the way the double looks
 function weapons:ability/acies/shadow_double/repeat/eviscerate_hit:
     execute as @e[tag=weapons.mirroring, limit=1]:
         image_plays("acies_eviscerate")
@@ -1020,10 +1023,10 @@ function weapons:ability/acies/shadow_double/answer:
 
 # --- Fan of Knives: the double throws its own fan at its target, or the way its owner looks
 function weapons:ability/acies/shadow_double/repeat/fan_of_knives:
-    execute if entity @e[tag=weapons.mirror] at @e[tag=weapons.mirroring, limit=1] facing entity @e[tag=weapons.mirror, limit=1] feet rotated ~ 0 run return run function weapons:ability/acies/shadow_double/repeat/fan_throw
-    execute at @e[tag=weapons.mirroring, limit=1] rotated ~ 0 run function weapons:ability/acies/shadow_double/repeat/fan_throw
+    execute at @e[tag=weapons.mirroring, limit=1] run function weapons:ability/acies/shadow_double/repeat/fan_throw
 
-# as the player, at the double, level towards its throw
+# as the player, at the double, turned as it is: the fan flies the way the double looks, as
+# the player's own flies the way the player looks
 function weapons:ability/acies/shadow_double/repeat/fan_throw:
     execute as @e[tag=weapons.mirroring, limit=1]:
         image_plays("acies_fan")
@@ -1048,7 +1051,7 @@ function weapons:ability/acies/shadow_double/repeat/step:
     execute unless score #way weapons.calc matches 1 run return run function weapons:move/way/done
     execute positioned ~ ~1 ~:
         step_puff_fx("shadow")
-    execute at @e[type=minecraft:marker, tag=weapons.way.end, limit=1] run tp @s ~ ~ ~ facing entity @e[tag=weapons.mirror, limit=1] eyes
+    execute at @e[type=minecraft:marker, tag=weapons.way.end, limit=1] anchored eyes run tp @s ~ ~ ~ facing entity @e[tag=weapons.mirror, limit=1] eyes
     function weapons:move/way/done
     function weapons:ability/acies/shadow_double/repeat/stepping
     execute at @s positioned ~ ~1 ~:
@@ -1095,9 +1098,10 @@ function weapons:ability/acies/shadow_double/flurry_stab:
     scoreboard players operation #owner weapons.calc = @s weapons.pid
     execute as @e[type=minecraft:mannequin, tag=weapons.double] if score @s weapons.t.owner = #owner weapons.calc run tag @s add weapons.copying
     execute unless entity @e[tag=weapons.copying] run return 0
-    execute at @e[tag=weapons.copying, limit=1] run tag @e[distance=..(DOUBLE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, sort=nearest, limit=1] add weapons.target
-    # it turns to the enemy in its reach or, with none, the way its owner looks
-    execute if entity @e[tag=weapons.target] as @e[tag=weapons.copying, limit=1] at @s run tp @s ~ ~ ~ facing entity @e[tag=weapons.target, limit=1] eyes
+    execute at @e[tag=weapons.copying, limit=1] run tag @e[distance=..(DOUBLE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, sort=nearest, limit=1] add weapons.target
+    # it turns to the enemy in its reach as a player would, from its eyes (anchored) or,
+    # with none, the way its owner looks
+    execute if entity @e[tag=weapons.target] as @e[tag=weapons.copying, limit=1] at @s anchored eyes run tp @s ~ ~ ~ facing entity @e[tag=weapons.target, limit=1] eyes
     execute unless entity @e[tag=weapons.target] run rotate @e[tag=weapons.copying, limit=1] ~ ~
     execute at @e[tag=weapons.copying, limit=1] run function weapons:ability/acies/shadow_double/flurry_jab
     tag @e[tag=weapons.copying] remove weapons.copying
@@ -1113,7 +1117,7 @@ function weapons:ability/acies/shadow_double/flurry_echo:
     scoreboard players operation #owner weapons.calc = @s weapons.pid
     execute as @e[type=minecraft:mannequin, tag=weapons.double] if score @s weapons.t.owner = #owner weapons.calc run tag @s add weapons.copying
     execute unless entity @e[tag=weapons.copying] run return 0
-    execute at @e[tag=weapons.copying, limit=1] run tag @e[distance=..(DOUBLE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, sort=nearest, limit=1] add weapons.target
+    execute at @e[tag=weapons.copying, limit=1] run tag @e[distance=..(DOUBLE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, sort=nearest, limit=1] add weapons.target
     scoreboard players set #s.factor weapons.calc FLURRY_ECHO
     scoreboard players operation #s.factor weapons.calc *= #flurry.n weapons.calc
     scoreboard players set #t weapons.calc DOUBLE_FACTOR
@@ -1220,7 +1224,7 @@ function weapons:ability/acies/shadow_double/spree_stab:
 function weapons:ability/acies/shadow_double/spree_step:
     execute positioned ~ ~1 ~:
         spree_blink_fx("shadow")
-    execute at @e[type=minecraft:marker, tag=weapons.way.end, limit=1] run tp @s ~ ~ ~ facing entity @e[tag=weapons.prey, limit=1] eyes
+    execute at @e[type=minecraft:marker, tag=weapons.way.end, limit=1] anchored eyes run tp @s ~ ~ ~ facing entity @e[tag=weapons.prey, limit=1] eyes
     function weapons:move/way/done
     scoreboard players operation @e[tag=weapons.prey] DOUBLE_SPREE_CUT = #me weapons.calc
     function weapons:ability/acies/shadow_double/spree_land
@@ -1233,7 +1237,9 @@ function weapons:ability/acies/shadow_double/spree_land:
     scoreboard players operation @e[tag=weapons.prey] DOUBLE_SPREE_LAST = #me weapons.calc
     tag @s add weapons.copying
     tag @e[tag=weapons.prey, limit=1] add weapons.target
-    execute as @a[tag=weapons.master, limit=1] at @e[tag=weapons.copying, limit=1] facing entity @e[tag=weapons.prey, limit=1] feet run function weapons:ability/acies/shadow_double/spree_hit
+    # from the eyes, as a player behind the enemy looks at it (the stab turns the double to
+    # this look: stab_hit)
+    execute as @a[tag=weapons.master, limit=1] at @e[tag=weapons.copying, limit=1] anchored eyes facing entity @e[tag=weapons.prey, limit=1] eyes run function weapons:ability/acies/shadow_double/spree_hit
     tag @s remove weapons.copying
 
 # as the player, at the double, facing the enemy of its spree: the stab of the image with
