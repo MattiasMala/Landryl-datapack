@@ -30,11 +30,11 @@
 #   weapons:vfx/far/<n>    as a new display: becomes effect n, as wide as #range says
 #   weapons:vfx/reach      as an effect display: #range percent of its size
 #   weapons:vfx/times      as an effect display: #vfx.times thousandths of its size
-#   weapons:vfx/limit      the most display entities only to be seen (the option DISPLAY_LIMIT)
+#   weapons:vfx/limit      the most displays of the look of the damage (the option DISPLAY_LIMIT)
 #   item modifiers weapons:vfx/frame_<n>, predicate weapons:riding
 #   the files of the resource pack (landryl.vfx.VfxAssets) and previews/vfx.png
 from beet import ItemModifier, Predicate
-from landryl.vfx import DISPLAY_LIMIT, DISPLAYS, MAX_FRAMES, OPTIONS, SHOWN, TUMBLE_TICKS, Effect, VfxAssets, thing_model, vfx_preview
+from landryl.vfx import CRACKED, DISPLAY_LIMIT, DISPLAYS, MAX_FRAMES, OPTIONS, TUMBLE_TICKS, Effect, VfxAssets, thing_model, vfx_preview
 from weapons:forge import ASSETS, PREVIEWS
 
 # the effects in use: the number of an effect is its place + 1
@@ -43,6 +43,9 @@ EFFECTS = []
 SUMMONED = []
 # numbers of the effects also made as wide as the Spell Range of who casts (reach=True)
 REACHED = []
+# numbers of the effects that are the look of the damage (cracks on the ground, CRACKED): they
+# count for the most there may be (weapons:vfx/limit); no other effect does
+DAMAGE_LOOK = []
 VFX_ASSETS = VfxAssets(ASSETS.folder)
 
 
@@ -142,7 +145,8 @@ QUARTER_TURNS = (0, 90, 180, -90)
 def cracks(palette, reach=False, **options):
     """Cracks at the position of the command: vfx() with one of the sprites of CRACKS by
     chance. Flat on the ground (kind="ground") they are also turned by a quarter turn or
-    more by chance. `reach`: as vfx()."""
+    more by chance. `reach`: as vfx(). They are the look of the damage (CRACKED, counted for
+    the most there may be), but cracks held until a hit they announce lands (hold=True)."""
     turns = (0,)
     if options.get("kind") == "ground":
         turns = QUARTER_TURNS
@@ -153,6 +157,8 @@ def cracks(palette, reach=False, **options):
         CRACKS_NUMBER = effect_number(cracks_sprite, palette, options)
         if CRACKS_NUMBER not in SUMMONED:
             SUMMONED.append(CRACKS_NUMBER)
+        if not options.get("hold") and CRACKS_NUMBER not in DAMAGE_LOOK:
+            DAMAGE_LOOK.append(CRACKS_NUMBER)
         CRACKS_NEW = f"weapons:vfx/new/{CRACKS_NUMBER}"
         if reach:
             if CRACKS_NUMBER not in REACHED:
@@ -208,9 +214,10 @@ def make_vfx():
                 else:
                     tp @s ~ ~ ~ ~ ~
                 function f"weapons:vfx/set/{NUMBER}"
-                # only to be seen: it counts for the most there may be (weapons:vfx/limit)
-                tag @s add SHOWN
-                scoreboard players set #shown.made weapons.calc 1
+                if NUMBER in DAMAGE_LOOK:
+                    # the look of the damage: it counts for the most there may be (weapons:vfx/limit)
+                    tag @s add CRACKED
+                    scoreboard players set #damage_look.made weapons.calc 1
         if NUMBER in REACHED:
             function f"weapons:vfx/far/{NUMBER}":
                 function f"weapons:vfx/new/{NUMBER}"
@@ -326,42 +333,43 @@ def make_vfx():
         ctx.data[f"weapons:vfx/frame_{frame_number}"] = ItemModifier({"function": "minecraft:set_components", "components": {"minecraft:custom_model_data": {"floats": [frame_number]}}})
     ctx.data["weapons:riding"] = Predicate({"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"vehicle": {}}})
 
-    # The most display entities made only to be seen (the option DISPLAY_LIMIT): the effects made
-    # as new displays (SHOWN) and the heaved ground (weapons.heave: the copies of the blocks, their
-    # cracks, the pieces). weapons:combat/tick runs it at the end of a tick that made some
-    # (#shown.made). When there are more, the oldest go: by their age in ticks (an effect's
+    # The most displays of the look of the damage (the option DISPLAY_LIMIT): the heaved ground
+    # (weapons.heave: the copies of the blocks, the cracks drawn on them, the pieces) and the cracks
+    # drawn on the ground (CRACKED). No other effect is counted or goes: the circles and the models
+    # show where the abilities are. weapons:combat/tick runs it at the end of a tick that made some
+    # (#damage_look.made). When there are more, the oldest go: by their age in ticks (the cracks'
     # weapons.vfx.age; the ground's weapons.heave, one more, since it counts the tick it was made
-    # in), the ground first among those of one age, and by chance among them.
+    # in), the heaved ground first among those of one age, and by chance among them.
     function weapons:vfx/limit:
-        scoreboard players set #shown.made weapons.calc 0
-        execute store result score #shown.cut weapons.calc if entity @e[type=minecraft:item_display, tag=SHOWN]
+        scoreboard players set #damage_look.made weapons.calc 0
+        execute store result score #damage_look.cut weapons.calc if entity @e[type=minecraft:item_display, tag=CRACKED]
         execute store result score #t weapons.calc if entity @e[type=minecraft:item_display, tag=weapons.heave]
-        scoreboard players operation #shown.cut weapons.calc += #t weapons.calc
-        scoreboard players operation #shown.cut weapons.calc -= DISPLAY_LIMIT OPTIONS
-        execute if score #shown.cut weapons.calc matches 1.. run function weapons:vfx/limit/oldest
-    # #shown.cut displays too many: the oldest of them, as old as #shown.age, go, then the next
-    # oldest while some are still too many
+        scoreboard players operation #damage_look.cut weapons.calc += #t weapons.calc
+        scoreboard players operation #damage_look.cut weapons.calc -= DISPLAY_LIMIT OPTIONS
+        execute if score #damage_look.cut weapons.calc matches 1.. run function weapons:vfx/limit/oldest
+    # #damage_look.cut displays too many: the oldest of them, as old as #damage_look.age, go, then
+    # the next oldest while some are still too many
     function weapons:vfx/limit/oldest:
-        scoreboard players operation #shown.was weapons.calc = #shown.cut weapons.calc
-        scoreboard players set #shown.age weapons.calc 0
-        scoreboard players operation #shown.age weapons.calc > @e[type=minecraft:item_display, tag=weapons.heave] weapons.heave
-        scoreboard players remove #shown.age weapons.calc 1
-        scoreboard players operation #shown.age weapons.calc > @e[type=minecraft:item_display, tag=SHOWN] weapons.vfx.age
-        execute store result storage weapons:tmp limit.age int 1 run scoreboard players get #shown.age weapons.calc
-        scoreboard players add #shown.age weapons.calc 1
-        execute store result storage weapons:tmp limit.heave int 1 run scoreboard players get #shown.age weapons.calc
-        execute store result storage weapons:tmp limit.cut int 1 run scoreboard players get #shown.cut weapons.calc
+        scoreboard players operation #damage_look.was weapons.calc = #damage_look.cut weapons.calc
+        scoreboard players set #damage_look.age weapons.calc 0
+        scoreboard players operation #damage_look.age weapons.calc > @e[type=minecraft:item_display, tag=weapons.heave] weapons.heave
+        scoreboard players remove #damage_look.age weapons.calc 1
+        scoreboard players operation #damage_look.age weapons.calc > @e[type=minecraft:item_display, tag=CRACKED] weapons.vfx.age
+        execute store result storage weapons:tmp limit.age int 1 run scoreboard players get #damage_look.age weapons.calc
+        scoreboard players add #damage_look.age weapons.calc 1
+        execute store result storage weapons:tmp limit.heave int 1 run scoreboard players get #damage_look.age weapons.calc
+        execute store result storage weapons:tmp limit.cut int 1 run scoreboard players get #damage_look.cut weapons.calc
         function weapons:vfx/limit/ground with storage weapons:tmp limit
-        execute if score #shown.cut weapons.calc matches 1.. store result storage weapons:tmp limit.cut int 1 run scoreboard players get #shown.cut weapons.calc
-        execute if score #shown.cut weapons.calc matches 1.. run function weapons:vfx/limit/effects with storage weapons:tmp limit
-        execute if score #shown.cut weapons.calc matches 1.. if score #shown.cut weapons.calc < #shown.was weapons.calc run function weapons:vfx/limit/oldest
+        execute if score #damage_look.cut weapons.calc matches 1.. store result storage weapons:tmp limit.cut int 1 run scoreboard players get #damage_look.cut weapons.calc
+        execute if score #damage_look.cut weapons.calc matches 1.. run function weapons:vfx/limit/cracks with storage weapons:tmp limit
+        execute if score #damage_look.cut weapons.calc matches 1.. if score #damage_look.cut weapons.calc < #damage_look.was weapons.calc run function weapons:vfx/limit/oldest
     # macros {heave, age, cut}: up to `cut` of them, by chance among those that old
     function weapons:vfx/limit/ground:
-        $execute store result score #shown.gone weapons.calc run kill @e[type=minecraft:item_display, tag=weapons.heave, scores={weapons.heave=$(heave)..}, sort=random, limit=$(cut)]
-        scoreboard players operation #shown.cut weapons.calc -= #shown.gone weapons.calc
-    function weapons:vfx/limit/effects:
-        $execute store result score #shown.gone weapons.calc run kill @e[type=minecraft:item_display, tag=weapons.shown, scores={weapons.vfx.age=$(age)..}, sort=random, limit=$(cut)]
-        scoreboard players operation #shown.cut weapons.calc -= #shown.gone weapons.calc
+        $execute store result score #damage_look.gone weapons.calc run kill @e[type=minecraft:item_display, tag=weapons.heave, scores={weapons.heave=$(heave)..}, sort=random, limit=$(cut)]
+        scoreboard players operation #damage_look.cut weapons.calc -= #damage_look.gone weapons.calc
+    function weapons:vfx/limit/cracks:
+        $execute store result score #damage_look.gone weapons.calc run kill @e[type=minecraft:item_display, tag=weapons.cracks, scores={weapons.vfx.age=$(age)..}, sort=random, limit=$(cut)]
+        scoreboard players operation #damage_look.cut weapons.calc -= #damage_look.gone weapons.calc
 
     VFX_ASSETS.particles()
     if EFFECTS:

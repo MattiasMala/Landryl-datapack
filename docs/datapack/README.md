@@ -60,7 +60,7 @@ What is built and working, for Minecraft 26.2 with beet, bolt and mecha.
 | G, or `/trigger weapons.loadout set 1` | The loadout: which abilities the slots hold, which ultimate is in use |
 | `/function weapons:ability/ready` | Every cooldown and recast guard over, the super and the mana full |
 | `/scoreboard players set #displays weapons.option 0` | No display entity is made only to be seen: no effect, no heaved ground ([Effects](#effects)). `1`: they are made again (so at first) |
-| `/scoreboard players set #display_limit weapons.option 300` | The most display entities only to be seen at once, effects and heaved ground together; the oldest go first ([Effects](#effects)). 300 at first |
+| `/scoreboard players set #display_limit weapons.option 300` | The most display entities of the look of the damage at once (the heaved ground and the cracks on the ground; no other effect); the oldest go first ([Effects](#effects)). 300 at first |
 
 ## Data
 
@@ -113,7 +113,7 @@ What is built and working, for Minecraft 26.2 with beet, bolt and mecha.
   name of its own, set by who runs the world. `weapons:load` gives an option its value only
   when it has none. `#displays`: 1 at first; 0, and no display entity is made only to be
   seen ([Effects](#effects)). `#display_limit`: 300 at first (`DISPLAY_LIMIT_FIRST`); the most
-  of them at once.
+  displays of the look of the damage at once.
 - **Ability scores** (kept): the ability waiting to start and the one being held
   (`weapons.cast`, `weapons.channel`), the push of this tick and the one asked for the next
   (`weapons.impulse`, `weapons.launch`), the cooldown of each ability that waits for one
@@ -517,13 +517,15 @@ Design: [combat](../combat/README.md#effects). Module `weapons:vfx`, numbers and
   another reason. Nothing reads an effect display to decide anything, so the abilities do
   the same with the option on and off (`tools/check_abilities.py displays`).
 - **The most at once** (`#display_limit weapons.option`; `DISPLAY_LIMIT` in `landryl/vfx.py`):
-  `weapons:vfx/new/<n>` tags each effect it makes `weapons.shown`, and it and
-  `weapons:impact/ground/<g>` set `#shown.made`. At the end of such a tick
-  `weapons:combat/tick` runs `weapons:vfx/limit`: it counts the displays tagged
-  `weapons.shown` or `weapons.heave`, and while they are more than the most it removes the
-  oldest (`weapons.vfx.age`, `weapons.heave` less one), the ground first, by chance among
-  those of one age (`kill ... sort=random, limit=...`, a macro). A tick that makes none
-  counts nothing (`tools/check_abilities.py display_limit`).
+  only the look of the damage counts. `cracks()` lists the effects it makes, but the ones held
+  until the hit they announce (`hold=True`), in `DAMAGE_LOOK`; `weapons:vfx/new/<n>` tags
+  those `weapons.cracks` (`CRACKED`), and it and `weapons:impact/ground/<g>` set
+  `#damage_look.made`. At the end of such a tick `weapons:combat/tick` runs
+  `weapons:vfx/limit`: it counts the displays tagged `weapons.cracks` or `weapons.heave`, and
+  while they are more than the most it removes the oldest (`weapons.vfx.age`, `weapons.heave`
+  less one), the ground first, by chance among those of one age (`kill ... sort=random,
+  limit=...`, a macro). No other effect is counted or removed. A tick that makes none counts
+  nothing (`tools/check_abilities.py display_limit`).
 - **A sprite that is not drawn yet** is shown as a loud square, and the build names it.
 - **Adding a sprite:** `art/vfx/README.md` has the sizes, the greys and the directions.
 

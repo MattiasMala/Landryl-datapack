@@ -23,5 +23,5 @@ execute as @a[scores={weapons.combo_idle=60..}] run function weapons:move/idle
 execute as @a[scores={weapons.attack=5}] if score @s weapons.node.gravis.planted_feet matches 1.. run function weapons:move/gravis/feet
 execute as @e[type=#weapons:projectile, tag=weapons.projectile] at @s run function weapons:combat/projectile/tick
 function weapons:impact/tick
-execute if score #shown.made weapons.calc matches 1 run function weapons:vfx/limit
+execute if score #damage_look.made weapons.calc matches 1 run function weapons:vfx/limit
 execute as @a at @s if entity @e[type=armor_stand, tag=weapons.dummy, distance=..32] run function weapons:combat/dummy/look

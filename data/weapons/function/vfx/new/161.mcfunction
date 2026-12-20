@@ -1,4 +1,4 @@
 tp @s ~ ~ ~ ~ 0
 function weapons:vfx/set/161
-tag @s add weapons.shown
-scoreboard players set #shown.made weapons.calc 1
+tag @s add weapons.cracks
+scoreboard players set #damage_look.made weapons.calc 1

@@ -458,17 +458,21 @@ and which effect goes with what, is **Proposed**. The lists: [abilities](../spel
   option was turned off run to their end. One use of each attack, ability and ultimate
   among four enemies makes about 560 effect displays and 940 of heaved ground with the
   option on (`tools/check_abilities.py` counts them), none with it off.
-- **The most at once** (**Decided** by the designer: a score, 300 at first; the oldest go).
-  *Implemented*: `/scoreboard players set #display_limit weapons.option <n>`. The effects made
-  as new displays and the heaved ground (the copies of the blocks, the cracks drawn on the
-  blocks, the flying pieces) count together. At the end of a tick that made some, while there
-  are more than the most, the oldest go: by the ticks since each was made, the heaved ground
-  first among those of one age, and by chance among those of one age (**Proposed**). A
-  changed most applies from the next tick that makes a display. The cracks of a block are a
-  display in front of the block, and that display is also how a later blow knows the block
-  has cracks (it makes them last longer instead of drawing new ones): when one goes, the
-  block shows without cracks, and the next blow draws them again. One Meteor on stone makes
-  about 170 of them (its crater is 10 blocks across).
+- **The most at once** (**Decided** by the designer: a score, 300 at first; the oldest go;
+  only the look of the damage, since the other effects show where the abilities are).
+  *Implemented*: `/scoreboard players set #display_limit weapons.option <n>`. What counts is
+  the look of the damage: the [heaved ground](#the-weight-of-a-blow) (the copies of the
+  blocks, the cracks drawn on the blocks, the flying pieces) and the cracks an attack or an
+  ability draws where it strikes, on the ground or on a wall. The cracks that announce a hit
+  to come (Cataclysm, the late slam of Tectonic Shift) are not counted, and nothing else is:
+  the circles, the rings, the 3D models and the other effects always stay. At the end of a
+  tick that made some, while there are more than the most, the oldest go: by the ticks since
+  each was made, the heaved ground first among those of one age, and by chance among those of
+  one age (**Proposed**). A changed most applies from the next tick that makes some. The
+  cracks of a block are a display in front of the block, and that display is also how a
+  later blow knows the block has cracks (it makes them last longer instead of drawing new
+  ones): when one goes, the block shows without cracks, and the next blow draws them again.
+  One Meteor on stone makes about 170 of them (its crater is 10 blocks across).
 - **Preview:** `previews/vfx.png` has every effect in use, frame by frame, in its colours.
 - **Limits:** an effect that follows the player trails a tick behind a fast move, as the
   weapon on screen does. Nothing was seen in game yet: sizes, heights and timings of the

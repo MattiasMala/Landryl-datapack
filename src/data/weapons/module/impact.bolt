@@ -134,8 +134,8 @@ def make_impact():
         # strikes that block, when the block over it is free. The heap is made over the
         # struck block: in the free block on it.
         function f"weapons:impact/ground/{GROUND_NUMBER}":
-            # the heaved ground counts for the most display entities there may be (weapons:vfx/limit)
-            scoreboard players set #shown.made weapons.calc 1
+            # the heaved ground is the look of the damage: it counts for the most there may be (weapons:vfx/limit)
+            scoreboard players set #damage_look.made weapons.calc 1
             execute unless predicate weapons:free run return run execute positioned ~ ~1 ~ if predicate weapons:free run function f"weapons:impact/heave/{GROUND_NUMBER}"
             for ground_drop in range(4):
                 GROUND_UNDER = -ground_drop - 1

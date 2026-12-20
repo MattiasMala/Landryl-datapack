@@ -56,7 +56,7 @@ from landryl.impact import CRATER, HEAVE_UP, STAIRS_YAW, SUNK_SIZE  # noqa: E402
 from landryl.terrain import CLIMB, DROP  # noqa: E402
 from landryl.impact import SHAKE, SHAKE_REACH, SHAKE_RINGS, crater_columns, rubble, shake_path, trench_columns, turned  # noqa: E402
 from landryl.moves import ANIMATIONS, GATHER_RAISE, LINGER_TICKS, LOWER_TICKS, MOVES  # noqa: E402
-from landryl.vfx import DISPLAY_LIMIT, DISPLAY_LIMIT_FIRST, DISPLAYS, OPTIONS, SHOWN  # noqa: E402
+from landryl.vfx import CRACKED, DISPLAY_LIMIT, DISPLAY_LIMIT_FIRST, DISPLAYS, OPTIONS  # noqa: E402
 from landryl.identifications import IDENTIFICATIONS  # noqa: E402
 from landryl.weapon import RAW_DAMAGE_SHARE, RAW_TIER_SHARE, SOLIS_RANGES, category_damage  # noqa: E402
 
@@ -4272,10 +4272,11 @@ def displays():
 
 
 def display_limit():
-    """The most display entities made only to be seen that stay at once (landryl/vfx.py
-    DISPLAY_LIMIT, a score): the effects made as new displays and the heaved ground. At the end
-    of a tick that made some, the oldest go: the ground first among those of one age, by chance
-    among them."""
+    """The most displays of the look of the damage that stay at once (landryl/vfx.py
+    DISPLAY_LIMIT, a score): the heaved ground and the cracks drawn on the ground. At the end of
+    a tick that made some, the oldest go: the heaved ground first among those of one age, by
+    chance among them. No other effect goes: the circles and the models show where the
+    abilities are."""
     game = Game("test_gladius")
     check("most displays: after the first /reload it is 300", game.world.score(DISPLAY_LIMIT, OPTIONS), DISPLAY_LIMIT_FIRST)
     game.world.set_score(DISPLAY_LIMIT, OPTIONS, 40)
@@ -4289,26 +4290,45 @@ def display_limit():
         game.world.entities.append(shown)
 
     game = Game("test_gladius")
-    # effects of ages 9, 7, 7, 3 and 1; ground made 7, 7 and 1 ticks ago (weapons.heave counts
-    # the tick it was made in: 8, 8 and 2)
+    # cracks on the ground of ages 9, 7, 7, 3 and 1; heaved ground made 7, 7 and 1 ticks ago
+    # (weapons.heave counts the tick it was made in: 8, 8 and 2); and the circle of an ability,
+    # older than all of them
     for index, age in enumerate((9, 7, 7, 3, 1)):
-        lay_display(SHOWN, "weapons.vfx.age", age, f"effect{index}_{age}")
+        lay_display(CRACKED, "weapons.vfx.age", age, f"cracks{index}_{age}")
     for index, heave in enumerate((8, 8, 2)):
         lay_display("weapons.heave", "weapons.heave", heave, f"ground{index}_{heave - 1}")
+    lay_display("weapons.vfx", "weapons.vfx.age", 50, "circle_50")
 
     def left():
-        return sorted(name for e in game.world.entities for name in e.tags if name.startswith(("effect", "ground")))
+        return sorted(name for e in game.world.entities for name in e.tags if name.startswith(("cracks", "ground", "circle")))
 
     game.world.set_score(DISPLAY_LIMIT, OPTIONS, 5)
-    game.world.set_score("#shown.made", "weapons.calc", 1)
+    game.world.set_score("#damage_look.made", "weapons.calc", 1)
     game.world.run("weapons:vfx/limit", ORIGIN)
-    check("most displays: 8 for 5 at most: the oldest effect goes, then the ground as old as the next effects, before them",
-          left(), sorted(["effect1_7", "effect2_7", "effect3_3", "effect4_1", "ground2_1"]))
+    check("most displays: 8 of the look of the damage for 5 at most: the oldest cracks go, then the ground as old as the next cracks, before them; the circle stays",
+          left(), sorted(["circle_50", "cracks1_7", "cracks2_7", "cracks3_3", "cracks4_1", "ground2_1"]))
     game.world.set_score(DISPLAY_LIMIT, OPTIONS, 4)
-    game.world.set_score("#shown.made", "weapons.calc", 1)
+    game.world.set_score("#damage_look.made", "weapons.calc", 1)
     game.world.run("weapons:vfx/limit", ORIGIN)
-    check("most displays: one too many, two as old: one of them goes, by chance",
-          (len(left()), len([name for name in left() if name.endswith("_7")])), (4, 1))
+    check("most displays: one too many, two as old: one of them goes, by chance; the circle stays",
+          (len(left()), len([name for name in left() if name.endswith("_7")]), "circle_50" in left()), (5, 1, True))
+
+    # 0 at most: the cracks Fissure draws along its line go at the end of the tick that made them;
+    # the cracks that announce Cataclysm, and its ring, are not counted and stay
+    game = play("gravis", "fissure")
+    game.world.set_score(DISPLAY_LIMIT, OPTIONS, 0)
+    game.cast("fissure")
+    game.tick(count=1 + EVENTS["gravis_fissure"][0] + 1)
+    drawn = [entity for entity, _ in effects_made(game) if "crack" in model_of(entity)]
+    check("most displays: at 0, the cracks of Fissure are drawn, tagged as the look of the damage, and go",
+          (len(drawn) > 0, all(CRACKED in e.tags for e in drawn), [e for e in effects(game) if CRACKED in e.tags]), (True, True, []))
+    game = ultimate_game("gravis", "cataclysm")
+    game.world.set_score(DISPLAY_LIMIT, OPTIONS, 0)
+    game.cast("cataclysm")
+    game.tick(count=1 + EVENTS["gravis_cataclysm"][0] + 5)
+    announced = [e for e in effects(game) if "crack" in model_of(e)]
+    check("most displays: at 0, the cracks that announce Cataclysm and its ring stay until it erupts",
+          (len(announced) > 0, [e for e in announced if CRACKED in e.tags], any("ring" in model_of(e) for e in effects(game))), (True, [], True))
 
     # a Meteor that heaves more ground than the most: the oldest go, as many as the most stay
     n = numbers("focus")
@@ -4320,7 +4340,7 @@ def display_limit():
         game.world.set_score(DISPLAY_LIMIT, OPTIONS, most)
         game.cast("meteor")
         game.tick(count=1 + EVENTS["focus_meteor"][0] + n["METEOR_FALL"] + 2)
-        seen[most] = len([e for e in game.world.entities if e.type == "minecraft:item_display" and {SHOWN, "weapons.heave"} & e.tags])
+        seen[most] = len([e for e in game.world.entities if e.type == "minecraft:item_display" and {CRACKED, "weapons.heave"} & e.tags])
     check("most displays: a Meteor makes more than 100 of them; with the most at 100, 100 at most stay", (seen[100000] > 100, seen[100] <= 100), (True, True))
 
 

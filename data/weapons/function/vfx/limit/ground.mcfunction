@@ -1,2 +1,2 @@
-$execute store result score #shown.gone weapons.calc run kill @e[type=minecraft:item_display, tag=weapons.heave, scores={weapons.heave=$(heave)..}, sort=random, limit=$(cut)]
-scoreboard players operation #shown.cut weapons.calc -= #shown.gone weapons.calc
+$execute store result score #damage_look.gone weapons.calc run kill @e[type=minecraft:item_display, tag=weapons.heave, scores={weapons.heave=$(heave)..}, sort=random, limit=$(cut)]
+scoreboard players operation #damage_look.cut weapons.calc -= #damage_look.gone weapons.calc
