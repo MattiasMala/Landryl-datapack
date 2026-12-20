@@ -6,6 +6,11 @@ execute facing entity @a[tag=weapons.pusher, limit=1] feet rotated ~ 0 positione
 tag @s add weapons.bumping
 tag @e[distance=..1, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, tag=!weapons.bumping] add weapons.near
 tag @e[type=minecraft:armor_stand, tag=weapons.near, tag=!weapons.dummy] remove weapons.near
+tag @e[tag=weapons.near] add weapons.sighting
+execute positioned ~ ~1 ~ if predicate weapons:free as @e[tag=weapons.sighting] run function weapons:terrain/sight/check
+execute as @e[tag=weapons.sighting] run function weapons:terrain/sight/check
+tag @e[tag=weapons.unseen] remove weapons.near
+tag @e[tag=weapons.unseen] remove weapons.unseen
 tag @e[tag=weapons.near, sort=nearest, limit=1] add weapons.bumped
 tag @e[tag=weapons.near] remove weapons.near
 tag @s remove weapons.bumping
@@ -15,7 +20,7 @@ tag @s add weapons.target
 tag @e[tag=weapons.bumped] add weapons.target
 tag @e[tag=weapons.bumped] remove weapons.bumped
 scoreboard players set @s weapons.a.collision_watch 1
-execute positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/125
+execute positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/131
 function weapons:impact/hit/24
 execute as @a[tag=weapons.pusher, limit=1] run function weapons:node/gladius/collision/watch/nested_execute_0
 tag @a[tag=weapons.pusher] remove weapons.pusher

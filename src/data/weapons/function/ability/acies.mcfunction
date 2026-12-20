@@ -31,6 +31,8 @@ from weapons:vfx import dress, vfx
 from weapons:impact import impact
 from weapons:moves import image_plays
 from landryl.combat import cooldown_ticks
+from landryl.terrain import SETTLE_DEPTH
+from weapons:terrain import sight
 
 PUNCTURE_FACTOR = 1800
 WHIRL_FACTOR = 1200
@@ -127,6 +129,7 @@ function weapons:ability/acies/whirling_blades/go:
 function weapons:ability/acies/whirling_blades/cut:
     scoreboard players operation #me weapons.calc = @s weapons.pid
     execute as @e[distance=..(WHIRL_REACH), type=!#weapons:not_target, type=!player] unless score @s WHIRL_CUT = #me weapons.calc run tag @s add weapons.target
+    sight()
     execute unless entity @e[tag=weapons.target] run return 0
     scoreboard players operation @e[tag=weapons.target] WHIRL_CUT = #me weapons.calc
     hit(WHIRL_FACTOR)
@@ -470,12 +473,12 @@ function weapons:ability/acies/shadow_double/walk:
     execute positioned ^ ^ ^DOUBLE_STEP if block ~ ~ ~ #weapons:passable if block ~ ~1 ~ #weapons:passable run return run function weapons:ability/acies/shadow_double/stride
     execute if block ~ ~2 ~ #weapons:passable positioned ^ ^1 ^DOUBLE_STEP if block ~ ~ ~ #weapons:passable if block ~ ~1 ~ #weapons:passable run tp @s ~ ~ ~ ~ ~
 
-# as the image, the context at the free spot one step ahead: the step, then down to the
-# ground under it (6 blocks at most) when there is none
+# as the image, the context at the free spot one step ahead: the step, then onto the ground
+# under it (SETTLE_DEPTH blocks at most, weapons:terrain/ground)
 function weapons:ability/acies/shadow_double/stride:
     tp @s ~ ~ ~ ~ ~
-    scoreboard players set #drop weapons.calc 12
-    execute at @s run function weapons:ability/look/drop
+    scoreboard players set #drop weapons.calc SETTLE_DEPTH
+    execute at @s run function weapons:terrain/ground
 
 # an enemy in reach: a stab of its own, at the rhythm of its owner's main attack
 function weapons:ability/acies/shadow_double/jab:
@@ -491,7 +494,8 @@ hook("stab", "weapons:ability/acies/shadow_double/copy", DOUBLE)
 function weapons:ability/acies/shadow_double/copy:
     scoreboard players operation #owner weapons.calc = @s weapons.pid
     execute as @e[type=minecraft:mannequin, tag=weapons.double] if score @s weapons.t.owner = #owner weapons.calc run tag @s add weapons.copying
-    execute at @e[tag=weapons.copying, limit=1] run tag @e[distance=..(DOUBLE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.companion, sort=nearest, limit=1] add weapons.target
+    execute at @e[tag=weapons.copying, limit=1]:
+        nearest(DOUBLE_REACH, "weapons.target")
     execute at @e[tag=weapons.copying, limit=1] facing entity @e[tag=weapons.target, limit=1] feet run function weapons:ability/acies/shadow_double/stab
     tag @e[tag=weapons.copying] remove weapons.copying
 
@@ -831,8 +835,11 @@ function weapons:ability/acies/nightfall/tick:
     scoreboard players operation #owner weapons.calc = @s weapons.t.owner
     scoreboard players operation #mark.by weapons.calc = @s weapons.t.owner
     tag @s add weapons.luring
-    execute as @e[distance=..(NIGHT_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] unless score @s NIGHT_USED = #owner weapons.calc run function weapons:ability/acies/nightfall/darkened
-    execute as @e[distance=..(NIGHT_REACH), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] if function weapons:ability/acies/nightfall/hunting run damage @s 0 weapons:taunt by @e[type=minecraft:mannequin, tag=weapons.luring, limit=1]
+    tag @e[distance=..(NIGHT_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.in_dark
+    sight("weapons.in_dark")
+    execute as @e[tag=weapons.in_dark] unless score @s NIGHT_USED = #owner weapons.calc run function weapons:ability/acies/nightfall/darkened
+    execute as @e[tag=weapons.in_dark, type=!minecraft:armor_stand] if function weapons:ability/acies/nightfall/hunting run damage @s 0 weapons:taunt by @e[type=minecraft:mannequin, tag=weapons.luring, limit=1]
+    tag @e[tag=weapons.in_dark] remove weapons.in_dark
     tag @s remove weapons.luring
 
 # as an enemy in the dark whose first hit by its owner is still to come: the mark, for a little
@@ -942,6 +949,7 @@ function weapons:ability/acies/shadow_double/dash:
 # (the dash knows its double by its number #me: nobody is tagged weapons.master here)
 function weapons:ability/acies/shadow_double/dash_cut:
     execute as @e[distance=..(WHIRL_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] unless score @s DOUBLE_WHIRL = #me weapons.calc run tag @s add weapons.target
+    sight()
     execute unless entity @e[tag=weapons.target] run return 0
     scoreboard players operation @e[tag=weapons.target] DOUBLE_WHIRL = #me weapons.calc
     tag @s add weapons.copying
@@ -1098,7 +1106,8 @@ function weapons:ability/acies/shadow_double/flurry_stab:
     scoreboard players operation #owner weapons.calc = @s weapons.pid
     execute as @e[type=minecraft:mannequin, tag=weapons.double] if score @s weapons.t.owner = #owner weapons.calc run tag @s add weapons.copying
     execute unless entity @e[tag=weapons.copying] run return 0
-    execute at @e[tag=weapons.copying, limit=1] run tag @e[distance=..(DOUBLE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, sort=nearest, limit=1] add weapons.target
+    execute at @e[tag=weapons.copying, limit=1]:
+        nearest(DOUBLE_REACH, "weapons.target")
     # it turns to the enemy in its reach as a player would, from its eyes (anchored) or,
     # with none, the way its owner looks
     execute if entity @e[tag=weapons.target] as @e[tag=weapons.copying, limit=1] at @s anchored eyes run tp @s ~ ~ ~ facing entity @e[tag=weapons.target, limit=1] eyes
@@ -1117,7 +1126,8 @@ function weapons:ability/acies/shadow_double/flurry_echo:
     scoreboard players operation #owner weapons.calc = @s weapons.pid
     execute as @e[type=minecraft:mannequin, tag=weapons.double] if score @s weapons.t.owner = #owner weapons.calc run tag @s add weapons.copying
     execute unless entity @e[tag=weapons.copying] run return 0
-    execute at @e[tag=weapons.copying, limit=1] run tag @e[distance=..(DOUBLE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, sort=nearest, limit=1] add weapons.target
+    execute at @e[tag=weapons.copying, limit=1]:
+        nearest(DOUBLE_REACH, "weapons.target")
     scoreboard players set #s.factor weapons.calc FLURRY_ECHO
     scoreboard players operation #s.factor weapons.calc *= #flurry.n weapons.calc
     scoreboard players set #t weapons.calc DOUBLE_FACTOR

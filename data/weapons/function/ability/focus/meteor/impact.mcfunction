@@ -1,4 +1,2 @@
-execute at @s run tp @s ~ ~ ~ ~ 0
-scoreboard players set #drop weapons.calc 12
-execute at @s run function weapons:ability/look/drop
+execute unless entity @s[tag=weapons.met] run function weapons:ability/focus/meteor/impact/nested_execute_0
 execute at @s run function weapons:ability/focus/meteor/crash

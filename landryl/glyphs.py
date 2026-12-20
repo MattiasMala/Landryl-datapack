@@ -410,6 +410,11 @@ class Vanilla:
     def enchantment_name(self, enchantment: str) -> str:
         return self._lang[f"enchantment.minecraft.{enchantment}"]
 
+    def enchantment_slots(self, enchantment: str) -> list[str]:
+        """The equipment slot groups an enchantment acts in (its `slots`)."""
+        with zipfile.ZipFile(self.jar) as archive:
+            return json.loads(archive.read(f"data/minecraft/enchantment/{enchantment}.json"))["slots"]
+
     def enchantment_icon(self, enchantment: str) -> str:
         return chr(ENCHANT_ICON_START + self.enchantments.index(enchantment))
 

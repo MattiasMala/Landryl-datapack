@@ -1,5 +1,10 @@
 scoreboard players operation #me weapons.calc = @s weapons.pid
 execute as @e[distance=..2, type=!#weapons:not_target, type=!player] unless score @s weapons.a.whirl_cut = #me weapons.calc run tag @s add weapons.target
+tag @e[tag=weapons.target] add weapons.sighting
+execute positioned ~ ~1 ~ if predicate weapons:free as @e[tag=weapons.sighting] run function weapons:terrain/sight/check
+execute as @e[tag=weapons.sighting] run function weapons:terrain/sight/check
+tag @e[tag=weapons.unseen] remove weapons.target
+tag @e[tag=weapons.unseen] remove weapons.unseen
 execute unless entity @e[tag=weapons.target] run return 0
 scoreboard players operation @e[tag=weapons.target] weapons.a.whirl_cut = #me weapons.calc
 scoreboard players set #s.factor weapons.calc 1200

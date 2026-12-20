@@ -1,6 +1,6 @@
 scoreboard players set @s weapons.charging 3
 scoreboard players operation #vfx.owner weapons.calc = @s weapons.pid
-execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/373
+execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/385
 scoreboard players operation #vfx.owner weapons.calc = @s weapons.pid
-execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/374
+execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/386
 playsound minecraft:block.beacon.activate player @a ~ ~ ~ 0.6 1.3

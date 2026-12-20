@@ -17,5 +17,5 @@ scoreboard players set #p.life weapons.calc 40
 scoreboard players set #p.event weapons.calc 5
 function weapons:ability/range/flight
 function weapons:ability/homing
-execute anchored eyes positioned ^ ^ ^0.3 rotated ~ ~ summon minecraft:item_display run function weapons:ability/shot/253
+execute anchored eyes positioned ^ ^ ^0.3 rotated ~ ~ summon minecraft:item_display run function weapons:ability/shot/259
 playsound minecraft:entity.vex.charge player @a ~ ~ ~ 0.9 0.7

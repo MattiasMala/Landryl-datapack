@@ -234,13 +234,26 @@ def shake_path(strength: int) -> list[tuple[int, int]]:
 # ------------------------------------------------------------------ the ground that heaves
 # No block of the world is changed. Around a blow the blocks of the ground rise: over each a
 # copy of it (an item display that holds the block's own item) comes out of it, lifted and
-# tilted, stays, and sinks back into it. A whole block that stands on the ground there (a
-# wall, a trunk, the step of a slope) is chipped instead: cracks are drawn on it (the game's
-# own pictures of a block being mined), and on the blocks on it.
+# tilted, stays, and sinks back into it. The ground rises at the level of the blow, one or two
+# blocks under it (a slope down) and, where the ground steps up, at the top of a step up to
+# HEAVE_UP blocks high (the designer: not only the level where the blow fell); a block under
+# the top of a step of two is chipped, and a higher wall is chipped instead of rising: cracks
+# are drawn on its whole blocks (the game's own pictures of a block being mined).
 #
 # Ground: the whole blocks of the game a copy can stand in for (tools/game/blocks.py says
 # which; tools/build_ground.py writes the list, tools/check_load.py checks it is the game's).
+# HEAVES: what rises besides (the designer: the half blocks, the stairs, the other blocks that
+# are not whole), each a copy that holds what mining it with silk touch gives, drawn as the
+# game draws that item: a slab and a carpet as the block, a path and farmland as the dirt
+# they give; the top half of a slab and stairs at the top turned upside down, stairs turned
+# the way they face (their corners are drawn straight), a double slab as two halves. Only
+# whole blocks are chipped: cracks are drawn as a whole block.
 GROUND = tuple((Path(__file__).parent / "ground_blocks.txt").read_text(encoding="utf-8").split())
+HEAVES = ("#minecraft:slabs", "#minecraft:stairs", "minecraft:farmland", "minecraft:dirt_path", "#minecraft:wool_carpets", "minecraft:moss_carpet", "minecraft:pale_moss_carpet")
+HEAVE_UP = 2  # blocks: the highest step of the ground whose top rises (Proposed, to tune)
+# the yaw of the copy of stairs for each way they face: the game draws an item display turned
+# half a turn, and draws the item of stairs facing east
+STAIRS_YAW = {"east": 180, "south": -90, "west": 0, "north": 90}
 
 RISE_TICKS = 3  # ticks a block of the ground takes to rise
 SINK_TICKS = 12  # ticks it takes to sink back

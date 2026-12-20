@@ -15,6 +15,7 @@ from weapons:abilities import hook, node, around, brand, counter, dots, eid, fin
 from weapons:ability/gravis import LEAP, LEAP_REACH
 from weapons:vfx import dress, vfx
 from weapons:impact import impact
+from weapons:terrain import crawl, sight
 from landryl.combat import ATTACKS
 
 # the numbers the texts give
@@ -99,24 +100,26 @@ def make_berserker():
         eid()
         vfx("skull", "blood", kind="board", size=1.1, life=(RAGDOLL_LIFE + 1), follow="ride", offset=(0.0, 0.6, 0.0))
 
-    # every tick, as the body at its position: a step ahead while the way is free (a wall
-    # stops it), and the enemies in its way take the hit
+    # every tick, as the body at its position: a step ahead along the ground (up a step, down
+    # a drop, as far as weapons:terrain allows; a higher wall or a deeper drop stops it), and
+    # the enemies in its way take the hit
+    RAGDOLL_CRAWL = crawl(RAGDOLL_STEP)
     function weapons:node/gravis/ragdoll/fly:
         scoreboard players set #moved weapons.calc 0
-        execute rotated ~ 0 positioned ^ ^ ^RAGDOLL_STEP if block ~ ~0.5 ~ #weapons:passable run function weapons:node/gravis/ragdoll/step
+        execute if function RAGDOLL_CRAWL run function weapons:node/gravis/ragdoll/step
         execute if score #moved weapons.calc matches 0 run function weapons:node/gravis/ragdoll/stop
 
     # as the body, at the place of this step
     function weapons:node/gravis/ragdoll/step:
         scoreboard players set #moved weapons.calc 1
-        tp @s ~ ~ ~
-        function weapons:node/gravis/ragdoll/smash
+        execute at @s run function weapons:node/gravis/ragdoll/smash
 
     # the enemies within RAGDOLL_REACH that this body has not hit yet take 80%
     function weapons:node/gravis/ragdoll/smash:
         scoreboard players operation #body weapons.calc = @s weapons.eid
         execute as @e[distance=..(RAGDOLL_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] unless score @s RAGGED = #body weapons.calc run tag @s add weapons.target
         tag @e[type=minecraft:armor_stand, tag=weapons.target, tag=!weapons.dummy] remove weapons.target
+        sight()
         execute unless entity @e[tag=weapons.target] run return 0
         scoreboard players operation @e[tag=weapons.target] RAGGED = #body weapons.calc
         thing_hit(RAGDOLL_FACTOR)
@@ -224,10 +227,11 @@ def make_berserker():
         tag @s add weapons.crashing
         execute as @e[distance=..(COLLATERAL_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.crashing] unless score @s FLUNG matches 1.. run tag @s add weapons.target
         tag @e[type=minecraft:armor_stand, tag=weapons.target, tag=!weapons.dummy] remove weapons.target
+        sight()
         tag @s remove weapons.crashing
         execute if entity @e[tag=weapons.target] run return run function weapons:node/gravis/collateral/into_enemy
         scoreboard players set #walled weapons.calc 0
-        execute facing entity @a[tag=weapons.thrower, limit=1] feet rotated ~ 0 positioned ^ ^0.5 ^WALL_BACK unless block ~ ~ ~ #weapons:passable run scoreboard players set #walled weapons.calc 1
+        execute facing entity @a[tag=weapons.thrower, limit=1] feet rotated ~ 0 positioned ^ ^0.5 ^WALL_BACK unless predicate weapons:free run scoreboard players set #walled weapons.calc 1
         execute if score #walled weapons.calc matches 1 run function weapons:node/gravis/collateral/into_wall
 
     # as the thrown enemy: what it crashed into takes 100% of the thrower's weapon

@@ -6,7 +6,7 @@
 # Also defines the pickers weapons:admin/pick/<enchantment|stat>/<slot>,
 # weapons:admin/pick/speed, weapons:admin/pick/element/<element> and .../new_element.
 from weapons:forge import VANILLA
-from landryl.combat import SPEED_TIERS, hits_label
+from landryl.combat import SPEED_TIERS, acting_enchantments, hits_label
 from landryl.identifications import DAMAGE_TYPES
 from landryl.weapon import ENCHANT_SLOTS, TIERS
 
@@ -68,19 +68,30 @@ def picker_rows(entries, template, slot_number, action="run_command"):
     return rows
 
 BACK = [{"text": "[back to the panel]", "color": "gray", "click_event": {"action": "run_command", "command": "/function weapons:admin"}}]
-ENCHANT_NAMES = []
-for enchantment_id in VANILLA.enchantments:
-    ENCHANT_NAMES.append((enchantment_id, VANILLA.enchantment_name(enchantment_id)))
 ENCHANT_TEMPLATE = '/function weapons:enchantment/set {{slot:{slot},enchantment:"{item}",level:1}}'
+# the enchantments that do something on the held item: a weapon, or each armour piece
+ENCHANT_ACTING = acting_enchantments(VANILLA)
 
 for slot_number in range(1, ENCHANT_SLOTS + 1):
     PICK_TITLE = {"text": f"Enchantment for slot {slot_number} (level 1, then [+] or [set]):", "color": "gold"}
-    ROWS = picker_rows(ENCHANT_NAMES, ENCHANT_TEMPLATE, slot_number)
+    PICK_SLOT = slot_number
     function f"weapons:admin/pick/enchantment/{slot_number}":
-        tellraw @s PICK_TITLE
-        for row_parts in ROWS:
-            tellraw @s row_parts
-        tellraw @s BACK
+        execute unless function weapons:instance/from_hand run return 0
+        execute if data storage weapons:tmp model{kind: "armour", slot: "helmet"} run return run function f"weapons:admin/pick/enchantment/{PICK_SLOT}/helmet"
+        execute if data storage weapons:tmp model{kind: "armour", slot: "chestplate"} run return run function f"weapons:admin/pick/enchantment/{PICK_SLOT}/chestplate"
+        execute if data storage weapons:tmp model{kind: "armour", slot: "leggings"} run return run function f"weapons:admin/pick/enchantment/{PICK_SLOT}/leggings"
+        execute if data storage weapons:tmp model{kind: "armour", slot: "boots"} run return run function f"weapons:admin/pick/enchantment/{PICK_SLOT}/boots"
+        function f"weapons:admin/pick/enchantment/{PICK_SLOT}/weapon"
+    for pick_kind, pick_names in ENCHANT_ACTING.items():
+        PICK_NAMES = []
+        for pick_name in pick_names:
+            PICK_NAMES.append((pick_name, VANILLA.enchantment_name(pick_name)))
+        ROWS = picker_rows(PICK_NAMES, ENCHANT_TEMPLATE, slot_number)
+        function f"weapons:admin/pick/enchantment/{slot_number}/{pick_kind}":
+            tellraw @s PICK_TITLE
+            for row_parts in ROWS:
+                tellraw @s row_parts
+            tellraw @s BACK
 
 SPEED_ENTRIES = []
 for tier_entry in SPEED_TIERS:

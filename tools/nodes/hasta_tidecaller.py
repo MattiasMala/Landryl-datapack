@@ -11,6 +11,7 @@ from game.report import check, near
 from game.world import snbt
 
 from landryl.abilities import MANA_REGEN, MANA_UNIT, ability_mana
+from landryl.terrain import CLIMB
 
 MODULE = Path(__file__).resolve().parents[2] / "src/data/weapons/module/nodes/hasta_tidecaller.bolt"
 # the constants of the style's module (the numbers of the texts, and the choices to tune)
@@ -94,10 +95,11 @@ def undertow():
     b, n = PLAIN["hasta"], numbers("hasta")
     wave_hit = b * n["WAVE_FACTOR"] // 1000
 
-    # a wall at 6 blocks turns the wave back: the enemy is hit a second time and carried back
+    # a wall at 6 blocks, higher than a step, turns the wave back: the enemy is hit a second
+    # time and carried back
     game = Game(WEAPON["hasta"], nodes=["undertow"])
     caught = game.mob(0, 4, name="caught")
-    for height in (64, 65):
+    for height in range(64, 65 + CLIMB):
         game.world.solid.add((0, height, 6))
     game.cast("tidal_wave", test=True)
     game.tick(count=rolled() + 2 * n["WAVE_TICKS"] + 4)
@@ -108,7 +110,7 @@ def undertow():
     # without the node the wave stalls at the wall: one hit, the enemy pushed to the wall
     game = Game(WEAPON["hasta"])
     caught = game.mob(0, 4, name="caught")
-    for height in (64, 65):
+    for height in range(64, 65 + CLIMB):
         game.world.solid.add((0, height, 6))
     game.cast("tidal_wave", test=True)
     game.tick(count=rolled() + 2 * n["WAVE_TICKS"] + 4)

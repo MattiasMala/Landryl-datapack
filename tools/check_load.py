@@ -434,7 +434,7 @@ for kind_file in sorted((RESOURCES / "assets/weapons/models/vfx/base").glob("*.j
 print(f"things: {len(shown_things)} 3D models shown by functions, {thing_frames} frames, each with its item definition, model and texture, no face outside its texture")
 
 # ---------------------------------------------------------------- the HUD
-from landryl.hud import SHADER_PART  # noqa: E402
+from landryl.hud import SHADERS  # noqa: E402
 
 FontDefinitionFile = jpype.JClass("net.minecraft.client.gui.font.FontManager$FontDefinitionFile")
 glyph_counts = {}
@@ -457,10 +457,12 @@ for font_name in ("hud", "icons"):
         cell_width, cell_height = image.width // len(provider["chars"][0]), image.height // len(provider["chars"])
         if cell_width > 256 or cell_height > 256:
             fail(f"font weapons:{font_name}: {provider['file']} has glyphs of {cell_width} x {cell_height} px, larger than the game's font atlas (256 x 256)")
-shader = (RESOURCES / "assets/minecraft/shaders/core/text.vsh").read_text(encoding="utf-8")
-if SHADER_PART not in shader:
-    fail("the text shader of the resource pack has no HUD part (landryl/hud.py)")
-print(f"hud: fonts weapons:hud ({glyph_counts['hud']} glyphs) and weapons:icons ({glyph_counts['icons']}) decoded by the client with their textures, the shader part in core/text.vsh")
+for shader_name, shader_parts in SHADERS.items():
+    shader = (RESOURCES / f"assets/minecraft/shaders/core/{shader_name}").read_text(encoding="utf-8")
+    for _, shader_part, _ in shader_parts:
+        if shader_part not in shader:
+            fail(f"the shader core/{shader_name} of the resource pack lacks a part of the HUD (landryl/hud.py)")
+print(f"hud: fonts weapons:hud ({glyph_counts['hud']} glyphs) and weapons:icons ({glyph_counts['icons']}) decoded by the client with their textures, the HUD's parts in {' and '.join(f'core/{name}' for name in SHADERS)}")
 
 # the hearts of a player are not drawn: the pack covers every heart sprite of the game jar but
 # the mount's (vehicle_*) with a fully transparent image of the game's own size (landryl/hud.py

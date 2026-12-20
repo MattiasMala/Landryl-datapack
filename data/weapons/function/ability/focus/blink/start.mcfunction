@@ -11,7 +11,7 @@ scoreboard players set #t.life weapons.calc 60
 function weapons:ability/duration/life
 scoreboard players operation #t.owner weapons.calc = @s weapons.pid
 execute summon minecraft:mannequin run function weapons:ability/thing/make/12
-execute positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/75
+execute positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/81
 function weapons:ability/focus/blink/arrive
 function weapons:ability/look/done
 playsound minecraft:entity.enderman.teleport player @a ~ ~ ~ 0.7 1.4

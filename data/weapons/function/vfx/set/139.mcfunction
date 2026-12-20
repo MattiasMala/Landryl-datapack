@@ -1,4 +1,4 @@
-data merge entity @s {item: {id: "minecraft:stick", count: 1, components: {"minecraft:item_model": "weapons:vfx/pillar_wind_stand", "minecraft:custom_model_data": {floats: [3.0f]}}}, billboard: "vertical", transformation: {translation: [0.0f, 0.0f, 0.0f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [1.0f, 3.0f, 1.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}, brightness: {sky: 15, block: 15}}
+data merge entity @s {item: {id: "minecraft:stick", count: 1, components: {"minecraft:item_model": "weapons:vfx/slash_wind_ground", "minecraft:custom_model_data": {floats: [2.0f]}}}, billboard: "fixed", transformation: {translation: [0.0f, 0.0f, -1.5f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [3.2f, 1.0f, 3.2f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}, brightness: {sky: 15, block: 15}, teleport_duration: 1}
 tag @s add weapons.vfx
-scoreboard players set @s weapons.vfx 43
+scoreboard players set @s weapons.vfx 41
 scoreboard players set @s weapons.vfx.age 0

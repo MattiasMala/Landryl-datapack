@@ -89,7 +89,7 @@ scoreboard players set #t.kind weapons.calc 34
 scoreboard players set #t.life weapons.calc 14
 scoreboard players operation #t.owner weapons.calc = @s weapons.pid
 execute summon minecraft:item_display run function weapons:ability/thing/make/34
-execute at @e[tag=weapons.aim] positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/251
+execute at @e[tag=weapons.aim] positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/257
 execute at @e[tag=weapons.aim, limit=1] run function weapons:impact/hit/7
 function weapons:ability/look/done
 playsound minecraft:entity.evoker.prepare_summon player @a ~ ~ ~ 0.6 1.7

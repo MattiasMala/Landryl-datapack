@@ -13,9 +13,10 @@
 #                                     diamond empty, the super's line as with no ultimate in
 #                                     use, the two bars, three empty slots
 #   weapons:hud/super/<cat>/<style>   the super's line in the colour of the style of the
-#                                     ultimate in use; full, the diamond in that colour and the
-#                                     ultimate's icon bright (weapons:hud/super/none: no
-#                                     ultimate in use, the line in NO_ULTIMATE)
+#                                     ultimate in use, the line's frame over it; full, the
+#                                     diamond in that colour and the ultimate's icon bright
+#                                     (weapons:hud/super/none: no ultimate in use, the line in
+#                                     NO_ULTIMATE)
 #   weapons:hud/bars                  the health and mana bars right of the squares: each its
 #                                     dark back, its colour (weapons.hp / weapons.max_hp and
 #                                     weapons.mana / weapons.mana_max, one HUD pixel a step
@@ -31,7 +32,7 @@
 from landryl.abilities import ABILITIES, SUPER_FULL, ULTIMATES, ability_cooldown, ability_number, slot_objective
 from landryl.abilities import MANA, MANA_MAX, MANA_UNIT, mana_short_objective
 from landryl.combat import ATTACKS
-from landryl.hud import BAR_BITS, BAR_LEFT, BAR_LENGTH, FILL_STEPS, HUD_FONT, HUD_WIDTH, LINE_BITS, LINE_X, NO_ULTIMATE, READY, SUPER_STEPS, HudAssets, fill_parts, slot_x
+from landryl.hud import BAR_BITS, BAR_LEFT, BAR_LENGTH, FILL_STEPS, FRAME_STARTS, HUD_FONT, HUD_WIDTH, LINE_BITS, LINE_X, NO_ULTIMATE, READY, SUPER_STEPS, HudAssets, fill_parts, slot_x
 from landryl.tree import node_objective, ultimate_objective
 from weapons:abilities import cooldown_objective
 from weapons:forge import ASSETS, PREVIEWS, VANILLA
@@ -117,9 +118,19 @@ def make_hud():
     hud = HudAssets(ASSETS.folder, VANILLA.jar)
     LINE_END = fragment(hud.spacing(HUD_WIDTH))
     TRACK = fragment(hud.at(hud.track()))
+    # the frame of the super's line, over its colour and its empty part, under the diamond:
+    # its pieces, and their names for the rows of the preview
+    frame_text = ""
+    for frame_piece in hud.line_frames():
+        frame_text += hud.at(frame_piece)
+    LINE_FRAME = fragment(frame_text)
+    frame_sample = []
+    for frame_index in range(len(FRAME_STARTS)):
+        frame_sample.append((f"line_frame_{frame_index}", 0))
     EMPTY_DIAMOND = fragment(hud.at(hud.diamond(None)))
     function weapons:hud/super/none:
         super_line(hud, NO_ULTIMATE)
+        append(LINE_FRAME)
         append(EMPTY_DIAMOND)
 
     # as the player: the two bars right of the squares, health over mana, each its dark back,
@@ -198,6 +209,7 @@ def make_hud():
             DIM = fragment(hud.at(hud.ultimate(category_name, super_key, False)))
             function f"weapons:hud/super/{category_name}/{super_style + 1}":
                 super_line(hud, super_colour)
+                append(LINE_FRAME)
                 execute if score #hud weapons.calc matches (SUPER_STEPS).. run data modify storage weapons:hud line append value FULL_DIAMOND
                 execute if score #hud weapons.calc matches (SUPER_STEPS).. run return run data modify storage weapons:hud line append value BRIGHT
                 append(EMPTY_DIAMOND)
@@ -296,6 +308,7 @@ def make_hud():
             bar_levels = (BAR_LENGTH, BAR_LENGTH)
         ready_parts = [("line_track", 0)]
         ready_parts += fill_parts(f"line_{first_colour}", SUPER_STEPS, LINE_X, LINE_BITS)
+        ready_parts += frame_sample
         ready_parts += [(f"diamond_{first_colour}", 0), (f"ultimate_{category_name}_{ultimate_key}_bright", 0)]
         ready_parts += bar_sample(bar_levels[0], bar_levels[1])
         if not samples:
@@ -303,6 +316,7 @@ def make_hud():
             # level, the diamond empty, the bars (a middle with its tip), three empty slots
             none_parts = [("line_track", 0)]
             none_parts += fill_parts(f"line_{NO_ULTIMATE[1:].lower()}", SUPER_STEPS // 2, LINE_X, LINE_BITS)
+            none_parts += frame_sample
             none_parts += [("diamond_empty", 0)]
             none_parts += bar_sample(BAR_LENGTH * 2 // 3, BAR_LENGTH * 3 // 8)
             for none_slot in range(3):
@@ -312,6 +326,7 @@ def make_hud():
             # ability cooling down and too dear, the second ready, the third slot empty
             charging = [("line_track", 0)]
             charging += fill_parts(f"line_{first_colour}", SUPER_STEPS // 2, LINE_X, LINE_BITS)
+            charging += frame_sample
             charging += [("diamond_empty", 0), (f"ultimate_{category_name}_{ultimate_key}_dim", 0)]
             charging += bar_sample(BAR_LENGTH // 2, BAR_LENGTH // 2)
             charging_key = ABILITIES[category_name][0]

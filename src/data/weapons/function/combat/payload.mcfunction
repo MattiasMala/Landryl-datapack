@@ -40,6 +40,7 @@ scoreboard players operation #p.impaling weapons.calc *= #per_level weapons.calc
 # (the moves change these)
 scoreboard players set #p.gravity weapons.calc 0
 scoreboard players set #p.burst weapons.calc 0
+scoreboard players set #p.reach weapons.calc 100
 scoreboard players set #p.mend weapons.calc 0
 scoreboard players set #p.trail weapons.calc 0
 # the critical hit it would be (for the marks of the abilities, weapons:ability/mark/hit);

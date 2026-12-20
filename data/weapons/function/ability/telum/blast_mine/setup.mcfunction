@@ -1,5 +1,5 @@
 tag @s add weapons.blast_mine
 execute at @s run tp @s ~ ~ ~ ~ 0
-scoreboard players set #drop weapons.calc 12
-execute at @s run function weapons:ability/look/drop
+scoreboard players set #drop weapons.calc 6
+execute at @s run function weapons:terrain/ground
 data merge entity @s {item: {id: "minecraft:stick", count: 1, components: {"minecraft:item_model": "weapons:thing/mine"}}, billboard: "fixed", transformation: {translation: [0.0f, 0.5f, 0.0f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [1.0f, 1.0f, 1.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}, teleport_duration: 1}

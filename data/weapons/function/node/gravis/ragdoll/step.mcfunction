@@ -1,3 +1,2 @@
 scoreboard players set #moved weapons.calc 1
-tp @s ~ ~ ~
-function weapons:node/gravis/ragdoll/smash
+execute at @s run function weapons:node/gravis/ragdoll/smash

@@ -6,26 +6,48 @@
 #   storage weapons:tmp heave   what the copy of its block remembers: `to`, where it rises to
 #   #i.chip                     how heavy the cracks of a block that stands there are
 #   #i.hold                     ticks the heap and the cracks stay
-# - A whole block stands on the ground there (a wall, a trunk, the step of a slope): it is
-#   chipped, and the whole blocks on it (weapons:impact/chips).
-# - Something else stands there (a fence, a chest, a slab): the column is left alone.
+# - A block stands there (a block that is not a space, predicate weapons:free): the ground
+#   steps up. The top of a step one or two blocks high rises (HEAVE_UP), and the block under
+#   the top of a step of two is chipped; a higher wall is chipped, and the whole blocks on it
+#   (weapons:impact/chips).
 # - Else the top block of the ground rises, at the level of the blow or one or two blocks
-#   under it (a slope down), when it is ground (weapons:impact/raise).
+#   under it (a slope down), when it is a block that rises (#weapons:heaves: the whole blocks
+#   of the ground, slabs, stairs, paths, carpets; weapons:impact/raise).
 from beet import BlockTag
-from landryl.impact import CHIP_BESIDE, CHIP_HIGH, CHIP_STAGES, CHIP_STEP, GROUND, HOLD_SPREAD, chip_data, rest_data
+from landryl.impact import CHIP_BESIDE, CHIP_HIGH, CHIP_STAGES, CHIP_STEP, GROUND, HEAVE_UP, HEAVES, HOLD_SPREAD, STAIRS_YAW, chip_data, rest_data
 
 GROUND_BLOCKS = []
 for ground_name in GROUND:
     GROUND_BLOCKS.append(f"minecraft:{ground_name}")
 ctx.data["weapons:ground"] = BlockTag({"values": GROUND_BLOCKS})
+ctx.data["weapons:heaves"] = BlockTag({"values": ["#weapons:ground", *HEAVES]})
 
-execute if block ~ ~ ~ #weapons:ground run return run function weapons:impact/chips
-execute unless block ~ ~ ~ #weapons:passable run return 0
-execute if block ~ ~-1 ~ #weapons:ground run return run function weapons:impact/raise
-execute unless block ~ ~-1 ~ #weapons:passable run return 0
-execute positioned ~ ~-1 ~ if block ~ ~-1 ~ #weapons:ground run return run function weapons:impact/raise
-execute positioned ~ ~-1 ~ unless block ~ ~-1 ~ #weapons:passable run return 0
-execute positioned ~ ~-2 ~ if block ~ ~-1 ~ #weapons:ground run function weapons:impact/raise
+execute unless predicate weapons:free run return run function weapons:impact/column/up
+execute positioned ~ ~-1 ~ unless predicate weapons:free positioned ~ ~1 ~ run return run function weapons:impact/column/on
+execute positioned ~ ~-2 ~ unless predicate weapons:free positioned ~ ~1 ~ run return run function weapons:impact/column/on
+execute positioned ~ ~-3 ~ unless predicate weapons:free positioned ~ ~1 ~ run function weapons:impact/column/on
+
+# In the free block over the top of the ground: it rises when it is a block that rises
+function weapons:impact/column/on:
+    execute if block ~ ~-1 ~ #weapons:heaves run function weapons:impact/raise
+
+# At a block that stands at the level of the blow: the ground steps up there
+function weapons:impact/column/up:
+    for heave_up in range(1, HEAVE_UP + 1):
+        HEAVE_TOP = heave_up
+        execute positioned ~ ~HEAVE_TOP ~ if predicate weapons:free run return run function f"weapons:impact/column/step/{heave_up}"
+    execute if block ~ ~ ~ #weapons:ground run function weapons:impact/chips
+
+# In the free block over the top of a step `heave_up` blocks high: its top rises; the blocks
+# of the step under its top are chipped
+for heave_up in range(1, HEAVE_UP + 1):
+    function f"weapons:impact/column/step/{heave_up}":
+        function weapons:impact/column/on
+        if heave_up > 1:
+            scoreboard players operation #i.stage weapons.calc = #i.chip weapons.calc
+            for heave_under in range(heave_up - 1):
+                HEAVE_UNDER = heave_under - heave_up
+                execute positioned ~ ~HEAVE_UNDER ~ if block ~ ~ ~ #weapons:ground run function weapons:impact/chip
 
 # Over a block of the ground (in the free block on it): its copy rises. Not under a player
 # (nobody's view ends inside a block) and not under something an ability left (a mine, a
@@ -35,7 +57,7 @@ execute positioned ~ ~-2 ~ if block ~ ~-1 ~ #weapons:ground run function weapons
 function weapons:impact/raise:
     execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @a[dx=0, dy=0, dz=0] run return 0
     execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @e[tag=weapons.thing, dx=0, dy=0, dz=0] run return 0
-    execute as @e[type=minecraft:item_display, tag=weapons.raised, distance=..0.1, limit=1] run return run function weapons:impact/raise/again
+    execute if entity @e[type=minecraft:item_display, tag=weapons.raised, distance=..0.1] run return run execute as @e[type=minecraft:item_display, tag=weapons.raised, distance=..0.1] run function weapons:impact/raise/again
     execute summon minecraft:item_display run function weapons:impact/raise/new
 
 # As the new copy, on the top of its block: it holds the item of the block (what mining it
@@ -49,6 +71,31 @@ function weapons:impact/raise/new:
     data merge entity @s REST
     tag @s add weapons.heave
     tag @s add weapons.raised
+    function weapons:impact/raise/shape
+    function weapons:impact/raise/again
+    execute if block ~ ~-1 ~ #minecraft:slabs[type=double] summon minecraft:item_display run function weapons:impact/raise/upper
+
+# As a new copy of a block that is not whole: drawn as that block stands. Stairs turned the
+# way they face; the top half of a slab and stairs at the top upside down (weapons.flipped:
+# the turn every move of the copy keeps, weapons:impact/heaved)
+function weapons:impact/raise/shape:
+    for stairs_facing, stairs_yaw in STAIRS_YAW.items():
+        STAIRS = f"#minecraft:stairs[facing={stairs_facing}]"
+        STAIRS_YAW_NOW = stairs_yaw
+        execute if block ~ ~-1 ~ STAIRS run tp @s ~ ~ ~ STAIRS_YAW_NOW 0
+    execute if block ~ ~-1 ~ #minecraft:stairs[half=top] run tag @s add weapons.flipped
+    execute if block ~ ~-1 ~ #minecraft:slabs[type=top] run tag @s add weapons.flipped
+    execute if entity @s[tag=weapons.flipped] run data modify entity @s transformation.right_rotation set value [1.0f, 0.0f, 0.0f, 0.0f]
+
+# As the second copy of a double slab: its top half, upside down
+function weapons:impact/raise/upper:
+    loot replace entity @s contents mine ~ ~-1 ~ minecraft:netherite_pickaxe[minecraft:enchantments={"minecraft:silk_touch": 1}]
+    tp @s ~ ~ ~ ~ 0
+    data merge entity @s REST
+    tag @s add weapons.heave
+    tag @s add weapons.raised
+    tag @s add weapons.flipped
+    data modify entity @s transformation.right_rotation set value [1.0f, 0.0f, 0.0f, 0.0f]
     function weapons:impact/raise/again
 
 # As the copy of a block: from its next tick it rises to where the column says, and stays

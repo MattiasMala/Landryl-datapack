@@ -9,5 +9,6 @@ for elem in DAMAGE_TYPES:
     scoreboard players operation f"#in.pieces.{elem}" weapons.calc = @s f"weapons.pieces.{elem}"
     scoreboard players operation f"#in.min.{elem}" weapons.calc = @s f"weapons.damage.{elem}.min"
     scoreboard players operation f"#in.max.{elem}" weapons.calc = @s f"weapons.damage.{elem}.max"
+# Sharpness and Power are one bonus: the higher level counts
 scoreboard players operation #in.sharp weapons.calc = @s weapons.enchantment.sharpness
-scoreboard players operation #in.sharp weapons.calc += @s weapons.enchantment.power
+scoreboard players operation #in.sharp weapons.calc > @s weapons.enchantment.power

@@ -1,0 +1,11 @@
+function weapons:ability/range/caster
+execute if score #range weapons.calc matches 100 run tag @e[tag=weapons.in_reach, distance=..12.0] add weapons.ranged
+execute unless score #range weapons.calc matches 100 run function weapons:ability/gravis/cataclysm/erupt/nested_execute_0
+tag @e[tag=weapons.in_reach] remove weapons.in_reach
+tag @e[tag=weapons.ranged] add weapons.sighting
+execute positioned ~ ~1 ~ if predicate weapons:free as @e[tag=weapons.sighting] run function weapons:terrain/sight/check
+execute as @e[tag=weapons.sighting] run function weapons:terrain/sight/check
+tag @e[tag=weapons.unseen] remove weapons.ranged
+tag @e[tag=weapons.unseen] remove weapons.unseen
+tag @e[tag=weapons.ranged] add weapons.target
+tag @e[tag=weapons.ranged] remove weapons.ranged

@@ -9,5 +9,7 @@ scoreboard players operation #dealt weapons.calc = #amount weapons.calc
 function weapons:combat/deal
 execute store result score #left weapons.calc run data get entity @s Health 1000
 execute if score #left weapons.calc matches ..0 run function weapons:ability/slain
-execute if score #p.burn weapons.calc matches 1.. store result entity @s Fire short 1 run scoreboard players get #p.burn weapons.calc
+scoreboard players set #fire weapons.calc 0
+execute if score #p.burn weapons.calc matches 1.. store result score #fire weapons.calc run data get entity @s Fire
+execute if score #p.burn weapons.calc matches 1.. if score #fire weapons.calc < #p.burn weapons.calc store result entity @s Fire short 1 run scoreboard players get #p.burn weapons.calc
 execute if score #p.knockback weapons.calc matches 1.. run function weapons:combat/knockback

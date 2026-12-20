@@ -1,1 +1,1 @@
-function weapons:vfx/set/111
+function weapons:vfx/set/117

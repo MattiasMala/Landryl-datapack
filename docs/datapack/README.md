@@ -13,7 +13,7 @@ What is built and working, for Minecraft 26.2 with beet, bolt and mecha.
 | `art/models/` | The 3D models of the things the abilities leave (totem, trap, spear tips, ballista, mine, explosive arrow, meteor), made with the Blockbench MCP: `<name>.bbmodel`, the Java model `<name>/model.json` and its `texture.png` (`tools/build_thing_textures.py`), `preview.png` |
 | `art/hud/` | The 72 icons of the HUD (`icons/<category>/<key>.png`, white on transparent), cut by `tools/build_hud_icons.py` from generated sheets (`source/`, prompts in `prompts.md`); `review.png` shows them all |
 | `tools/build_resource_pack.py` | Builds `resourcepacks/Landryl Weapons Resources`: NewDefault without blocks, the tooltip GUI (the fonts of the tooltips, their frames and the rarity styles: third-party art kept outside the project in `resourcepacks/Tooltip GUI (source)`, see [items](../items/README.md#resource-pack-licence)), and the `weapons:*` fonts (labels, enchantment and effect icons, Light/Darkness/Elemental icons, skill tree tiles) |
-| `tools/check_load.py`, `tools/check_moves.py`, `tools/check_tree.py`, `tools/check_abilities.py`, `tools/check_body.py`, `tools/game/` | [Checks](#checks) of the built pack with the game's own code, without opening the game |
+| `tools/check_load.py`, `tools/check_moves.py`, `tools/check_tree.py`, `tools/check_abilities.py`, `tools/check_body.py`, `tools/check_hud_shader.py`, `tools/game/` | [Checks](#checks) of the built pack with the game's own code, without opening the game |
 | `tools/preview_holds.py` | Tries weapon models before a weapon uses them: how each one would be held (grip, direction, length), from a category and a model. Writes `previews/holds_try.png`, which the next build removes |
 | `tools/parse_command.py` | How the game's parser reads a command, or the game's error for it: a quick check while writing a function |
 | `tools/first_person.py` | The pose of the attack display that shows a weapon as the game holds it in first person (the bow uses it); `--on` draws it over a screenshot of the game to compare |
@@ -332,7 +332,7 @@ Design, the list and status: [spells](../spells/README.md#abilities).
 
   | Part | What it is |
   |---|---|
-  | `hit`, `thing_hit`, `reach`, `around`, `look`, `nearest` | a hit of the weapon times a factor on the entities tagged `weapons.target` (`weapons:combat/strike`); who gets the tag: a hit area, a distance, the enemy looked at. Never a player or a companion of a player (`weapons.companion`): `strike` and `weapons:combat/hit` drop them, and the picks, pushes and view lines pass them by |
+  | `hit`, `thing_hit`, `reach`, `around`, `ranged`, `look`, `nearest` | a hit of the weapon times a factor on the entities tagged `weapons.target` (`weapons:combat/strike`); who gets the tag: a hit area, a distance (`around`, and `ranged` for any entities the caller tags `weapons.in_reach`: both further with the Spell Range of who casts), the enemy looked at. Never a player or a companion of a player (`weapons.companion`): `strike` and `weapons:combat/hit` drop them, and the picks, pushes and view lines pass them by |
   | `timer`, `counter` | a count on a player that runs down every tick, or that is kept |
   | `mark`, `brand`, `icon` | a count on an enemy, who left it, the icon over it |
   | `kind`, `spawn`, `own`, `cap`, `finish` | a thing left in the world with a life of its own: an item display, a marker, a mannequin, a wolf. A kind that is `lasting` stays longer with Spell Duration |
@@ -343,6 +343,19 @@ Design, the list and status: [spells](../spells/README.md#abilities).
   | `launch`, `shove`, `pull` | pushes of the player and of the enemies |
   | `refund` | an ability or ultimate that found nothing to act on gives back its cooldown, its mana (or the health Blood Pact took) or the super |
 
+- **Blocks and ground** (module `weapons:terrain`, numbers in `landryl/terrain.py`; the rules:
+  [spells](../spells/README.md#casting-an-ability)). The predicate `weapons:free` is a space
+  (`#weapons:passable`, or `#weapons:openable` with `open=true`): projectiles, the rays of
+  the attacks, `look()`, the ways of the teleports and everything below test it.
+  `weapons:terrain/ground` puts a thing onto the ground under it (`#drop` blocks down at
+  most), `weapons:terrain/top` onto the top of a block that is not whole; `sight(label)`
+  takes the tag `label` off the entities a line from the position does not reach;
+  `crawl(blocks)` returns the function that moves a thing on the ground (up `CLIMB`, down
+  `DROP`; it fails at a higher wall or a deeper drop); `rise(most)` lifts a thing up to
+  the first block over it (`#rise`: the half blocks it rose). `around()`, `nearest()` and
+  `enemy_near()` end with `sight()`; `settle()`, the strides of the doubles and the wild
+  allies use `weapons:terrain/ground`; Fissure, Earthsplitter, Tidal Wave, Stampede,
+  Ragdoll and the trenches of the blows use `crawl()`; Meteor and Blast Rain use `rise()`.
 - **Abilities that go on** (`channel()`, `hold()`; `weapons:ability/channel/*`; numbers
   `CHANNEL_*` in `landryl/abilities.py`; what the player does: [spells](../spells/README.md#casting-an-ability)).
   The game reports presses, never a key that is still down, so a channel runs by itself
@@ -427,22 +440,34 @@ Design: [spells](../spells/README.md#the-hud). Module `weapons:hud`, layout and 
 - **The resource pack** (written by the build): the font `weapons:hud` (the colours are in
   the textures: a segment for each power of two of the line's length in each style colour, a
   segment for each power of two of the bars' length of each bar's colour with the back, the
-  tip and the frame of each bar, the track of the line, the diamond empty and
+  tip and the frame of each bar, the track of the line and the pieces of its frame (a
+  texture holds 256 texels at most, so the frame of the line's 147 px at 2 texels a pixel is
+  two pieces end to end), the diamond empty and
   in each colour, each icon bright and dim, each level of a square in each colour with a
   see-through full one for an ability too dear and the mana edge; spaces to
   place them), the textures `assets/weapons/textures/font/hud/`, the white boss bar made
   transparent, the heart sprites of a player written fully transparent (the mount's stay;
   one switch, `HIDE_HEARTS` in `landryl/hud.py`, brings them back),
-  and `assets/minecraft/shaders/core/text.vsh`: the game's own shader with a
-  part that moves the glyphs of the HUD colour (red = green = blue + 1: `#FFFFFE`) from the top
-  middle of the screen, where the game draws the first boss bar's name, to the bottom left
-  corner, scaled to a share of the screen's height (`SCREEN_SHARE`, `LEFT_SHARE`,
-  `BOTTOM_SHARE`; the diamond, icons and squares at 4 texture pixels a GUI pixel, the bars
-  at 2, the line's flat fills at 1). Every line ends at the same width
-  (`HUD_WIDTH`), so the shader knows where it was.
-- **Limits:** a resource pack above this one that changes `core/text.vsh` turns the HUD off
-  (it stays at the top); white boss bars of other packs or of the game are not drawn; the HUD
-  boss bar must be the first one (it is made before any other of the pack).
+  and `assets/minecraft/shaders/core/text.vsh` and `text.fsh`: the game's own shaders with
+  parts (`SHADERS`, `landryl/hud.py`). The vertex shader moves the glyphs of the HUD colour
+  (red = green = blue + 1: `#FFFFFE`) from the top middle of the screen, where the game draws
+  the first boss bar's name, to the bottom left corner, at a share of the screen's height
+  (`SCREEN_SHARE`, `LEFT_SHARE`, `BOTTOM_SHARE`; the diamond, icons and squares at 4 texture
+  pixels a HUD pixel, the bars and the frame of the line at 2, the line's flat fills at 1),
+  rounded so that `SNAP` HUD pixels are a whole number of screen pixels and never so big
+  that the HUD reaches the hotbar, and puts every corner of a glyph on a whole screen pixel:
+  it reads the size of the screen in pixels from the block `Globals`, which the game binds
+  for its text shaders though its own do not read it. Every line ends at the same width
+  (`HUD_WIDTH`), so the shader knows where it was. The fragment shader draws a pixel of a
+  glyph of the HUD as the mean of the texels it covers, each weighing the area covered,
+  instead of the one texel under its middle; other text is drawn as the game draws it.
+  `previews/hud.png` is drawn the same way (`screen_step`, `screen_pixel`, `as_drawn`), as on
+  a screen 1080 px tall.
+- **Limits:** a resource pack above this one that changes `core/text.vsh` or `core/text.fsh`
+  turns the HUD off (it stays at the top) or draws it the game's way, in uneven steps; so does
+  a mod that replaces the game's shaders with its own (a shader pack); white boss bars of
+  other packs or of the game are not drawn; the HUD boss bar must be the first one (it is
+  made before any other of the pack).
 
 ## Effects
 
@@ -528,8 +553,9 @@ Design: [combat](../combat/README.md#the-weight-of-a-blow). Module `weapons:impa
   hit; not where the player stands, unless that is the same place): `impact("slam", 2)`.
   Options: `crater=` (blocks across half the crater instead of the one of the kind and
   power; 0: the ground holds), `hollow=` (blocks across half its middle that stays flat),
-  `trench=` (blocks of ground thrown up along the line ahead of the command), `shake=`
-  (hundredths of a degree instead; 0: none).
+  `trench=` (blocks of ground thrown up along the line ahead of the command, on the ground:
+  `weapons:impact/trench/<blocks>`, a marker that crawls as a line of an ability does),
+  `shake=` (hundredths of a degree instead; 0: none).
 - **What the build writes** for the blows in use: `weapons:impact/hit/<n>` (the sounds, the
   particles, the ground, the shake of the players near); `weapons:impact/ground/<g>` (finds
   the ground under the blow, 3 blocks down at most) and `heave/<g>` (takes a heap by
@@ -537,14 +563,19 @@ Design: [combat](../combat/README.md#the-weight-of-a-blow). Module `weapons:impa
   columns of each of the 3 heaps: what the copy of the block remembers, how heavy the cracks
   are); `weapons:impact/rubble/<power>/<heap>` (the pieces thrown up); in the resource pack
   the item `weapons:thing/chip` (a block with the game's cracks, a frame for each weight).
-- **A column** (`weapons:impact/column`, in the free block over the struck ground): a whole
-  block there is chipped with the ones on it (`weapons:impact/chips`, `chip`: an item
-  display in a free block next to the block); else the top block of the ground, at that
-  level or one or two lower, rises (`weapons:impact/raise`: an item display on its top that
-  takes the block's item with `loot replace entity @s contents mine`, starts sunk in the
-  block, and remembers in the custom data of its item where it rises to). Block tags:
-  `weapons:ground` (what heaves and is chipped: `landryl/ground_blocks.txt`),
-  `weapons:passable` (free space).
+- **A column** (`weapons:impact/column`, in the free block over the struck ground): where a
+  block stands there the ground steps up (`column/up`): the top of a step one or two blocks
+  high rises (`column/step/<n>`, `HEAVE_UP`; under the top of a step of two the block is
+  chipped), a higher wall is chipped with the whole blocks on it (`weapons:impact/chips`,
+  `chip`: an item display in a free block next to the block). Else the top block of the
+  ground, at that level or one or two lower, rises (`weapons:impact/raise`: an item display
+  on its top that takes the block's item with `loot replace entity @s contents mine`, starts
+  sunk in the block, and remembers in the custom data of its item where it rises to;
+  `raise/shape` turns stairs the way they face, `STAIRS_YAW`, and draws a top slab or stairs
+  at the top upside down, tag `weapons.flipped`, which every later move keeps; a double slab
+  gets a second copy, `raise/upper`). Block tags: `weapons:ground` (the whole blocks that
+  heave and are chipped: `landryl/ground_blocks.txt`), `weapons:heaves` (what rises: the
+  ground and `HEAVES`), `weapons:passable` (free space).
 - **Every tick** (`weapons:impact/tick`, from `weapons:combat/tick`): `weapons:impact/shake`
   turns the view of each player whose `weapons.shake` is set (`rotate @s ~ ~` by what is
   missing from where the last tick left it); `weapons:impact/heaved` moves each display of
@@ -680,6 +711,7 @@ uv run --project <beet monorepo> --with jpype1 python tools/check_tree.py
 uv run --project <beet monorepo> --with jpype1 python tools/check_abilities.py
 uv run --project <beet monorepo> --with jpype1 python tools/check_nodes.py
 uv run --project <beet monorepo> --with jpype1 python tools/check_body.py
+uv run --project <beet monorepo> --with moderngl python tools/check_hud_shader.py
 ```
 
 They run Minecraft's own code inside Python (the client jar and the Java runtime of the
@@ -692,14 +724,18 @@ physics and no mob minds (a push, an enemy that turns on something, are checked 
 | `check_load.py` | Every function of the built pack is read by the game's command parser, and every function it calls exists; the macro functions with the arguments the pack gives them (the pushes, the HUD). Predicates, item modifiers and loot tables are read by the game's codecs, the pack's damage types and its enchantment by the game's registries. Every item definition of the weapons picks the right model in the hands, on a display and in the inventory. Every effect a function shows has its item definition, a model for each frame and its textures; so does every 3D model of a thing, for each of its frames, and no face of a model reaches outside its texture (the game refuses to bake such a model and shows the purple and black cube instead: the lightning of Storm Lance did). The ground of the blows (`landryl/ground_blocks.txt`) is what the game's block registry says. The font of the HUD is read by the client's codec, its glyphs keep their width, the shader part is in the text shader. The hold models and the poses of the moves, through the game's transform math, put the weapon where `landryl/hold.py` and `landryl/moves.py` say |
 | `check_moves.py` | Plays the attacks tick by tick on a model world (`tools/game/world.py`: entities, scoreboards, storage, a flat floor), with the button held, released, while sneaking, sprinting or in mid-air: which move starts, on which tick the hit lands, who is hit and for how much, for the plain attacks and for each moveset change; the display and the hidden weapon |
 | `check_tree.py` | On the same model world: the clicks of the skill tree screen (locked nodes, costs, levels, reset; an ability bought into an empty slot, an ultimate bought in use), what the passives that are plain bonuses add to the player holding a weapon of their tree, and which hover texts say "Not in the game yet". The screen itself is not drawn |
-| `check_abilities.py` | On the same model world: each of the 54 abilities and 18 ultimates cast as the test panel or a player does, then who is hit, when and for how much, what is left in the world and for how long,   against the text of its node; casting itself (the node, the weapon, an attack in progress, a held ability, the cooldowns, the mana, the super, the ultimate in use, creative, the slots); the sub effects, the mana pool, its regen and Mana Steal; the loadout (the two clicks, swaps, Empty, the ultimate in use, what starts anew, a weapon of another category, the dialogs the game reads); every effect of an ability in the palette of its style; the distance of each push of the player by the game's rules; the line of the HUD (which glyph where, its width); the moveset changes of the pets; which effects the attacks of a count show, and when; the weight of the blows (which blocks of a crater and of a trench rise and how, which are chipped, which are left alone, that no block of the world changes, the pieces thrown up, the heaps taken by chance, the ground settling back, the view of the players near shaken and left where it was); the charge of the ultimate while Shift is held (when it is shown, in which colours, that it follows the player and when it ends; the weapon raised on its display, that it delays neither the ultimate nor an ability, and how it comes back down when Shift is let go); the option of the display entities (1 after the first load, kept by a reload; at 0 each attack, ability and ultimate makes no effect display and heaves no ground, hits whom it hits with them on the same ticks for as much, and leaves the same other entities in the world). A case name after the command runs only that case |
+| `check_abilities.py` | On the same model world: each of the 54 abilities and 18 ultimates cast as the test panel or a player does, then who is hit, when and for how much, what is left in the world and for how long,   against the text of its node; casting itself (the node, the weapon, an attack in progress, a held ability, the cooldowns, the mana, the super, the ultimate in use, creative, the slots); the sub effects, the mana pool, its regen and Mana Steal; the loadout (the two clicks, swaps, Empty, the ultimate in use, what starts anew, a weapon of another category, the dialogs the game reads); every effect of an ability in the palette of its style; the distance of each push of the player by the game's rules; the line of the HUD (which glyph where, its width); the moveset changes of the pets; which effects the attacks of a count show, and when; the weight of the blows (which blocks of a crater and of a trench rise and how, steps, slabs, stairs and carpets included, which are chipped, which are left alone, that no block of the world changes, the pieces thrown up, the heaps taken by chance, the ground settling back, the view of the players near shaken and left where it was); blocks and ground (an area hits what it sees past walls, fences, gates and gaps; a shot through an open gate; the steps and drops a line on the ground takes; a line cast in the air, on a floor of slabs; what lies on slabs and carpets; the steps of Stampede; Blast Rain over a platform; Meteor over a pit, under a roof, on an enemy); the charge of the ultimate while Shift is held (when it is shown, in which colours, that it follows the player and when it ends; the weapon raised on its display, that it delays neither the ultimate nor an ability, and how it comes back down when Shift is let go); the option of the display entities (1 after the first load, kept by a reload; at 0 each attack, ability and ultimate makes no effect display and heaves no ground, hits whom it hits with them on the same ticks for as much, and leaves the same other entities in the world). A case name after the command runs only that case |
 | `check_nodes.py` | On the same model world: each sub effect, keystone and passive of the skill trees that is made (`landryl/nodes.py`), played with the node bought against the numbers of its text, and the same play without the node (`tools/nodes/<category>_<style>.py`) |
+| `check_hud_shader.py` | On the graphics card, without the game (OpenGL 3.3, as the game needs): the text shaders of the resource pack compile and link in the six forms of the game's text pipelines; glyphs of the HUD drawn by them on twelve screens and GUI scales stand on the screen pixels `landryl/hud.py` works out and look as `as_drawn` draws them (so `previews/hud.png` is what the game shows), nothing beside a glyph on its page of the font comes in, the sides of the diamond and of a square are mirror images, a square is the same pixels in the three slots, the HUD ends before the hotbar; text that is not the HUD's is drawn pixel for pixel as the game's own shaders draw it |
 | `check_body.py` | With the two mods that animate the player model loaded beside the game's code (`tools/game/emf.py`; they must be in the mods folder of the game instance): the two player model files, read by the mod, hold the animation of `landryl/body.py` and nothing else; the mod's parser takes every line and its compiler the whole animation, as when the game loads the file; the pack writes the flags on the weapon at the start of every move (the number of its animation; only the flag that hides for a weapon that has left the hand), while Shift charges the ultimate, and removes them; the Shadow Double gets a weapon display of its own at its eyes that plays the stab for each of its stabs, and for what it repeats the animation its owner casts it with, its weapon hidden in its hand meanwhile with a player's flags and shown after, the display gone with the move and with the double; the mods' test of the NBT of a player, and of an image of one, sees those flags; the compiled animation, run frame after frame on the game's player model while the model world plays the attacks and through every animation one after the other (standing, crouching, walking, looking up and down, as the first-person hand, as an image, across the restart of the mod's clock), gives every variable and every part exactly the value `landryl/body.py` works out; in every animation a hand that holds is on its place on the weapon or its arm is as long as it gets; the second hand takes hold and lets go when it should; a spin turns the whole body all the way round, and nothing else does. It prints how far each hand is from its hold in every animation, and for each way of standing in the sweeps. Case names after the command run only those cases |
 
 - **The model world** reads the commands of the built functions with the game's parser and
   acts them out itself. It knows the commands the attacks and the abilities use; a command
   it does not know stops the check with its name, so it is added to `tools/game/world.py`
-  rather than skipped.
+  rather than skipped. A block of it is a name with its states (`minecraft:oak_slab[type=top]`;
+  a state left out has the value of `STATE_DEFAULTS`), and the block tests of the commands
+  and of the predicates (`location_check`) read both; mining a block gives what its loot
+  table gives.
 - **A new case:** `tools/game/player.py` has the helpers (`Game`, `give`, `mob`, `tick`,
   `cast`, `hits`, `moves`) and `tools/game/report.py` the checks (`check`, `near`, `run`); the
   cases are functions of `tools/check_moves.py`, `tools/check_tree.py` and

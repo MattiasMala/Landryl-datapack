@@ -13,6 +13,7 @@ from weapons:abilities import CAST, brand, cap, counter, hook, icon, make_crit, 
 from weapons:vfx import vfx
 from landryl.combat import ATTACKS
 from landryl.nodes import MONSTERS
+from landryl.terrain import SETTLE_DEPTH
 
 # numbers of the texts
 KINSHIP_LEVEL = 80  # thousandths of the archer's hit a pet gains per level (text: +8%)
@@ -287,12 +288,12 @@ def make_beastmaster():
         execute positioned ^ ^ ^WILD_SPEED if block ~ ~ ~ #weapons:passable if block ~ ~1 ~ #weapons:passable run return run function weapons:node/telum/wild_call/stride
         execute if block ~ ~2 ~ #weapons:passable positioned ^ ^1 ^WILD_SPEED if block ~ ~ ~ #weapons:passable if block ~ ~1 ~ #weapons:passable run tp @s ~ ~ ~ ~ ~
 
-    # as the animal, the context at the free spot one step ahead: the step, then down to the
-    # ground under it (6 blocks at most) when there is none
+    # as the animal, the context at the free spot one step ahead: the step, then onto the
+    # ground under it (SETTLE_DEPTH blocks at most, weapons:terrain/ground)
     function weapons:node/telum/wild_call/stride:
         tp @s ~ ~ ~ ~ ~
-        scoreboard players set #drop weapons.calc 12
-        execute at @s run function weapons:ability/look/drop
+        scoreboard players set #drop weapons.calc SETTLE_DEPTH
+        execute at @s run function weapons:terrain/ground
 
     # as the animal, at it, with no prey: its archer is tagged for the walk after them
     function weapons:node/telum/wild_call/heel:

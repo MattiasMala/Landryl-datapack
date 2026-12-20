@@ -13,8 +13,7 @@ scoreboard players set #p.life weapons.calc 20
 scoreboard players set #p.phase weapons.calc 1
 scoreboard players set #p.event weapons.calc 11
 function weapons:ability/range/flight
-function weapons:ability/homing
-execute anchored eyes positioned ^ ^ ^0.3 rotated ~ ~ summon minecraft:item_display run function weapons:ability/shot/314
+execute anchored eyes positioned ^ ^ ^0.3 rotated ~ ~ summon minecraft:item_display run function weapons:ability/shot/320
 execute anchored eyes positioned ^ ^ ^1.5 run function weapons:ability/telum/snipe/loose/nested_execute_0
 playsound minecraft:item.crossbow.shoot player @a ~ ~ ~ 1 0.5
 playsound minecraft:entity.firework_rocket.blast_far player @a ~ ~ ~ 0.8 0.8

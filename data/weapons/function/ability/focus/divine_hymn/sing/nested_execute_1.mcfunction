@@ -1,3 +1,4 @@
-scoreboard players set #reach weapons.calc 10000
-data modify storage weapons:tmp ranged set value {to: "weapons.target"}
-function weapons:ability/around/far
+scoreboard players set #delta weapons.calc 120
+function weapons:ability/efficiency/delta
+function weapons:health/heal
+execute positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/94

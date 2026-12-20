@@ -7,5 +7,5 @@ scoreboard players set #soaked.pass weapons.calc 1
 execute as @a[tag=weapons.soaker, limit=1] run function weapons:node/hasta/soaked/zap
 scoreboard players set #soaked.pass weapons.calc 0
 tag @a[tag=weapons.soaker] remove weapons.soaker
-execute positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/261
+execute positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/267
 particle minecraft:splash ~ ~1 ~ 0.3 0.3 0.3 0 6

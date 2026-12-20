@@ -20,10 +20,12 @@
 #                     the nearest enemy within 4 blocks that it has not touched, for 180%
 # The numbers the texts do not give are choices to tune.
 from weapons:abilities import ability, advance, arc, around, begin, brand, channel, clear, counter, hit, hold, hook, icon, kind, launch, mark, nearest, panel, shove
-from weapons:abilities import efficiency, look, spawn, thing_hit, timer
+from weapons:abilities import REACH_MOST, efficiency, look, ranged, spawn, thing_hit, timer
 from weapons:vfx import cracks, dress, model, vfx
 from weapons:impact import impact
+from weapons:terrain import crawl, sight
 from landryl.abilities import impulse_number
+from landryl.terrain import SETTLE_DEPTH
 
 LEAP_FACTOR = 1500
 LEAP_REACH = 3
@@ -50,6 +52,9 @@ CHALLENGE_EACH = 50  # thousandths less damage for each enemy
 CHALLENGE_MOST = 8  # enemies that count: 40%
 FISSURE_FACTOR = 1400
 FISSURE_LIFT = 0.8
+FISSURE_LENGTH = 10
+FISSURE_WIDE = 15  # its length when the slams of an Earthshaker are half larger (Tectonic Shift)
+FISSURE_SLAM = 5  # blocks along it where the slam of an Earthshaker lands
 TOTEM_TICKS = 240
 TOTEM_EVERY = 40
 TOTEM_FACTOR = 800
@@ -209,9 +214,10 @@ function weapons:ability/gravis/bull_rush/carry:
     execute unless score @s RUSHING matches 1 run return 0
     scoreboard players operation #me weapons.calc = @s weapons.pid
     execute rotated ~ 0 positioned ^ ^ ^RUSH_POINT as @e[distance=..(RUSH_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] unless score @s RUSHED = #me weapons.calc run tag @s add weapons.target
+    sight()
     execute if entity @e[tag=weapons.target] run function weapons:ability/gravis/bull_rush/ram
     scoreboard players operation #me weapons.calc = @s weapons.pid
-    execute rotated ~ 0 positioned ^ ^ ^RUSH_AHEAD if block ~ ~ ~ #weapons:passable as @e[distance=..12, type=!#weapons:not_target, type=!player, tag=!weapons.dummy] if score @s RUSHED = #me weapons.calc run tp @s ~ ~ ~
+    execute rotated ~ 0 positioned ^ ^ ^RUSH_AHEAD if predicate weapons:free as @e[distance=..12, type=!#weapons:not_target, type=!player, tag=!weapons.dummy] if score @s RUSHED = #me weapons.calc run tp @s ~ ~ ~
     function weapons:node/gravis/battering_ram/tick
 
 function weapons:ability/gravis/bull_rush/ram:
@@ -351,25 +357,57 @@ ability("gravis", "fissure")
 function weapons:ability/gravis/fissure/start:
     begin("gravis_fissure")
 
+# The line runs on the ground from under the player (SETTLE_DEPTH blocks down at most: cast in
+# the air, it opens on the ground), a block at a time, up steps and down drops as far as
+# weapons:terrain allows (CLIMB, DROP), and stops at a higher wall or a deeper drop. The
+# enemies standing on it take the hit and are thrown up.
+FISSURE_STEP = crawl(1.0)
 function weapons:ability/gravis/fissure/open:
     scoreboard players set #slam.n weapons.calc 2
     scoreboard players set #slam.r weapons.calc 10
     execute if function weapons:node/gravis/slam/claim run return 0
-    execute rotated ~ 0 positioned ~ ~0.9 ~ run function weapons:move/area/line_10
-    execute if score #slam.wide weapons.calc matches 1 rotated ~ 0 positioned ~ ~0.9 ~ run function weapons:move/area/line_15
+    scoreboard players set #crawl.most weapons.calc FISSURE_LENGTH
+    execute if score #slam.wide weapons.calc matches 1 run scoreboard players set #crawl.most weapons.calc FISSURE_WIDE
+    tag @s add weapons.splitting
+    execute rotated ~ 0 summon minecraft:marker run function weapons:ability/gravis/fissure/line
+    tag @s remove weapons.splitting
+    tag @e[type=minecraft:armor_stand, tag=weapons.target, tag=!weapons.dummy] remove weapons.target
     hit(FISSURE_FACTOR)
     efficiency()
     execute as @e[tag=weapons.struck] at @s:
         shove(0, FISSURE_LIFT, efficient=True)
-    for crack in range(5):
-        CRACK_AHEAD = 1.5 + crack * 2
-        execute rotated ~ 0 positioned ^ ^0.08 ^CRACK_AHEAD:
-            cracks("earth", kind="ground", size=3.2, ticks=3)
     execute at @e[tag=weapons.struck]:
         vfx("spikes", "earth", kind="stand", size=1.6, ticks=2)
-    impact("slam", 2, crater=0, trench=10)
     playsound minecraft:block.anvil.land player @a ~ ~ ~ 0.5 0.6
-    execute rotated ~ 0 positioned ^ ^ ^5 run function weapons:node/gravis/slam
+
+# As a marker on the player, turned along the line: onto the ground under them, where the blow
+# heaves it; then along the ground
+function weapons:ability/gravis/fissure/line:
+    tp @s ~ ~ ~ ~ ~
+    scoreboard players set #drop weapons.calc SETTLE_DEPTH
+    function weapons:terrain/ground
+    execute at @s:
+        impact("slam", 2, crater=0, trench=FISSURE_LENGTH)
+    scoreboard players set #crawl.step weapons.calc 0
+    execute at @s run function weapons:ability/gravis/fissure/step
+    kill @s
+
+function weapons:ability/gravis/fissure/step:
+    execute unless function FISSURE_STEP run return 0
+    scoreboard players add #crawl.step weapons.calc 1
+    execute at @s run function weapons:ability/gravis/fissure/here
+    execute if score #crawl.step weapons.calc < #crawl.most weapons.calc at @s run function weapons:ability/gravis/fissure/step
+
+# At a block of the line, on the ground: the enemies that stand there; a crack every other
+# block; the slam of an Earthshaker at FISSURE_SLAM blocks
+function weapons:ability/gravis/fissure/here:
+    execute positioned ~-0.5 ~ ~-0.5 as @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] run tag @s add weapons.target
+    scoreboard players operation #t weapons.calc = #crawl.step weapons.calc
+    scoreboard players set #n weapons.calc 2
+    scoreboard players operation #t weapons.calc %= #n weapons.calc
+    execute if score #t weapons.calc matches 1 positioned ~ ~0.08 ~:
+        cracks("earth", kind="ground", size=3.2, ticks=3)
+    execute if score #crawl.step weapons.calc matches (FISSURE_SLAM) as @a[tag=weapons.splitting, limit=1] run function weapons:node/gravis/slam
 
 # ------------------------------------------------------------------ Ancestral Totem
 ability("gravis", "ancestral_totem")
@@ -592,8 +630,13 @@ function weapons:ability/gravis/cataclysm/erupt:
     scoreboard players set #slam.n weapons.calc 4
     scoreboard players set #slam.r weapons.calc (CATACLYSM_REACH * 2)
     execute if function weapons:node/gravis/slam/claim run return 0
-    tag @e[distance=..(CATACLYSM_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, predicate=weapons:on_ground] add weapons.target
-    execute if score #slam.wide weapons.calc matches 1 run tag @e[distance=..(CATACLYSM_REACH * 1.5), type=!#weapons:not_target, type=!player, tag=!weapons.thing, predicate=weapons:on_ground] add weapons.target
+    # the enemies on the ground within its reach (half as far again with a wide slam), further
+    # with Spell Range, that it sees
+    tag @e[distance=..(CATACLYSM_REACH * 1.5 * REACH_MOST), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, predicate=weapons:on_ground] add weapons.in_reach
+    execute if score #slam.wide weapons.calc matches 1:
+        ranged(CATACLYSM_REACH * 1.5)
+    execute unless score #slam.wide weapons.calc matches 1:
+        ranged(CATACLYSM_REACH)
     thing_hit(CATACLYSM_FACTOR, away=False)
     for erupt_angle in range(0, 360, 45):
         ERUPT_ANGLE = erupt_angle

@@ -52,7 +52,12 @@ Shown numbers:
   max health, more with Healing Efficiency and Light pieces.
 - The action bar carries no health text; the training dummy's numbers use it while you look
   at one.
-- At 0 the player dies; after the respawn health is full.
+- At 0 the player dies; after the respawn health is full (a fresh start: no heal of a node,
+  no Healing Efficiency).
+- When the max health changes (an item taken in hand or put away, a level, a node), the
+  health keeps its share of it (**Proposed**): what an item put away took, taking it again
+  gives back. Absorption (a golden apple) and Health Boost are taken off: the bar of the pack
+  is the whole health, and the hearts of the game only show its share.
 - Mobs: their virtual health is their vanilla health × 25, so our weapons deal 1/25 of their
   damage in vanilla HP. The training dummy records the virtual numbers.
 
@@ -406,7 +411,9 @@ and which effect goes with what, is **Proposed**. The lists: [abilities](../spel
   grey): every enemy a plain attack hits, melee or shot, shows a grey spark; a critical hit a
   grey cross (palette `grey`). The hits of the abilities keep their own colours.
 - **Marks on enemies** (sundered, judged, marked by a sniper, harried by the hawk,
-  challenged, gripped, burning) are small icons over the enemy for as long as they last.
+  challenged, gripped, burning) are small icons over the enemy for as long as they last; a
+  burning enemy also shows small flames on its body
+  ([spells](../spells/README.md), Flame Wall).
 - **Dots:** the dust particles of the game are redrawn as crisp squares, in the colours of
   the palettes: lines between two points (a chain of lightning, a pull) and the specks of the
   areas. This changes the dust of the game everywhere, redstone included.
@@ -483,11 +490,16 @@ chipped, no block changed) is not yet seen in game.
     221; the meteor: about 165).
   - **The level.** The ground a blow strikes is the first block under its point that is not
     free space, 3 blocks down at most: a blow higher in the air leaves the ground alone. In
-    each column of the crater the top block rises when it is at that level, or one or two
-    blocks lower (a slope down).
-  - **The blocks above that level are chipped.** A whole block that stands on the struck
-    ground (a wall, a trunk, the step of a slope up) gets cracks, and so do the whole blocks
-    on it, up to 3, each lighter than the one under it. The cracks are the game's own
+    each column of the crater the top block rises when it is at that level, one or two
+    blocks lower (a slope down), or one or two blocks higher (a step up, `HEAVE_UP` in
+    `landryl/impact.py`; **Decided** by the designer: steps heave too). A trench follows the
+    ground as the line of an ability does (up a step of 2 blocks, down a drop of 3:
+    [Blocks and ground](../spells/README.md#casting-an-ability)), each block of it at its own
+    level.
+  - **Higher than a step, the blocks are chipped.** Where 3 whole blocks or more stand on the
+    struck ground (a wall, a trunk), they get cracks, up to 3, each lighter than the one
+    under it; under the top of a step of 2 that rises, the block of the step gets them when
+    a side of it is free. The cracks are the game's own
     pictures of a block being mined (they follow the resource pack of the player), in 8
     weights (the game's stages 2 to 9): the nearer the blow, the heavier. They are drawn on
     a block a hair larger than the block, by an item display that stands in a free block
@@ -504,8 +516,15 @@ chipped, no block changed) is not yet seen in game.
     state the block fills its space, it is drawn by a block model, it holds nothing, it has
     an item of its own, and mining it with silk touch gives it back. So stone, dirt, grass,
     sand, planks, bricks, glass, ice, leaves, wool: what a player built heaves and is
-    chipped like the rest, since nothing is changed. Not a slab, a fence, a chest, farmland,
-    a dirt path, bedrock: a column with one of these on top is left alone.
+    chipped like the rest, since nothing is changed.
+  - **Blocks that are not whole rise too** (**Decided** by the designer): a slab, stairs,
+    farmland, a dirt path, a carpet (`HEAVES` in `landryl/impact.py`), each as a copy that
+    holds what mining it with silk touch gives: a slab, stairs and a carpet as themselves,
+    farmland and a path as the dirt they give. A top slab and stairs at the top are drawn
+    upside down, stairs turned the way they face (their corners are drawn straight), a
+    double slab as two halves. They are never chipped: the cracks are drawn on a whole
+    block, and next to a block that is not whole they would hang in the air. A fence, a
+    chest, bedrock: a column with one of these on top is left alone.
   - **Left alone too:** the block a player stands on (nobody's view ends inside a block) and
     the block something an ability left lies on (a mine, a trap, the burning floor of the
     meteor's crater).
@@ -623,11 +642,20 @@ do not take substat slots away from the element substats.
 
 | Enchantment | Effect |
 |---|---|
-| Sharpness, Power | +5% per level (they replace Main Attack Damage) |
+| Sharpness, Power | +5% per level (they replace Main Attack Damage); one bonus: on one weapon the higher level counts |
 | Smite, Bane of Arthropods, Impaling | +10% per level against their mobs |
-| Fire Aspect | 4 s of fire per level |
-| Flame | 5 s of fire |
+| Fire Aspect | 4 s of fire per level; a fire that burns longer already is not shortened |
+| Flame | 5 s of fire, the same |
 | Knockback, Punch | a push |
 
+A weapon takes only these: any other enchantment does nothing on it (the weapon carries no
+real enchantment of the game), so the enchantment command refuses it and the admin panel does
+not offer it. An armour piece takes the protections the pack reads
+([armour](../armour/README.md)) and the game's enchantments that act where the piece is worn
+(Thorns, Respiration on a helmet, Depth Strider on boots...), not Unbreaking and Mending: the
+pieces never break (**Proposed**).
+
 **Leaning** (optional refinement): Sharpness and Power apply to the main attack only, not to
-spells, as the Main Attack Damage they replace did. Nothing changes until spells exist.
+spells, as the Main Attack Damage they replace did. Not built: today every enchantment of the
+weapon acts on every hit, the abilities' too, since a hit of an ability is a hit of the weapon
+([spells](../spells/README.md#casting-an-ability)). **To decide.**

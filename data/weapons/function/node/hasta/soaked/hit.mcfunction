@@ -12,6 +12,11 @@ execute unless score #p.event weapons.calc matches 6 run return 0
 tag @s add weapons.soaking
 tag @e[distance=..6, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, tag=!weapons.soaking] add weapons.soaked_near
 tag @e[type=minecraft:armor_stand, tag=weapons.soaked_near, tag=!weapons.dummy] remove weapons.soaked_near
+tag @e[tag=weapons.soaked_near] add weapons.sighting
+execute positioned ~ ~1 ~ if predicate weapons:free as @e[tag=weapons.sighting] run function weapons:terrain/sight/check
+execute as @e[tag=weapons.sighting] run function weapons:terrain/sight/check
+tag @e[tag=weapons.unseen] remove weapons.soaked_near
+tag @e[tag=weapons.unseen] remove weapons.unseen
 execute as @e[tag=weapons.soaked_near] at @s run function weapons:node/hasta/soaked/reach
 tag @e[tag=weapons.soaked_near] remove weapons.soaked_near
 tag @s remove weapons.soaking

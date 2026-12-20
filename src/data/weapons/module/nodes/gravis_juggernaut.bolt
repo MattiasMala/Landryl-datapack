@@ -15,6 +15,7 @@
 from weapons:abilities import counter, hit, hook, node
 from weapons:vfx import cracks, vfx
 from weapons:impact import impact
+from weapons:terrain import sight
 from landryl.combat import ATTACKS
 
 # the numbers the texts do not give (to tune)
@@ -56,7 +57,8 @@ def make_juggernaut():
         execute rotated ~ 0 positioned ^ ^ ^RAM_WALL run function weapons:node/gravis/battering_ram/slam
 
     # as the player, at the wall the charge hit: the enemies it carries take RAM_CRUSH more,
-    # and the wall shakes: the enemies within RAM_SHAKE_REACH of it take RAM_SHAKE_FACTOR
+    # and the wall shakes: the enemies within RAM_SHAKE_REACH of it take RAM_SHAKE_FACTOR, on
+    # either side of it (the wall itself shakes: no sight())
     function weapons:node/gravis/battering_ram/slam:
         scoreboard players operation #me weapons.calc = @s weapons.pid
         execute as @e[distance=..(RAM_CARRY), type=!#weapons:not_target, type=!player, tag=!weapons.thing] if score @s RUSHED = #me weapons.calc run tag @s add weapons.target
@@ -143,6 +145,7 @@ def make_juggernaut():
     # the swing did not strike take the same hit (#s.factor is still the swing's)
     function weapons:node/gravis/choke_point/wide:
         tag @e[distance=..(CHOKE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+        sight()
         tag @e[tag=weapons.struck, tag=weapons.target] remove weapons.target
         execute rotated ~ 0 positioned ^ ^ ^1000 run tag @e[tag=weapons.target, distance=1000..] remove weapons.target
         execute unless entity @e[tag=weapons.target] run return 0

@@ -15,10 +15,11 @@
 #              because of them, they lose 1% of their max health each second
 # The numbers the texts do not give are choices to tune.
 from beet import ErrorMessage
-from weapons:abilities import KINDS, around, counter, hook, icon, kind, mark_here, node, settle, spawn, thing_hit
+from weapons:abilities import KINDS, REACH_MOST, around, counter, hook, icon, kind, mark_here, node, settle, spawn, thing_hit
 from weapons:ability/focus import BURNING, BURNING_BY, BURN_TICKS, CRATER_REACH
 from weapons:vfx import dress, vfx
 from weapons:impact import impact
+from weapons:terrain import sight
 from landryl.combat import ATTACKS
 
 WILDFIRE_REACH = 2  # blocks the fire spreads (the text)
@@ -65,6 +66,7 @@ def make_pyromancer():
         tag @e[distance=..(WILDFIRE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.kindling
         tag @e[type=minecraft:armor_stand, tag=weapons.kindling, tag=!weapons.dummy] remove weapons.kindling
         execute as @e[tag=weapons.kindling] if score @s BURNING matches 1.. run tag @s remove weapons.kindling
+        sight("weapons.kindling")
         execute as @e[tag=weapons.kindling] at @s run function weapons:node/focus/wildfire/catch
         tag @e[tag=weapons.kindling] remove weapons.kindling
 
@@ -109,11 +111,14 @@ def make_pyromancer():
             vfx("burst", "fire", size=3.0)
         playsound minecraft:block.fire.ambient player @a ~ ~ ~ 1 0.7
 
-    # as a fed crater on a burn tick, at its position: its flames reach wider
+    # as a fed crater on a burn tick, at its position: its flames reach wider (#reach, the
+    # thousandths of a block of its reach before Spell Range, grows; the enemies that far away
+    # are looked at too: weapons:ability/focus/meteor/burn)
     function weapons:node/focus/fuel/wider:
-        for wide_extra in range(1, FUEL_WIDER_MOST + 1):
-            WIDE_EXTRA = wide_extra
-            execute if score @s FUEL_WIDER matches (WIDE_EXTRA).. run tag @e[distance=..(CRATER_REACH + WIDE_EXTRA), type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+        tag @e[distance=..((CRATER_REACH + FUEL_WIDER_MOST) * REACH_MOST), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.in_reach
+        scoreboard players operation #t weapons.calc = @s FUEL_WIDER
+        scoreboard players operation #t weapons.calc *= #thousand weapons.calc
+        scoreboard players operation #reach weapons.calc += #t weapons.calc
 
     # -------------------------------------------------------------- Steam
     # A Fireball that bursts on water or a Meteor that strikes it (their functions call

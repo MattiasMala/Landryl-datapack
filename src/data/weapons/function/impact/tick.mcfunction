@@ -61,18 +61,28 @@ function weapons:impact/shake/turn:
 # - The copy of a block stays until its time (weapons.heave.end), sinks back into its block
 #   in SINK_TICKS, and is gone.
 # - A copy or cracks whose block is no longer there (somebody mined it meanwhile) go at once.
+# - A copy drawn upside down (weapons.flipped: the top half of a slab, stairs at the top)
+#   keeps that turn through every move.
 SINK = sink_data()
 function weapons:impact/heaved:
     scoreboard players add @s weapons.heave 1
     execute if entity @s[tag=weapons.chip] run return run function weapons:impact/chipped
-    execute if entity @s[tag=weapons.raised] at @s unless block ~ ~-1 ~ #weapons:ground run return run kill @s
-    execute if score @s weapons.heave matches 1 run return run data modify entity @s {} merge from entity @s item.components."minecraft:custom_data".to
+    execute if entity @s[tag=weapons.raised] at @s unless block ~ ~-1 ~ #weapons:heaves run return run kill @s
+    execute if score @s weapons.heave matches 1 run return run function weapons:impact/heaved/rise
     execute if entity @s[tag=weapons.rubble] run return run function weapons:impact/piece/flies
     execute if score @s weapons.heave < @s weapons.heave.end run return 0
     execute if entity @s[tag=weapons.sinking] run return run kill @s
     tag @s add weapons.sinking
     scoreboard players add @s weapons.heave.end (SINK_TICKS + 1)
     data merge entity @s SINK
+    function weapons:impact/heaved/turn
+
+function weapons:impact/heaved/rise:
+    data modify entity @s {} merge from entity @s item.components."minecraft:custom_data".to
+    function weapons:impact/heaved/turn
+
+function weapons:impact/heaved/turn:
+    execute if entity @s[tag=weapons.flipped] run data modify entity @s transformation.right_rotation set value [1.0f, 0.0f, 0.0f, 0.0f]
 
 # As the cracks of a block: their block is under them, or ahead of them when they stand at a
 # side of it

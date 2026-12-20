@@ -13,6 +13,6 @@ scoreboard players operation #s.factor weapons.calc /= #n weapons.calc
 scoreboard players add #s.factor weapons.calc 500
 execute anchored eyes positioned ^ ^ ^ anchored feet run function weapons:move/area/cone_25_6
 function weapons:combat/strike
-execute anchored eyes positioned ^ ^-0.4 ^0.8 anchored feet unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/72
-execute at @e[tag=weapons.struck] positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/73
+execute anchored eyes positioned ^ ^-0.4 ^0.8 anchored feet unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/78
+execute at @e[tag=weapons.struck] positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/79
 playsound minecraft:entity.blaze.shoot player @a ~ ~ ~ 0.3 1.6

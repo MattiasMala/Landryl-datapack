@@ -11,4 +11,4 @@ scoreboard players set @s weapons.a.ledge 60
 scoreboard players operation @s weapons.a.ledge.by = #mark.by weapons.calc
 tag @s add weapons.marked
 execute store result score @s weapons.a.ledge_y run data get entity @s Pos[1] 1
-execute positioned ~ ~0.8 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/281
+execute positioned ~ ~0.8 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/287

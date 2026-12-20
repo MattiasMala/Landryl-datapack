@@ -11,6 +11,7 @@ scoreboard players operation #p.impaling weapons.calc = @s weapons.p.impaling
 scoreboard players operation #p.interval weapons.calc = @s weapons.p.interval
 scoreboard players operation #p.gravity weapons.calc = @s weapons.p.gravity
 scoreboard players operation #p.burst weapons.calc = @s weapons.p.burst
+scoreboard players operation #p.reach weapons.calc = @s weapons.p.reach
 scoreboard players operation #p.mend weapons.calc = @s weapons.p.mend
 scoreboard players operation #p.trail weapons.calc = @s weapons.p.trail
 scoreboard players operation #p.pierce weapons.calc = @s weapons.p.pierce

@@ -36,6 +36,8 @@ from weapons:abilities import efficiency, seek, settle, shot, shot_function, spa
 from weapons:vfx import dress, frame, model, sky_beam, vfx, wake
 from weapons:nodes/telum_beastmaster import second_wolf
 from weapons:impact import impact
+from weapons:terrain import crawl, rise, sight
+from landryl.terrain import FALL_DEPTH
 
 PIERCE_FACTOR = 1500
 SNIPE_RANGE = 40
@@ -101,7 +103,7 @@ function weapons:ability/telum/piercing_shot/loose:
     scoreboard players set #s.factor weapons.calc PIERCE_FACTOR
     function weapons:move/scale
     scoreboard players set #p.pierce weapons.calc 1
-    shot(0, 0, "arrow", "gold", kind="model", size=1.5, centred=True, glide=True, forever=True, dust="gold")
+    shot(0, 0, "arrow", "gold", homing=False, kind="model", size=1.5, centred=True, glide=True, forever=True, dust="gold")
     playsound minecraft:item.crossbow.shoot player @a ~ ~ ~ 0.9 0.8
     impact("shot", 1)
 
@@ -145,6 +147,9 @@ function weapons:ability/telum/sniper_s_mark/split:
 function weapons:ability/telum/sniper_s_mark/behind:
     tag @e[distance=..(SNIPE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, tag=!weapons.target] add weapons.near
     tag @e[type=minecraft:armor_stand, tag=weapons.near, tag=!weapons.dummy] remove weapons.near
+    # the arrow goes on from the marked enemy: only to the enemies it sees
+    execute at @e[tag=weapons.sniped, limit=1]:
+        sight("weapons.near")
     tag @e[tag=weapons.near, sort=nearest, limit=SNIPE_SPLITS] add weapons.split
     tag @e[tag=weapons.near] remove weapons.near
     execute unless entity @e[tag=weapons.split] run return 0
@@ -680,7 +685,7 @@ function weapons:ability/telum/snipe/loose:
     scoreboard players set #p.phase weapons.calc 1
     scoreboard players set #p.event weapons.calc LONGSHOT_LANDS
     # an arrow of light (the model arrow) that leaves a copy of itself where it is, every tick: a line of arrows along its way
-    shot(0, 0, "arrow", "gold", kind="model", size=LONGSHOT_SIZE, centred=True, glide=True, forever=True, dust="gold", wake=wake("arrow", "gold", kind="model", size=LONGSHOT_SIZE, centred=True, life=LONGSHOT_WAKE))
+    shot(0, 0, "arrow", "gold", homing=False, kind="model", size=LONGSHOT_SIZE, centred=True, glide=True, forever=True, dust="gold", wake=wake("arrow", "gold", kind="model", size=LONGSHOT_SIZE, centred=True, life=LONGSHOT_WAKE))
     execute anchored eyes positioned ^ ^ ^1.5:
         vfx("burst", "gold", size=2.2)
         vfx("ring", "gold", kind="wall", size=3.0, ticks=1, level=False)
@@ -728,15 +733,18 @@ function weapons:ability/telum/stampede/beast:
     settle()
     dress("beast", "nature", kind="model", size=HERD_SIZE, ticks=2, glide=True, forever=True)
 
-# every tick: ahead (a step up when a block is in the way); the enemies it runs into for the
-# first time take the hit and are thrown
+# every tick: ahead on the ground (up a step, down a drop, as far as weapons:terrain allows;
+# stopped by a higher wall or a deeper drop); the enemies it runs into for the first time and
+# sees take the hit and are thrown
+HERD_STEP = crawl(HERD_SPEED)
 function weapons:ability/telum/stampede/run:
-    execute positioned ^ ^0.5 ^HERD_SPEED if block ~ ~ ~ #weapons:passable run tp @s ~ ~-0.5 ~
-    execute positioned ^ ^0.5 ^HERD_SPEED unless block ~ ~ ~ #weapons:passable positioned ~ ~1 ~ if block ~ ~ ~ #weapons:passable run tp @s ~ ~-0.5 ~
+    execute at @s run function HERD_STEP
     execute at @s run particle minecraft:block{block_state: "minecraft:dirt"} ~ ~0.1 ~ 0.4 0.1 0.4 0 6
     execute at @s run particle minecraft:cloud ~ ~0.2 ~ 0.3 0.1 0.3 0.02 1
     scoreboard players operation #owner weapons.calc = @s weapons.t.owner
     execute at @s as @e[distance=..(HERD_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] unless score @s HERD_HIT = #owner weapons.calc run tag @s add weapons.target
+    execute at @s:
+        sight()
     execute if entity @e[tag=weapons.target] at @s run function weapons:ability/telum/stampede/trample
 
 function weapons:ability/telum/stampede/trample:
@@ -762,14 +770,21 @@ RAIN_RADIUS = 2.5
 RAIN_FACTOR = 600
 RAIN_AHEAD = 2  # blasts before its own the arrow of a blast starts to fall
 RAIN_HEIGHT = 24.0  # blocks it falls from
+RAIN_GROUND = 8  # blocks up or down from the middle that a blast looks for the ground in its own column
+# how far over the ground of a blast the arrow is seen falling from, and how tall its beam of
+# fire is: the first pair whose fall fits under what is over the ground there (the sky, a roof)
+RAIN_SKIES = ((RAIN_HEIGHT, 32.0), (12.0, 12.0), (6.0, 6.0), (3.0, 3.0))
 RAIN_POINTS = scatter(RAIN_COUNT, RAIN_SPREAD)
 RAIN = kind("telum/rain", tick="weapons:ability/telum/blast_rain/fall", entity="minecraft:marker")
 
 function weapons:ability/telum/blast_rain/start:
     begin("telum_rain")
 
+# where the volley falls: around the ground under the point aimed at (FALL_DEPTH blocks down at most)
 function weapons:ability/telum/blast_rain/mark:
     look(RAIN_RANGE)
+    scoreboard players set #drop weapons.calc FALL_DEPTH
+    execute as @e[tag=weapons.point, limit=1] at @s run function weapons:terrain/ground
     execute at @e[tag=weapons.point, limit=1]:
         spawn(RAIN, (RAIN_COUNT * RAIN_EVERY + 2))
         execute positioned ~ ~0.08 ~:
@@ -779,7 +794,7 @@ function weapons:ability/telum/blast_rain/mark:
     # the volley leaves the bow; each blast breaks the ground where it falls
     impact("shot", 3)
 
-# every RAIN_EVERY ticks: the next blast, at its point of the scatter
+# every RAIN_EVERY ticks: the next blast, at its point of the scatter, on the ground there
 function weapons:ability/telum/blast_rain/fall:
     scoreboard players operation #t weapons.calc = @s weapons.t.age
     scoreboard players set #n weapons.calc RAIN_EVERY
@@ -791,23 +806,65 @@ function weapons:ability/telum/blast_rain/fall:
         RAIN_INDEX = rain_index
         RAIN_X = RAIN_POINTS[rain_index][0]
         RAIN_Z = RAIN_POINTS[rain_index][1]
-        execute if score #blast weapons.calc matches (RAIN_INDEX) positioned ~RAIN_X ~ ~RAIN_Z run function weapons:ability/telum/blast_rain/blast
+        execute if score #blast weapons.calc matches (RAIN_INDEX) positioned ~RAIN_X ~ ~RAIN_Z run function weapons:ability/telum/blast_rain/landed
         # the arrow of a blast is seen falling RAIN_AHEAD blasts before it (the first ones are not)
         if rain_index >= RAIN_AHEAD:
-            execute if score #blast weapons.calc matches (RAIN_INDEX - RAIN_AHEAD) positioned ~RAIN_X ~ ~RAIN_Z run function weapons:ability/telum/blast_rain/arrow
+            execute if score #blast weapons.calc matches (RAIN_INDEX - RAIN_AHEAD) positioned ~RAIN_X ~ ~RAIN_Z run function weapons:ability/telum/blast_rain/falling
 
-# an explosive arrow comes down from the sky on the point of a blast to come
+# at the point of a blast in its column, level with the middle: the ground there
+# (RAIN_GROUND blocks up or down at most), and what is over it (#rise: free half blocks, the
+# fall of RAIN_HEIGHT at most); a marker tagged weapons.rain_point is left on that ground
+function weapons:ability/telum/blast_rain/ground:
+    scoreboard players set #drop weapons.calc RAIN_GROUND
+    execute summon minecraft:marker run function weapons:ability/telum/blast_rain/point
+
+function weapons:ability/telum/blast_rain/point:
+    tag @s add weapons.rain_point
+    function weapons:terrain/ground
+    execute at @s summon minecraft:marker run function weapons:ability/telum/blast_rain/sky
+
+function weapons:ability/telum/blast_rain/sky:
+    rise(RAIN_HEIGHT)
+    kill @s
+
+function weapons:ability/telum/blast_rain/landed:
+    function weapons:ability/telum/blast_rain/ground
+    execute at @e[type=minecraft:marker, tag=weapons.rain_point, limit=1] run function weapons:ability/telum/blast_rain/blast
+    kill @e[type=minecraft:marker, tag=weapons.rain_point]
+
+function weapons:ability/telum/blast_rain/falling:
+    function weapons:ability/telum/blast_rain/ground
+    execute at @e[type=minecraft:marker, tag=weapons.rain_point, limit=1] run function weapons:ability/telum/blast_rain/arrow
+    kill @e[type=minecraft:marker, tag=weapons.rain_point]
+
+# an explosive arrow comes down from the sky (or from under a roof) on the ground of a blast to come
 function weapons:ability/telum/blast_rain/arrow:
-    vfx("arrow_bomb", None, kind="model", size=1.6, centred=True, frames=(0, 1), ticks=2, life=(RAIN_AHEAD * RAIN_EVERY), offset=(0.0, RAIN_HEIGHT, 0.0), drift=(0.0, -RAIN_HEIGHT, 0.0), turn=(0.0, -90.0, 0.0))
+    for rain_fall, rain_beam in RAIN_SKIES:
+        RAIN_FALL_HALVES = round(rain_fall * 2)
+        execute if score #rise weapons.calc matches (RAIN_FALL_HALVES).. run return run function f"weapons:ability/telum/blast_rain/arrow/{round(rain_fall)}"
+    function f"weapons:ability/telum/blast_rain/arrow/{round(RAIN_SKIES[-1][0])}"
+
+for rain_fall, rain_beam in RAIN_SKIES:
+    function f"weapons:ability/telum/blast_rain/arrow/{round(rain_fall)}":
+        vfx("arrow_bomb", None, kind="model", size=1.6, centred=True, frames=(0, 1), ticks=2, life=(RAIN_AHEAD * RAIN_EVERY), offset=(0.0, rain_fall, 0.0), drift=(0.0, -rain_fall, 0.0), turn=(0.0, -90.0, 0.0))
+    function f"weapons:ability/telum/blast_rain/beam/{round(rain_fall)}":
+        sky_beam("fire", 1.6, rain_beam, 1)
 
 function weapons:ability/telum/blast_rain/blast:
     execute as @a[tag=weapons.master, limit=1] run function weapons:node/telum/blasts/begin {reach: (int(RAIN_RADIUS * 1000))}
     around(RAIN_RADIUS)
     thing_hit(RAIN_FACTOR)
-    sky_beam("fire", 1.6, 32.0, 1)
+    function weapons:ability/telum/blast_rain/beam
     vfx("burst", "fire", size=3.0)
     impact("blast", 2, shake=30)
     execute as @a[tag=weapons.master, limit=1] run function weapons:node/telum/blasts/done
+
+# the beam of fire over a blast, as tall as fits over its ground (#rise)
+function weapons:ability/telum/blast_rain/beam:
+    for rain_fall, rain_beam in RAIN_SKIES:
+        RAIN_FALL_HALVES = round(rain_fall * 2)
+        execute if score #rise weapons.calc matches (RAIN_FALL_HALVES).. run return run function f"weapons:ability/telum/blast_rain/beam/{round(rain_fall)}"
+    function f"weapons:ability/telum/blast_rain/beam/{round(RAIN_SKIES[-1][0])}"
 
 # ================================================================== sub effects, keystones, passives
 # What the other nodes of the tree do (landryl/nodes.py): a module for each style

@@ -1,3 +1,2 @@
-execute at @e[tag=weapons.struck] positioned ~ ~1 ~ run function weapons:ability/acies/shadow_double/flurry_echo/nested_execute_0
-playsound minecraft:entity.player.attack.crit player @a ~ ~ ~ 0.9 1.4
-execute at @e[tag=weapons.struck, sort=nearest, limit=1] run function weapons:impact/hit/3
+execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/42
+execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/43

@@ -13,6 +13,6 @@ function weapons:ability/look/done
 function weapons:ability/launch/band
 function weapons:ability/launch
 scoreboard players set @s weapons.a.leap 0
-execute positioned ~ ~0.08 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/166
+execute positioned ~ ~0.08 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/172
 playsound minecraft:entity.goat.long_jump player @a ~ ~ ~ 0.9 0.7
 function weapons:impact/hit/24

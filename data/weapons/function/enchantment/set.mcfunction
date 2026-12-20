@@ -3,6 +3,10 @@ $data modify storage weapons:tmp args set value {slot: $(slot), level: $(level),
 execute store result score #count weapons.calc run data get storage weapons:tmp instance.enchantments
 execute unless function weapons:slot/index run return 0
 $execute unless data storage weapons:db enchantments.$(enchantment) run return run tellraw @s {text: "Unknown enchantment: $(enchantment)", color: "red"}
+data modify storage weapons:tmp args.kind set value "weapon"
+execute if data storage weapons:tmp model{kind: "armour"} run data modify storage weapons:tmp args.kind set from storage weapons:tmp model.slot
+function weapons:enchantment/acts with storage weapons:tmp args
+$execute unless score #acts weapons.calc matches 1 run return run tellraw @s {text: "$(enchantment) does nothing on this item: a weapon takes the enchantments the pack reads, an armour piece the protections and what the game makes act where it is worn.", color: "red"}
 execute store result score #level weapons.calc run data get storage weapons:tmp args.level
 execute unless score #level weapons.calc matches 1..10 run return run tellraw @s {text: "The level must be between 1 and 10.", color: "red"}
 function weapons:enchantment/write_empty with storage weapons:tmp args

@@ -21,6 +21,7 @@ from weapons:ability/gladius import CONSECRATION_FACTOR, CONSECRATION_REACH, GRO
 from weapons:move/gladius/attack import BLOW_FACTOR, GUARD_TAKEN
 from weapons:vfx import dress, sky_beam, vfx
 from weapons:impact import impact
+from weapons:terrain import sight
 from landryl.combat import ATTACKS
 from landryl.moves import move_id
 
@@ -36,7 +37,7 @@ DAY_LAST = 12541  # the last tick of the game's day the sun is still up
 # the numbers the texts do not give (to tune)
 BEACON_EVERY = 10  # ticks between two judgings of the standing hammer
 
-HALLOW_RANGED = {"to": "weapons.target"}
+HALLOW_BOUND = 48  # blocks around a grown ground its enemies are looked for in, at most
 
 
 def make_crusader():
@@ -136,13 +137,26 @@ def make_crusader():
         execute unless score #hallower weapons.calc matches 1.. run return 0
         execute as @e[tag=weapons.thing] if score @s weapons.t.kind matches (GROUND) if score @s weapons.t.owner = #hallower weapons.calc run function weapons:node/gladius/hallowed_ground/felt
 
-    # as a consecrated ground of the killer, still at the dead enemy's position: did it die
-    # within the ground's reach (its base plus what it has grown)?
-    function weapons:node/gladius/hallowed_ground/felt:
+    # as a consecrated ground: #reach, its reach (its base plus what it has grown, thousandths
+    # of a block), before Spell Range
+    function weapons:node/gladius/hallowed_ground/base:
         scoreboard players operation #reach weapons.calc = @s WIDER
         scoreboard players operation #reach weapons.calc *= #thousand weapons.calc
         scoreboard players add #reach weapons.calc (CONSECRATION_REACH * 1000)
+
+    # as a consecrated ground: storage weapons:tmp hallow.far, its reach with the Spell Range
+    # of its owner (weapons:ability/range/caster), in blocks
+    function weapons:node/gladius/hallowed_ground/reach:
+        function weapons:ability/range/caster
+        function weapons:node/gladius/hallowed_ground/base
+        scoreboard players operation #reach weapons.calc *= #range weapons.calc
+        scoreboard players operation #reach weapons.calc /= #hundred weapons.calc
         execute store result storage weapons:tmp hallow.far double 0.001 run scoreboard players get #reach weapons.calc
+
+    # as a consecrated ground of the killer, still at the dead enemy's position: did it die
+    # within the ground's reach?
+    function weapons:node/gladius/hallowed_ground/felt:
+        function weapons:node/gladius/hallowed_ground/reach
         function weapons:node/gladius/hallowed_ground/felt_near with storage weapons:tmp hallow
 
     function weapons:node/gladius/hallowed_ground/felt_near:
@@ -160,10 +174,7 @@ def make_crusader():
     # before its once-a-second gate): its owner within the grown reach counts as on it too
     function weapons:node/gladius/hallowed_ground/shade:
         execute unless score @s WIDER matches 1.. run return 0
-        scoreboard players operation #reach weapons.calc = @s WIDER
-        scoreboard players operation #reach weapons.calc *= #thousand weapons.calc
-        scoreboard players add #reach weapons.calc (CONSECRATION_REACH * 1000)
-        execute store result storage weapons:tmp hallow.far double 0.001 run scoreboard players get #reach weapons.calc
+        function weapons:node/gladius/hallowed_ground/reach
         function weapons:node/gladius/hallowed_ground/shade_on with storage weapons:tmp hallow
 
     # the timer "hallowed" of Consecration (weapons:ability/gladius) on the owner
@@ -177,12 +188,13 @@ def make_crusader():
 
     function weapons:node/gladius/hallowed_ground/wide:
         function weapons:ability/range/caster
-        scoreboard players operation #reach weapons.calc = @s WIDER
-        scoreboard players operation #reach weapons.calc *= #thousand weapons.calc
-        scoreboard players add #reach weapons.calc (CONSECRATION_REACH * 1000)
-        data modify storage weapons:tmp ranged set value HALLOW_RANGED
-        function weapons:ability/around/far
-        tag @e[tag=weapons.target, tag=weapons.struck] remove weapons.target
+        function weapons:node/gladius/hallowed_ground/base
+        tag @e[distance=..(HALLOW_BOUND), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.in_reach
+        function weapons:ability/ranged/far
+        tag @e[tag=weapons.in_reach] remove weapons.in_reach
+        sight("weapons.ranged")
+        tag @e[tag=weapons.ranged, tag=!weapons.struck] add weapons.target
+        tag @e[tag=weapons.ranged] remove weapons.ranged
         execute unless entity @e[tag=weapons.target] run return 0
         thing_hit(CONSECRATION_FACTOR, away=False)
         execute at @e[tag=weapons.struck] positioned ~ ~1 ~:

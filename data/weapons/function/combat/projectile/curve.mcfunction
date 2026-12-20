@@ -1,5 +1,6 @@
 execute positioned ^ ^ ^5 run tag @e[distance=..5, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.near
 tag @e[type=minecraft:armor_stand, tag=weapons.near, tag=!weapons.dummy] remove weapons.near
+execute positioned ~ ~-1 ~ run function weapons:combat/projectile/curve/nested_execute_0
 execute positioned ^ ^ ^5 run tag @e[tag=weapons.near, sort=nearest, limit=1] add weapons.sought
 tag @e[tag=weapons.near] remove weapons.near
 execute unless entity @e[tag=weapons.sought, limit=1] run return 0

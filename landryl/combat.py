@@ -28,6 +28,7 @@ __all__ = [
     "DAMAGE_INPUTS", "type_elements", "expected_hit", "wheel_bonus", "dps",
     "PLAYER_MAX_LEVEL", "BASE_HEALTH_FIRST", "BASE_HEALTH_MAX", "base_health", "HEALTH_SCALE", "REDUCTION_CAP", "DARKNESS_TAKEN", "LIGHT_HEAL", "SKILL_CAP",
     "SKILL_PASSIVE", "EPF_THOUSANDTHS", "PROTECTIONS", "HIT_CATEGORIES", "HIT_ELEMENTS", "HEALTH_OBJECTIVES", "damage_taken",
+    "WEAPON_ENCHANTMENTS", "ARMOUR_GROUPS", "ARMOUR_IDLE", "acting_enchantments", "acting_flags",
     "LIFE_STEAL_EVERY", "HEALTH_REGEN_EVERY", "HOMING_AHEAD", "SPELL_HOMING_MOST",
 ]
 
@@ -180,7 +181,8 @@ DUMMY_IDLE_TICKS = 100  # 5 s without hits: the next hit starts a new DPS measur
 # interval = ticks between two attacks of the weapon that shot it (for the dummy DPS);
 # gravity = degrees it turns down per tick (PROJECTILE_GRAVITIES; 0: it flies straight);
 # burst = blocks around where it lands in which it deals its damage (PROJECTILE_BURSTS; 0: only
-# to the entity it hits); mend = heal of the other players it flies through (hundredths of the
+# to the entity it hits); reach = percent of that burst (the Spell Range of who shot a
+# projectile of an ability; 100: as written); mend = heal of the other players it flies through (hundredths of the
 # 20 vanilla HP, weapons:health/heal; 0: it stops on them);
 # trail = the kind of shot it is, for a trail that starts at the weapon (weapons:moves shoot,
 # weapons:combat/projectile/trail; 0: the trail starts where the projectile does);
@@ -204,7 +206,7 @@ DUMMY_IDLE_TICKS = 100  # 5 s without hits: the next hit starts a new DPS measur
 # phase = 1: it goes through walls up to PHASE_THICKNESS blocks thick (weapons:combat/projectile/phase);
 # <element> = the part of the damage of each base element (for the element wheel)
 # deflect = 1: a blade of wind of Deflecting Wind (weapons:node/gladius/deflecting_wind)
-PROJECTILE_PARAMS = ["owner", "life", "damage", "crit", "critx", "burn", "knockback", "smite", "bane", "impaling", "interval", "gravity", "burst",
+PROJECTILE_PARAMS = ["owner", "life", "damage", "crit", "critx", "burn", "knockback", "smite", "bane", "impaling", "interval", "gravity", "burst", "reach",
                      "mend", "trail", "pierce", "home", "curve", "speed", "wide", "event", "arrow", "factor", "phase", "pet", "image", "clear", "deflect", *BASE_ELEMENTS]
 PHASE_THICKNESS = 2  # blocks
 # The sub effect Spell Homing (Proposed, to tune): a projectile of an ability turns every tick
@@ -259,6 +261,34 @@ EPF_THOUSANDTHS = 40  # one vanilla protection point = 4%
 # protection enchantments: points per level, and the hit category they need (None = any)
 PROTECTIONS = {"protection": (1, None), "fire_protection": (2, "fire"), "blast_protection": (2, "explosion"),
                "projectile_protection": (2, "projectile"), "feather_falling": (3, "fall")}
+# The enchantments the pack reads on a weapon (docs/combat "Enchantments"; Sharpness and Power
+# are one bonus: the higher level counts). A weapon of the pack carries no real enchantment, so
+# any other does nothing on it.
+WEAPON_ENCHANTMENTS = ("sharpness", "power", "smite", "bane_of_arthropods", "impaling", "fire_aspect", "flame", "knockback", "punch")
+# the equipment slot group each armour piece is worn in, as the game's enchantments name them
+ARMOUR_GROUPS = {"helmet": "head", "chestplate": "chest", "leggings": "legs", "boots": "feet"}
+# what the game's enchantments of an armour piece never do on a piece of the pack: it never breaks
+ARMOUR_IDLE = ("unbreaking", "mending")
+
+
+def acting_enchantments(vanilla) -> dict[str, list[str]]:
+    """What an enchantment slot can hold to do something (weapons:enchantment/set refuses the
+    rest): on a weapon, WEAPON_ENCHANTMENTS; on an armour piece, the protections the pack reads
+    on any piece (PROTECTIONS) and the game's enchantments that act where the piece is worn
+    (their `slots`: its group, "armor" or "any"), but ARMOUR_IDLE. `vanilla`: landryl.glyphs
+    Vanilla, the game's enchantments."""
+    acting = {"weapon": list(WEAPON_ENCHANTMENTS)}
+    for piece, group in ARMOUR_GROUPS.items():
+        acting[piece] = [name for name in vanilla.enchantments
+                         if name in PROTECTIONS or (name not in ARMOUR_IDLE and {group, "armor", "any"} & set(vanilla.enchantment_slots(name)))]
+    return acting
+
+
+def acting_flags(vanilla) -> dict[str, dict[str, bool]]:
+    """acting_enchantments() as storage weapons:db acting holds it: {kind: {enchantment: 1b}}."""
+    return {kind: {name: True for name in names} for kind, names in acting_enchantments(vanilla).items()}
+
+
 # damage type tag of each hit category (advancements weapons:hurt/<category>)
 HIT_CATEGORIES = {"fire": "minecraft:is_fire", "explosion": "minecraft:is_explosion",
                   "projectile": "minecraft:is_projectile", "fall": "minecraft:is_fall"}
@@ -268,6 +298,7 @@ HIT_ELEMENTS = [*BASE_ELEMENTS, "light", "darkness"]
 # flags, player level, uid of each worn armour piece
 HEALTH_OBJECTIVES = [
     "weapons.hp", "weapons.health_seen", "weapons.hit_element", "weapons.player_level",
+    "weapons.max_seen",  # the max health the share of the health was last kept for
     "weapons.steal_t",  # ticks before Life Steal can heal the player again
     "weapons.regen_t",  # ticks since Health Regen healed them last
     *[f"weapons.hit.{category}" for category in HIT_CATEGORIES],

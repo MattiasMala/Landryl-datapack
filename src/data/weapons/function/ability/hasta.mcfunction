@@ -27,9 +27,10 @@
 #                   has not touched, 20% weaker each jump
 # The numbers the texts do not give are choices to tune.
 from weapons:abilities import ability, arc, around, begin, brand, clear, counter, eid, enemy_near, finish, hit, hook, icon, kind, landing, look, make_crit, mark, nearest
-from weapons:abilities import efficiency, panel, pull, reach, seek, settle, shot, spawn, thing_hit, unicon
+from weapons:abilities import REACH_MOST, efficiency, panel, pull, ranged, reach, seek, settle, shot, spawn, thing_hit, unicon
 from weapons:vfx import dress, frame, model, vfx, wake
 from weapons:impact import impact
+from weapons:terrain import crawl, sight
 from landryl.abilities import impulse_number
 
 HARPOON_FACTOR = 1000
@@ -185,7 +186,14 @@ function weapons:ability/hasta/wildfire_trap/burn:
     scoreboard players operation #t weapons.calc = @s weapons.t.age
     scoreboard players set #n weapons.calc 10
     scoreboard players operation #t weapons.calc %= #n weapons.calc
-    execute if score #t weapons.calc matches 1 as @e[distance=..(TRAP_REACH), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] run data modify entity @s Fire set value 40s
+    execute if score #t weapons.calc matches 1 run function weapons:ability/hasta/wildfire_trap/kindle
+
+# the enemies around that the fire reaches (a block in the way shields them) catch fire
+function weapons:ability/hasta/wildfire_trap/kindle:
+    tag @e[distance=..(TRAP_REACH * REACH_MOST), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] add weapons.in_reach
+    ranged(TRAP_REACH, "weapons.igniting")
+    execute as @e[tag=weapons.igniting] run data modify entity @s Fire set value 40s
+    tag @e[tag=weapons.igniting] remove weapons.igniting
 
 # ------------------------------------------------------------------ Spearfield
 ability("hasta", "spearfield")
@@ -226,7 +234,11 @@ function weapons:ability/hasta/spearfield/spike:
 
 # every tick: the enemies in the field walk, and the ones that walked a block take the hit
 function weapons:ability/hasta/spearfield/tick:
-    execute as @e[distance=..(FIELD_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] run function weapons:ability/hasta/spearfield/walk
+    tag @e[distance=..(FIELD_REACH * REACH_MOST), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.in_reach
+    ranged(FIELD_REACH, "weapons.afield", seen=False)
+    execute as @e[tag=weapons.afield] run function weapons:ability/hasta/spearfield/walk
+    tag @e[tag=weapons.afield] remove weapons.afield
+    sight()
     execute unless entity @e[tag=weapons.target] run return 0
     thing_hit(FIELD_FACTOR, away=False)
     execute at @e[tag=weapons.struck]:
@@ -449,6 +461,7 @@ function weapons:ability/hasta/riptide/go:
 function weapons:ability/hasta/riptide/cut:
     scoreboard players operation #me weapons.calc = @s weapons.pid
     execute as @e[distance=..(TIDE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] unless score @s TIDE_CUT = #me weapons.calc run tag @s add weapons.target
+    sight()
     particle minecraft:splash ~ ~1 ~ 0.4 0.4 0.4 0 6
     execute unless entity @e[tag=weapons.target] run return 0
     scoreboard players operation @e[tag=weapons.target] TIDE_CUT = #me weapons.calc
@@ -499,8 +512,7 @@ function weapons:ability/hasta/whirlpool/tick:
     scoreboard players set #n weapons.calc 2
     scoreboard players operation #t weapons.calc %= #n weapons.calc
     efficiency("weapons.master")
-    execute if score #t weapons.calc matches 0 as @e[distance=0.4..(POOL_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing]:
-        pull(POOL_PULL, 0.0, efficient=True)
+    execute if score #t weapons.calc matches 0 run function weapons:ability/hasta/whirlpool/drag
     scoreboard players operation #t weapons.calc = @s weapons.t.age
     scoreboard players set #n weapons.calc 20
     scoreboard players operation #t weapons.calc %= #n weapons.calc
@@ -510,6 +522,14 @@ function weapons:ability/hasta/whirlpool/tick:
     execute at @e[tag=weapons.struck] positioned ~ ~1 ~:
         vfx("spark", "water", size=1.2)
     playsound minecraft:entity.player.splash player @a ~ ~ ~ 0.5 0.8
+
+# the enemies in it that it sees (a block in the way shields them) are dragged to its centre
+function weapons:ability/hasta/whirlpool/drag:
+    tag @e[distance=0.4..(POOL_REACH * REACH_MOST), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.in_reach
+    ranged(POOL_REACH, "weapons.dragged")
+    execute as @e[tag=weapons.dragged]:
+        pull(POOL_PULL, 0.0, efficient=True)
+    tag @e[tag=weapons.dragged] remove weapons.dragged
 
 # ------------------------------------------------------------------ Storm Lance
 ability("hasta", "storm_lance")
@@ -603,7 +623,7 @@ function weapons:ability/hasta/skewer/hurl:
     scoreboard players set #p.pierce weapons.calc 1
     scoreboard players set #p.event weapons.calc SKEWER_LANDS
     # a spear of light (the model spear) that leaves a streak of light where it flies
-    shot(0, 0, "spear", "nature", kind="model", size=SPEAR_SIZE, centred=True, ticks=2, glide=True, forever=True, dust="nature", wake=wake("thrust", "nature", kind="beam", size=1.2, length=2.4, ticks=1))
+    shot(0, 0, "spear", "nature", homing=False, kind="model", size=SPEAR_SIZE, centred=True, ticks=2, glide=True, forever=True, dust="nature", wake=wake("thrust", "nature", kind="beam", size=1.2, length=2.4, ticks=1))
     execute anchored eyes positioned ^ ^ ^1.5:
         vfx("burst", "nature", size=2.6)
         vfx("ring", "nature", kind="wall", size=3.2, ticks=1, level=False)
@@ -632,8 +652,8 @@ function weapons:ability/hasta/skewer/wall:
     playsound minecraft:item.trident.hit_ground player @a ~ ~ ~ 1 0.6
     impact("thrust", 2)
     scoreboard players set #latest weapons.calc -1
-    execute as @e[distance=..40, type=!#weapons:not_target, type=!player] if score @s SKEWERED = #p.owner weapons.calc run scoreboard players operation #latest weapons.calc > @s SKEWER_SEQ
-    execute as @e[distance=..40, type=!#weapons:not_target, type=!player] if score @s SKEWERED = #p.owner weapons.calc if score @s SKEWER_SEQ = #latest weapons.calc run tag @s add weapons.nailing
+    execute as @e[distance=..(SKEWER_BLOCKS * REACH_MOST), type=!#weapons:not_target, type=!player] if score @s SKEWERED = #p.owner weapons.calc run scoreboard players operation #latest weapons.calc > @s SKEWER_SEQ
+    execute as @e[distance=..(SKEWER_BLOCKS * REACH_MOST), type=!#weapons:not_target, type=!player] if score @s SKEWERED = #p.owner weapons.calc if score @s SKEWER_SEQ = #latest weapons.calc run tag @s add weapons.nailing
     execute unless entity @e[tag=weapons.nailing] run return 0
     execute as @e[tag=weapons.nailing, limit=1] run function weapons:ability/hasta/skewer/prey
     execute as @a[tag=weapons.owner, limit=1] run function weapons:ability/hasta/skewer/nail
@@ -877,16 +897,21 @@ function weapons:ability/hasta/tidal_wave/rise:
     tag @s add weapons.wave
     dress("wave", "water", kind="model", size=2.0, stretch=(1.5, 1.0, 1.1), frames=(0, 1, 2, 1, 2, 1, 2, 1, 2, 2), ticks=2, glide=True, forever=True)
 
-# every tick: forward; the enemies it reaches for the first time take the hit, and every enemy
-# it reached rolls along with it
+# every tick: forward on the ground (up a step, down a drop, as far as weapons:terrain allows;
+# stopped by a higher wall or a deeper drop: #wave.stopped 1); the enemies it reaches for the
+# first time, and sees, take the hit, and every enemy it reached rolls along with it
+WAVE_STEP = crawl(WAVE_SPEED)
 function weapons:ability/hasta/tidal_wave/flow:
-    execute positioned ^ ^0.5 ^WAVE_SPEED if block ~ ~ ~ #weapons:passable run tp @s ~ ~-0.5 ~
+    scoreboard players set #wave.stopped weapons.calc 0
+    execute at @s unless function WAVE_STEP run scoreboard players set #wave.stopped weapons.calc 1
     execute at @s run particle minecraft:splash ~ ~1 ~ 3 0.6 0.4 0 30 force
     execute at @s run particle minecraft:bubble_pop ~ ~0.5 ~ 3 0.3 0.4 0.05 8 force
     scoreboard players operation #owner weapons.calc = @s weapons.t.owner
     for wave_side in range(-WAVE_HALF, WAVE_HALF + 1, 2):
         WAVE_SIDE = wave_side
         execute at @s positioned ^WAVE_SIDE ^ ^ as @e[distance=..(WAVE_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] unless score @s WAVE_HIT = #owner weapons.calc run tag @s add weapons.target
+    execute at @s:
+        sight()
     execute if entity @e[tag=weapons.target] at @s run function weapons:ability/hasta/tidal_wave/crash
     execute at @s as @e[distance=..(WAVE_HALF + 3), type=!#weapons:not_target, type=!player, tag=!weapons.thing] if score @s WAVE_HIT = #owner weapons.calc run function weapons:ability/hasta/tidal_wave/carry
 
@@ -896,9 +921,9 @@ function weapons:ability/hasta/tidal_wave/crash:
     execute at @e[tag=weapons.struck] positioned ~ ~1 ~:
         vfx("burst", "water", size=1.6)
 
-# as an enemy the wave reached, the wave's rotation: along with it
+# as an enemy the wave reached, the wave's rotation: along with it, on the ground as the wave goes
 function weapons:ability/hasta/tidal_wave/carry:
-    execute at @s rotated as @e[tag=weapons.wave, distance=..(WAVE_HALF + 3), sort=nearest, limit=1] positioned ^ ^0.5 ^WAVE_SPEED if block ~ ~ ~ #weapons:passable run tp @s ~ ~-0.5 ~
+    execute at @s rotated as @e[tag=weapons.wave, distance=..(WAVE_HALF + 3), sort=nearest, limit=1] run function WAVE_STEP
 
 # ================================================================== sub effects, keystones, passives
 # What the other nodes of the tree do (landryl/nodes.py): a module for each style

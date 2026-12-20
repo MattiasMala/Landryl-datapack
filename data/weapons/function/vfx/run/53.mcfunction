@@ -1,5 +1,3 @@
-execute unless predicate weapons:riding run return run kill @s
-scoreboard players operation #frame_tick weapons.calc = @s weapons.vfx.age
-scoreboard players set #t weapons.calc 2
-scoreboard players operation #frame_tick weapons.calc %= #t weapons.calc
-execute if score @s weapons.vfx.age matches 9.. run kill @s
+execute if score @s weapons.vfx.age matches 4 run item modify entity @s contents weapons:vfx/frame_1
+execute if score @s weapons.vfx.age matches 8 run item modify entity @s contents weapons:vfx/frame_2
+execute if score @s weapons.vfx.age matches 40.. run kill @s

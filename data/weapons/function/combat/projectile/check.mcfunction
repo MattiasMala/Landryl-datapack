@@ -8,5 +8,5 @@ execute if score @s weapons.p.mend matches 1.. run function weapons:combat/proje
 execute if score @s weapons.p.pierce matches 1.. run return run function weapons:combat/projectile/pierce
 execute if entity @e[tag=weapons.target] run return run function weapons:combat/projectile/impact
 execute if entity @s[tag=weapons.node.refraction] if block ~ ~ ~ minecraft:water if function weapons:node/focus/refraction/deflect run return 0
-execute unless block ~ ~ ~ #weapons:passable run return run function weapons:combat/projectile/hit_block
+execute unless predicate weapons:free run return run function weapons:combat/projectile/hit_block
 return 0

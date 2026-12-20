@@ -784,10 +784,10 @@ AREAS = {
     "cone_75_4": Area("cone", 4, 75),
     "wide_4": Area("wide", 4, lanes=3),
     "circle_3": Area("circle", 3),
-    # abilities: Fissure, Divine Ire, Incinerate, Reap (half a circle 5 blocks wide)
+    # abilities: Fissure (drawn in the sheet of its move: its line runs on the ground,
+    # weapons:ability/gravis/fissure), Divine Ire, Incinerate, Reap (half a circle 5 blocks wide)
     "line_10": Area("line", 10), "line_25": Area("line", 25),
-    # Tectonic Shift (nodes/gravis_earthshaker): Overhead Smash (line_6) and Fissure half longer
-    "line_15": Area("line", 15),
+    # Tectonic Shift (nodes/gravis_earthshaker): Overhead Smash half longer (line_6)
     "cone_25_6": Area("cone", 6, 25), "cone_90_2.5": Area("cone", 2.5, 90),
 }
 

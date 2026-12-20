@@ -8,5 +8,5 @@ scoreboard players set @s weapons.a.pyre_t 0
 scoreboard players operation #pyre.loss weapons.calc = @s weapons.max_hp
 scoreboard players operation #pyre.loss weapons.calc /= #hundred weapons.calc
 scoreboard players operation @s weapons.hp -= #pyre.loss weapons.calc
-execute positioned ~ ~2.1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/107
+execute positioned ~ ~2.1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/113
 playsound minecraft:block.fire.ambient player @s ~ ~ ~ 0.5 0.6

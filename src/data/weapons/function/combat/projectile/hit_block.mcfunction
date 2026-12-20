@@ -23,7 +23,7 @@ return 1
 function weapons:combat/projectile/phase:
     for phase_step in range(1, PHASE_THICKNESS * 2 + 2):
         PHASE_AHEAD = phase_step * 0.5
-        execute positioned ^ ^ ^PHASE_AHEAD if block ~ ~ ~ #weapons:passable run return run tp @s ~ ~ ~
+        execute positioned ^ ^ ^PHASE_AHEAD if predicate weapons:free run return run tp @s ~ ~ ~
     return 0
 
 # As a projectile that stops without hitting an entity, at the point where it stops: what the
@@ -50,7 +50,7 @@ function weapons:combat/projectile/pierce:
     scoreboard players operation #serial_now weapons.calc = @s weapons.p.serial
     execute as @e[tag=weapons.target] if score @s weapons.pierced = #serial_now weapons.calc run tag @s remove weapons.target
     execute if entity @e[tag=weapons.target] run function weapons:combat/projectile/through
-    execute unless block ~ ~ ~ #weapons:passable run return run function weapons:combat/projectile/hit_block
+    execute unless predicate weapons:free run return run function weapons:combat/projectile/hit_block
     return 0
 
 function weapons:combat/projectile/through:

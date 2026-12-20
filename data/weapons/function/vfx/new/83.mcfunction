@@ -1,2 +1,0 @@
-tp @s ~ ~ ~ ~ 0
-function weapons:vfx/set/83

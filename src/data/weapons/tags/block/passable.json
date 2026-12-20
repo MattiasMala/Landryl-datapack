@@ -11,6 +11,15 @@
     "minecraft:redstone_torch",
     "minecraft:redstone_wall_torch",
     "minecraft:sugar_cane",
-    "minecraft:cobweb"
+    "minecraft:cobweb",
+    "#minecraft:rails",
+    "#minecraft:pressure_plates",
+    "#minecraft:buttons",
+    "minecraft:lever",
+    "#minecraft:all_signs",
+    "#minecraft:banners",
+    "minecraft:redstone_wire",
+    "minecraft:tripwire",
+    "minecraft:tripwire_hook"
   ]
 }

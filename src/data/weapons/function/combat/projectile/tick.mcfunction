@@ -4,6 +4,7 @@
 # turns to its chest first (weapons:combat/chest); one that curves (weapons.p.curve: the Spell
 # Homing of who shot it) turns part of the way to the enemy nearest to its way.
 from landryl.combat import HOMING_AHEAD, PROJECTILE_GRAVITIES, PROJECTILE_MAX_STEPS
+from weapons:terrain import sight
 
 scoreboard players remove @s weapons.p.life 1
 execute if score @s weapons.p.life matches ..0 run return run function weapons:combat/projectile/expire
@@ -25,12 +26,15 @@ function weapons:combat/projectile/seek:
     tag @e[tag=weapons.sought] remove weapons.sought
 
 # the enemy nearest to the point HOMING_AHEAD blocks in front of it, within HOMING_AHEAD of that
-# point (never a pet or a summon, an armour stand only when it is a training dummy): the
+# point, that the projectile sees (sight(): a block in the way hides it; never a pet or a
+# summon, an armour stand only when it is a training dummy): the
 # projectile turns weapons.p.curve percent of the way to face it. Its new direction is the sum
 # of one step to the enemy and `keep` steps of its own direction, keep = (100 - curve) / curve.
 function weapons:combat/projectile/curve:
     execute positioned ^ ^ ^HOMING_AHEAD run tag @e[distance=..(HOMING_AHEAD), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.near
     tag @e[type=minecraft:armor_stand, tag=weapons.near, tag=!weapons.dummy] remove weapons.near
+    execute positioned ~ ~-1 ~:
+        sight("weapons.near")
     execute positioned ^ ^ ^HOMING_AHEAD run tag @e[tag=weapons.near, sort=nearest, limit=1] add weapons.sought
     tag @e[tag=weapons.near] remove weapons.near
     execute unless entity @e[tag=weapons.sought, limit=1] run return 0

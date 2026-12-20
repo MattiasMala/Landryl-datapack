@@ -10,4 +10,4 @@ scoreboard players operation #line weapons.calc *= #t weapons.calc
 scoreboard players add #line weapons.calc 1000
 scoreboard players operation #hit_damage weapons.calc *= #line weapons.calc
 scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
-execute positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/278
+execute positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/284

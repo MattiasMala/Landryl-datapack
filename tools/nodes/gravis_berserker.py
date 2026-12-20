@@ -9,6 +9,8 @@ from check_abilities import EVENTS, PLAIN, WEAPON, named, numbers, play, swing, 
 from game.player import Game
 from game.report import check
 
+from landryl.terrain import CLIMB
+
 MODULE = Path(__file__).resolve().parents[2] / "src/data/weapons/module/nodes/gravis_berserker.bolt"
 # the constants of the style's module (the numbers of the texts, and the choices to tune)
 NODE = {name: float(value) if "." in value else int(value)
@@ -73,15 +75,18 @@ def ragdoll():
           sorted([("first", body_hit), ("second", body_hit)]))
     check("ragdoll: the body is gone after its flight", things(game, "weapons.thing"), [])
 
-    # a wall stops the body
-    game = Game(WEAPON["gravis"], nodes=["ragdoll"])
-    victim = game.mob(0, 2.5, health=1.0, name="victim")
-    game.mob(0, 7.5, name="behind the wall")
-    for height in (64, 65):
-        game.world.solid.add((0, height, 5))
-    kill_by_swing(game, victim)
-    game.tick(count=NODE["RAGDOLL_LIFE"] + 2)
-    check("ragdoll: a wall stops the body", ([hit for hit in named(game.hits()) if hit[1] != "victim"], things(game, "weapons.thing")), ([], []))
+    # a wall higher than a step stops the body; it slides up a step
+    for high, stopped in ((CLIMB + 1, True), (CLIMB, False)):
+        game = Game(WEAPON["gravis"], nodes=["ragdoll"])
+        victim = game.mob(0, 2.5, health=1.0, name="victim")
+        game.mob(0, 7.5, name="behind the wall").pos = (0.5, 64.0 + high, 8.0)
+        for z in range(5, 12):
+            for height in range(64, 64 + high):
+                game.world.solid.add((0, height, z))
+        kill_by_swing(game, victim)
+        game.tick(count=NODE["RAGDOLL_LIFE"] + 2)
+        check(f"ragdoll: a wall of {high} blocks {'stops the body' if stopped else 'is a step: the body slides up onto it, to the enemy there'}",
+              ([name for _, name, _ in named(game.hits()) if name != "victim"], things(game, "weapons.thing")), ([] if stopped else ["behind the wall"], []))
 
     # only a swing throws the body: an ability that kills does not
     game = play("gravis", "bloodthirst", nodes=["ragdoll"])

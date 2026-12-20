@@ -34,7 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from game.player import ORIGIN, Game, give  # noqa: E402
 from game.report import check, near, run  # noqa: E402
-from game.world import Context, Entity, snbt  # noqa: E402
+from game.world import SIZES, Context, Entity, snbt  # noqa: E402
 
 from landryl.abilities import ABILITIES, CAST_BUFFER, CHANNEL_DEBOUNCE, CHANNEL_RELEASE, CHANNEL_REPEAT, PITCH_BANDS, PRESETS, RECAST, SELF_IS_ALLY, impulse_number, pitch_band, travel  # noqa: E402
 from landryl.abilities import SUPER_FULL, SUPER_PER_HIT, SUPER_PER_TICK, ULTIMATES, ability_cooldown  # noqa: E402
@@ -43,12 +43,14 @@ from landryl.abilities import SPELL_COOLDOWN_LEAST, SPELL_DURATION_LEAST, SPELL_
 from landryl.abilities import LOADOUT, LOADOUT_ABILITY, LOADOUT_EMPTY, LOADOUT_OPEN, LOADOUT_PICKED, LOADOUT_SLOT, LOADOUT_ULTIMATE, ULTIMATE_HOLD, ability_number, loadout_value, slot_objective  # noqa: E402
 from landryl.palette import PALETTES, STYLE_PALETTES  # noqa: E402
 from landryl.abilities import CHARGE_RINGS, CHARGE_SPARK_TICKS, CHARGING  # noqa: E402
-from landryl.hud import BAR_BITS, BAR_LEFT, BAR_LENGTH, FILL_STEPS, HUD_WIDTH, LINE_BITS, LINE_X, READY, SUPER_STEPS, fill_level, fill_parts, health_level, mana_level, super_level  # noqa: E402
+from landryl.abilities import FLICKER_EVERY, FLICKER_LIFE  # noqa: E402
+from landryl.hud import BAR_BITS, BAR_LEFT, BAR_LENGTH, FILL_STEPS, FRAME_STARTS, HUD_WIDTH, LINE_BITS, LINE_X, READY, SUPER_STEPS, fill_level, fill_parts, health_level, mana_level, super_level  # noqa: E402
 from landryl.abilities import MANA, MANA_MAX, MANA_UNIT, mana_short_objective  # noqa: E402
 from landryl.combat import ATTACKS, HEALTH_REGEN_EVERY, LIFE_STEAL_EVERY, PROJECTILE_STEP, PROJECTILE_STEPS, SKILL_CAP, SKILL_PASSIVE, SPELL_HOMING_MOST, cooldown_ticks  # noqa: E402
 from landryl.combat import CHEST_DROP, PROJECTILE_MAX_STEPS  # noqa: E402
 from landryl.impact import CHIP_ITEM, CHIP_SIZE, CHIP_STEP, GROUND, HOLD, HOLD_SPREAD, LEGACY_BROKEN, RISE_TICKS, RUBBLE, RUBBLE_DOWN, RUBBLE_UP, SINK_TICKS, SUNK, VARIANTS  # noqa: E402
-from landryl.impact import CRATER, SUNK_SIZE  # noqa: E402
+from landryl.impact import CRATER, HEAVE_UP, STAIRS_YAW, SUNK_SIZE  # noqa: E402
+from landryl.terrain import CLIMB, DROP  # noqa: E402
 from landryl.impact import SHAKE, SHAKE_REACH, SHAKE_RINGS, crater_columns, rubble, shake_path, trench_columns, turned  # noqa: E402
 from landryl.moves import ANIMATIONS, GATHER_RAISE, LINGER_TICKS, LOWER_TICKS, MOVES  # noqa: E402
 from landryl.vfx import DISPLAYS, OPTIONS  # noqa: E402
@@ -901,6 +903,39 @@ def sub_effects():
         game.cast("smite")
         game.tick(count=1 + EVENTS["focus_smite"][0] + 2)
         check(f"spell range {percent:+d}%: Smite is aimed {aimed * (100 + percent) / 100:g} blocks far: an enemy at {aimed + 3}", [name for _, name, _ in named(game.hits())], ["far"] * (percent > 0))
+    # around a point: the impact of Meteor, the burst of a Fireball, the drag of Whirlpool, the allies Divine Storm heals
+    for percent in (0, 30):
+        nf = numbers("focus")
+        game = ultimate_game("focus", "meteor")
+        game.world.set_score(game.player, "weapons.id.spellRange", percent)
+        game.mob(0, 12, name="under it")
+        game.mob(0, 12 + nf["METEOR_REACH"] + 0.8, name="beyond")
+        game.cast("meteor")
+        game.tick(count=1 + EVENTS["focus_meteor"][0] + nf["METEOR_FALL"] + 2)
+        check(f"spell range {percent:+d}%: the impact of Meteor reaches {nf['METEOR_REACH'] * (100 + percent) / 100:g} blocks: an enemy {nf['METEOR_REACH'] + 0.8:g} blocks beyond the one it falls on",
+              amounts(game, "beyond")[:1], [PLAIN["focus"] * nf["METEOR_FACTOR"] // 1000] * (percent > 0))
+        game = play("focus", "fireball")
+        game.world.set_score(game.player, "weapons.id.spellRange", percent)
+        game.mob(0, 8, name="hit"), game.mob(3.6, 8, name="aside")
+        game.cast("fireball")
+        game.tick(count=lands(1 + EVENTS["focus_fireball"][0], 8, nf["FIREBALL_SPEED"]) + 2)
+        check(f"spell range {percent:+d}%: the burst of a Fireball reaches {nf['FIREBALL_BURST'] * (100 + percent) / 100:g} blocks: an enemy 3.6 blocks from the one it hits",
+              sorted({name for _, name, _ in named(game.hits())}), ["aside", "hit"] if percent else ["hit"])
+        nh = numbers("hasta")
+        game = play("hasta", "whirlpool")
+        game.world.set_score(game.player, "weapons.id.spellRange", percent)
+        game.mob(0, 8, name="aimed at")
+        pulled = game.mob(nh["POOL_REACH"] + 0.5, 8, name="aside")
+        game.cast("whirlpool")
+        game.tick(count=1 + EVENTS["hasta_pool"][0] + 3)
+        check(f"spell range {percent:+d}%: Whirlpool drags the enemies {nh['POOL_REACH'] * (100 + percent) / 100:g} blocks around: one at {nh['POOL_REACH'] + 0.5:g}", Game.motion(pulled) is not None, percent > 0)
+        game = play("gladius", "divine_storm")
+        game.world.set_score(game.player, "weapons.id.spellRange", percent)
+        friend = game.ally(0, n["STORM_REACH"] + 0.8, max_hp=10000, hp=1000)
+        game.cast("divine_storm")
+        game.tick(count=1 + EVENTS["gladius_storm"][0] + 2)
+        check(f"spell range {percent:+d}%: Divine Storm heals the allies {n['STORM_REACH'] * (100 + percent) / 100:g} blocks around: one at {n['STORM_REACH'] + 0.8:g}",
+              game.score("weapons.hp", friend) > 1000, percent > 0)
     game = play("gladius", "divine_storm")
     game.world.set_score(game.player, "weapons.id.spellRange", 500)
     game.mob(0, n["STORM_REACH"] * SPELL_RANGE_MOST / 100 + 0.5, name="outside")
@@ -942,18 +977,27 @@ def sub_effects():
 
     # --- Spell Homing: a projectile of an ability curves to the enemy nearest to its way
     for percent, struck in ((0, []), (60, ["aside"])):
-        game = play("telum", "piercing_shot")
+        game = play("gladius", "judgment")
         game.world.set_score(game.player, "weapons.id.spellHoming", percent)
         game.mob(2, 10, name="aside")
-        game.cast("piercing_shot")
-        game.tick(count=12)
-        check(f"spell homing {percent:+d}%: a Piercing Shot aimed 2 blocks beside an enemy 10 blocks away " + ("curves to it" if struck else "flies past it"),
+        game.cast("judgment")
+        game.tick(count=1 + EVENTS["gladius_judgment"][0] + 12)
+        check(f"spell homing {percent:+d}%: the hammer of Judgment thrown 2 blocks beside an enemy 10 blocks away " + ("curves to it" if struck else "flies past it"),
               [name for _, name, _ in named(game.hits())], struck)
-    game = play("telum", "piercing_shot")
+    game = play("gladius", "judgment")
     game.world.set_score(game.player, "weapons.id.spellHoming", 500)
-    game.cast("piercing_shot")
-    game.tick()
+    game.cast("judgment")
+    game.tick(count=1 + EVENTS["gladius_judgment"][0])
     check(f"spell homing: never more than {SPELL_HOMING_MOST}%", [game.world.score(e, "weapons.p.curve") for e in things(game, "weapons.projectile")], [SPELL_HOMING_MOST])
+    straight = {}
+    for category, key in (("telum", "piercing_shot"), ("hasta", "skewer")):
+        game = ultimate_game(category, key) if key in ULTIMATES[category] else play(category, key)
+        game.world.set_score(game.player, "weapons.id.spellHoming", SPELL_HOMING_MOST)
+        game.mob(2, 10, name="aside")
+        game.cast(key)
+        game.tick(count=30)
+        straight[key] = [name for _, name, _ in named(game.hits())]
+    check(f"spell homing {SPELL_HOMING_MOST}%: the shots that fly straight through what they hit (Piercing Shot, Skewer) still fly past an enemy 2 blocks beside their way", straight, {"piercing_shot": [], "skewer": []})
     landed = []
     for percent in (0, 60):
         game = play("hasta", "wildfire_trap")
@@ -1054,6 +1098,59 @@ def sub_effects():
         game.world.run("weapons:health/regen", game.context())
         check(f"health regen {raw} raw, {percent:+d}%: {healed} health every {HEALTH_REGEN_EVERY} ticks, nothing before", (before, game.score("weapons.hp")), (100, 100 + healed))
 
+    # --- the max health changes: the health keeps its share; back from death it is full
+    def lived(game, seen=True):
+        """The health of the player on a tick (weapons:tick runs these as each player). The
+        model does not lower the hearts of a player: `seen` takes the hearts it has as the ones
+        last seen, so that the hearts of the game heal nothing."""
+        if seen:
+            game.world.set_score(game.player, "weapons.health_seen", round(game.player.health * 100))
+        game.world.run("weapons:player/check", game.context())
+        game.world.run("weapons:health/player", game.context())
+
+    game = Game(WEAPON["gladius"])
+    lived(game)
+    most = game.score("weapons.max_hp")
+    game.world.set_score(game.player, "weapons.hp", most // 2)
+    shares = []
+    for changed in (most * 8 // 10, most):
+        game.world.set_score(game.player, "weapons.max_hp", changed)
+        lived(game)
+        shares.append(game.score("weapons.hp"))
+    lower = most * 8 // 10
+    kept = (most // 2 * lower + most // 2) // most  # the share, rounded
+    check("the max health goes down by a fifth (an item put away) and back: the health keeps its share of it, and gets back what it lost",
+          shares, [kept, (kept * most + lower // 2) // lower])
+    game = Game(WEAPON["gladius"])
+    game.world.set_score(game.player, "weapons.id.healingEfficiency", -50)
+    lived(game)
+    game.world.set_score(game.player, "weapons.hp", 0)
+    game.world.set_score(game.player, "weapons.health_seen", 0)  # as weapons:health/die leaves them
+    lived(game, seen=False)
+    check("back from death the health is full: a fresh start, no heal (Healing Efficiency -50% changes nothing)", game.score("weapons.hp"), game.score("weapons.max_hp"))
+
+    # --- enchantments: what does something where; Sharpness and Power are one bonus; a fire is not shortened
+    game = Game(WEAPON["gladius"])
+    acting = {}
+    for kind, name in (("weapon", "sharpness"), ("weapon", "fire_aspect"), ("weapon", "looting"), ("weapon", "protection"), ("helmet", "respiration"), ("boots", "respiration"),
+                       ("helmet", "feather_falling"), ("chestplate", "thorns"), ("leggings", "unbreaking"), ("chestplate", "sharpness")):
+        game.world.run("weapons:enchantment/acts", game.context(), arguments=snbt(f'{{kind: "{kind}", enchantment: "{name}"}}'))
+        acting[f"{name} on {kind}"] = game.world.score("#acts", "weapons.calc")
+    check("enchantments that do something: on a weapon what the pack reads; on an armour piece the protections (any piece) and the game's own where the piece is worn, never Unbreaking",
+          acting, {"sharpness on weapon": 1, "fire_aspect on weapon": 1, "looting on weapon": 0, "protection on weapon": 0, "respiration on helmet": 1, "respiration on boots": 0,
+                   "feather_falling on helmet": 1, "thorns on chestplate": 1, "unbreaking on leggings": 0, "sharpness on chestplate": 0})
+    game.world.set_score(game.player, "weapons.enchantment.sharpness", 3)
+    game.world.set_score(game.player, "weapons.enchantment.power", 5)
+    game.world.run("weapons:combat/inputs/player", game.context())
+    check("sharpness 3 and power 5 on one weapon: one bonus, the higher level", game.world.score("#in.sharp", "weapons.calc"), 5)
+    game = Game(WEAPON["gladius"])
+    game.world.set_score(game.player, "weapons.enchantment.fire_aspect", 1)
+    burning, fresh = game.mob(0, 2, name="burning"), game.mob(-0.8, 2, name="fresh")
+    burning.nbt.put("Fire", snbt("{Fire:300s}").get("Fire"))
+    swing(game)
+    check("fire aspect 1: an enemy catches fire for 4 s; one that burns longer already is not shortened",
+          (bool(named(game.hits())), str(fresh.nbt.get("Fire")), str(burning.nbt.get("Fire"))), (True, "80s", "300s"))
+
 
 # =============================================================== the palettes of the styles
 def palette_of(model):
@@ -1148,6 +1245,9 @@ def hud():
         return coloured(parts)
 
     check("hud: the super's line and the two bars end on the HUD's right edge", (LINE_X + SUPER_STEPS, BAR_LEFT + BAR_LENGTH), (HUD_WIDTH, HUD_WIDTH))
+    # the frame of the super's line: its pieces end to end from the line's start, after the
+    # line's colour (over it) and before the diamond (under it)
+    frame = [(f"line_frame_{index}", LINE_X + start) for index, start in enumerate(FRAME_STARTS)]
     keys = ABILITIES["acies"][:3]
     ultimate = ULTIMATES["acies"][0]
     game = Game("test_acies", nodes=[keys[0], keys[1], ultimate], ultimate=1)
@@ -1159,18 +1259,18 @@ def hud():
         game.world.set_score(game.player, slot_objective("acies", slot + 1), slot + 1)
     glyphs, width = line(game, "weapons:hud/line/acies")
     red = re.search(r'style\("Assassin", "#(\w+)"', (ROOT / "definitions/tree_acies.bolt").read_text(encoding="utf-8")).group(1).lower()
-    wanted = coloured([("line_track", LINE_X)] + fill_parts(f"line_{red}", super_level(SUPER_FULL // 2, SUPER_FULL), LINE_X, LINE_BITS) + [("diamond_empty", 0), (f"ultimate_acies_{ultimate}_dim", 6)])
+    wanted = coloured([("line_track", LINE_X)] + fill_parts(f"line_{red}", super_level(SUPER_FULL // 2, SUPER_FULL), LINE_X, LINE_BITS) + frame + [("diamond_empty", 0), (f"ultimate_acies_{ultimate}_dim", 6)])
     wanted += bar_glyphs(BAR_LENGTH, BAR_LENGTH)
     wanted += coloured([
         (f"slot_{red}_{fill_level(cooldown // 3, cooldown)}", 32), (f"icon_acies_{keys[0]}_dim", 34),
         (f"slot_{red}_{FILL_STEPS}", 53), (f"icon_acies_{keys[1]}_bright", 55),
         (f"slot_{red}_0", 74), (f"icon_acies_{keys[2]}_dim", 76)])
-    check("hud: the super half full in the colour of the ultimate's style, the diamond see-through, the health and the mana bars full; an ability cooling down, one ready, one not unlocked", glyphs, wanted)
+    check("hud: the super half full in the colour of the ultimate's style with the line's frame over it, the diamond see-through, the health and the mana bars full; an ability cooling down, one ready, one not unlocked", glyphs, wanted)
     check("hud: the line is as wide as the shader expects", width, HUD_WIDTH)
     game.world.set_score(game.player, "weapons.super", SUPER_FULL)
     glyphs, width = line(game, "weapons:hud/line/acies")
-    full_line = ["line_track"] + [name for name, _ in fill_parts(f"line_{red}", SUPER_STEPS, LINE_X, LINE_BITS)]
-    check("hud: a full super, the line full to the bars' right end, the diamond in the colour, the ultimate bright", ([name for name, _, _ in glyphs[:len(full_line) + 2]], width),
+    full_line = ["line_track"] + [name for name, _ in fill_parts(f"line_{red}", SUPER_STEPS, LINE_X, LINE_BITS)] + [name for name, _ in frame]
+    check("hud: a full super, the line full to the bars' right end under its frame, the diamond in the colour, the ultimate bright", ([name for name, _, _ in glyphs[:len(full_line) + 2]], width),
           (full_line + [f"diamond_{red}", f"ultimate_acies_{ultimate}_bright"], HUD_WIDTH))
     game = Game("test_acies")
     if game.world.tick % 2:
@@ -1182,8 +1282,8 @@ def hud():
         game.world.objective(unset).pop(game.world.key(game.player), None)
     glyphs, width = line(game, "weapons:hud/player")
     empty_bars = [("health_track", BAR_LEFT), ("health_frame", BAR_LEFT), ("mana_track", BAR_LEFT), ("mana_frame", BAR_LEFT)]
-    check("hud: no ultimate in use and the scores of the bars unset: the empty line, diamond and bars and three empty slots", ([(name, x) for name, x, _ in glyphs], width),
-          ([("line_track", 28), ("diamond_empty", 0)] + empty_bars + [("slot_empty", 32), ("slot_empty", 53), ("slot_empty", 74)], HUD_WIDTH))
+    check("hud: no ultimate in use and the scores of the bars unset: the empty line in its frame, the empty diamond and bars and three empty slots", ([(name, x) for name, x, _ in glyphs], width),
+          ([("line_track", 28)] + frame + [("diamond_empty", 0)] + empty_bars + [("slot_empty", 32), ("slot_empty", 53), ("slot_empty", 74)], HUD_WIDTH))
 
     # a player who holds no weapon of the pack sees the same line: the gold super's line at
     # the super's level, the diamond empty, the bars, three empty slots (weapons:hud/line/none)
@@ -1192,7 +1292,7 @@ def hud():
     glyphs, width = line(game, "weapons:hud/player")
     gold = [(name, x) for name, x in fill_parts("line_ffc440", super_level(SUPER_FULL // 2, SUPER_FULL), LINE_X, LINE_BITS)]
     check("hud: no weapon of the pack in the hand: the gold line at the super's level, the diamond empty, the bars, three empty slots", ([(name, x) for name, x, _ in glyphs], width),
-          ([("line_track", 28)] + gold + [("diamond_empty", 0)] + empty_bars + [("slot_empty", 32), ("slot_empty", 53), ("slot_empty", 74)], HUD_WIDTH))
+          ([("line_track", 28)] + gold + frame + [("diamond_empty", 0)] + empty_bars + [("slot_empty", 32), ("slot_empty", 53), ("slot_empty", 74)], HUD_WIDTH))
 
     # the mana bar at every fill it can show: the most set but the mana unset, then every
     # pixel from empty to full, then more mana than the most (clamped to full)
@@ -2885,6 +2985,29 @@ def focus():
     crossing.pos = (crossing.pos[0], 64.0, crossing.pos[2] + 3.0)  # it walks out of the wall
     game.tick(count=100)
     check("flame wall: an enemy that crossed it burns for 3 s", hit_names(game), [("crossing", b * 600 // 1000)] * 3)
+    # a burning enemy shows it (landryl/abilities.py FLICKER_*): small flames on its body, each
+    # just outside its box, its foot between the enemy's feet and its head, a flame and the
+    # next on different sides, a few at a time from the first tick of the burn, the last gone
+    # when the burn is; whatever the size of the enemy
+    for kind in ("zombie", "cow", "wolf"):
+        game = play("focus", "flame_wall")
+        burning = Entity(kind, (game.player.pos[0], game.player.pos[1], game.player.pos[2] + n["WALL_AHEAD"]), health=1000000.0)
+        game.world.entities.append(burning)
+        game.cast("flame_wall")
+        game.tick(count=raised + 1)
+        burning.pos = (burning.pos[0], 64.0, burning.pos[2] + 3.0)  # out of the wall: one burn
+        lit_at, alive = game.world.tick, []
+        for _ in range(n["BURN_TICKS"] + 1):
+            game.tick()
+            alive.append(sum(1 for effect in effects(game) if model_of(effect).endswith("flame_fire_stand")))
+        places = [at for effect, at in effects_made(game, lit_at) if model_of(effect).endswith("flame_fire_stand")]
+        beside = [math.hypot(at[0] - burning.pos[0], at[2] - burning.pos[2]) - burning.width / 2 for at in places]
+        turns = [math.degrees(math.atan2(at[0] - burning.pos[0], at[2] - burning.pos[2])) for at in places]
+        apart = [abs((one - other + 180) % 360 - 180) for one, other in zip(turns, turns[1:])]
+        check(f"flame wall: a burning {kind} shows a flame every {FLICKER_EVERY} ticks until {FLICKER_LIFE} ticks before the burn ends, {FLICKER_LIFE // FLICKER_EVERY} at a time at most, one from the first tick, none when the burn is over",
+              (len(places), max(alive), alive[0], alive[-1]), ((n["BURN_TICKS"] - FLICKER_LIFE) // FLICKER_EVERY + 1, FLICKER_LIFE // FLICKER_EVERY, 1, 0))
+        check(f"flame wall: the flames of a burning {kind} stand just outside its body (0.3 blocks at most), between its feet and its head, a flame and the next on different sides",
+              (all(0 < gap <= 0.3 for gap in beside), all(0 <= at[1] - burning.pos[1] <= burning.height for at in places), all(turn > 90 for turn in apart)), (True, True, True))
     for wall, factor in ((True, 1300), (False, 1000)):
         game = play("focus", "flame_wall")
         game.mob(0, 9, name="beyond")
@@ -3307,6 +3430,13 @@ def pose(tag):
     return floats("translation"), floats("left_rotation"), floats("scale")
 
 
+def pose_right(entity):
+    """The right_rotation of the transformation of a display: the turn it is drawn with
+    before the rest of the pose."""
+    values = entity.nbt.getCompoundOrEmpty("transformation").getListOrEmpty("right_rotation")
+    return tuple(round(float(values.getFloatOr(index, 0.0)), 4) for index in range(values.size()))
+
+
 def remembered(entity, name="to"):
     """What a display of the heaved ground remembers under a name (the custom data of its
     item): the pose it goes to, and in how many ticks."""
@@ -3447,8 +3577,8 @@ def blows():
     game.world.blocks.update({(-1, 63, 0): "minecraft:grass_block", (-1, 64, 0): "minecraft:short_grass", (0, 63, 1): "minecraft:oak_slab", (0, 64, -1): "minecraft:oak_fence",
                               (0, 63, 2): "minecraft:bedrock", (2, 63, 1): "minecraft:air", (-2, 63, 1): "minecraft:air", (-2, 62, 1): "minecraft:air", (-2, 61, 1): "minecraft:air",
                               (0, 63, -2): "minecraft:air", (0, 62, -2): "minecraft:air", (-1, 64, 2): STONE, (-1, 65, 2): "minecraft:oak_slab"})
-    for buried in ((2, 64, -1), (3, 64, -1), (1, 64, -1), (2, 64, -2), (2, 65, -1)):
-        game.world.blocks[buried] = STONE  # (2, 64, -1) has a block on each side and one on it; the wall is at its south
+    for buried in ((2, 64, -1), (3, 64, -1), (3, 65, -1), (3, 66, -1), (1, 64, -1), (2, 64, -2), (2, 65, -1)):
+        game.world.blocks[buried] = STONE  # (2, 64, -1) has a block on each side and one on it; (3, 64, -1) is a pillar of three
     game.world.blocks[(2, 64, 0)] = STONE
     game.ally(-1, 1)
     game.mob(1, -1)
@@ -3457,32 +3587,34 @@ def blows():
     game.world.entities.append(left)
     move_to(game, 0, 20)
     before = dict(game.world.blocks)
-    spared = {(1, 0): "a whole block stands on it", (0, 1): "a slab, not a whole block", (0, -1): "a fence stands on it", (0, 2): "bedrock, not ground",
-              (1, 1): "a player stands on it", (-2, 0): "something an ability left lies on it", (-1, 2): "a whole block stands on it",
-              (2, -1): "a whole block stands on it", (3, -1): "a whole block stands on it", (1, -1): "a whole block stands on it", (2, -2): "a whole block stands on it",
-              (2, 0): "a whole block stands on it"}
+    spared = {(1, 0): "a wall of four whole blocks stands on it", (3, -1): "a pillar of three stands on it", (0, -1): "a fence stands on it", (0, 2): "bedrock, not ground",
+              (1, 1): "a player stands on it", (-2, 0): "something an ability left lies on it"}
+    stepped = {(2, 0): 64, (1, -1): 64, (2, -2): 64, (-1, 2): 65, (2, -1): 65}  # the top of a step of the ground over the level of the blow
     game.world.run(name, Context(None, (0.5, 64.0, 0.5), (0.0, 0.0)))
     up = raised(game)
     lower = {(2, 1), (-2, 1), (0, -2)}  # the top of the ground is lower there
     heap = heap_of({(x, z) for x, _, z in up}, lambda heap: crater_columns(3, 0, heap), spared=set(spared) | {(-2, 1)})
-    check("a crater: only whole blocks of ground rise, each with free space on it, never under a player or a thing an ability left (an enemy's does)", heap is not None, True)
+    check("a crater: the blocks of the ground rise, each with free space on it, never under a player or a thing an ability left (an enemy's does), not under a fence, not bedrock, not a wall of three or more",
+          heap is not None, True)
     columns = turned_columns(crater_columns(3, 0, heap[0]), heap[1])
-    check("the case has columns that rise in every heap where it matters", sorted(place for place in (*spared, *lower, (-1, 0), (-1, -1)) if place not in columns), [])
+    check("the case has columns that rise in every heap where it matters", sorted(place for place in (*spared, *stepped, *lower, (-1, 0), (-1, -1), (0, 1)) if place not in columns), [])
     check("a crater: a block with a small plant on it rises as the grass it is; down a slope the top block rises, one or two blocks lower, not three",
           ((-1, 63, 0) in up and held(up[(-1, 63, 0)]), [place for place in up if (place[0], place[2]) in lower]), ("minecraft:grass_block", sorted([(2, 62, 1), (0, 61, -2)])))
+    check(f"a crater: where the ground steps up {HEAVE_UP} blocks at most, the top of the step rises, one or two blocks higher; a slab rises as the slab it is",
+          ({(x, z): y for x, y, z in up if (x, z) in stepped}, held(up[(-1, 65, 2)]), held(up[(0, 63, 1)])), (stepped, "minecraft:oak_slab", "minecraft:oak_slab"))
     check("a crater: no block of the world is changed", game.world.blocks == before, True)
     marks = chipped(game)
     stage = columns[(1, 0)].chip
-    check("a crater: a whole block that stands on the struck ground is chipped, and the blocks on it up to 3, each lighter; a slab on one is not",
-          ({place: game.score("weapons.chip", e) for place, e in marks.items() if place[0] == 1 and place[2] == 0}, (-1, 64, 2) in marks, (-1, 65, 2) in marks),
-          ({wall[0]: stage, wall[1]: max(0, stage - CHIP_STEP), wall[2]: max(0, stage - 2 * CHIP_STEP)}, True, False))
+    check("a crater: a wall of whole blocks higher than a step is chipped, the blocks of it up to 3, each lighter; under the top of a step of two the block is chipped when a side of it is free; a slab is not",
+          ({place: game.score("weapons.chip", e) for place, e in marks.items() if place[0] == 1 and place[2] == 0}, (-1, 64, 2) in marks, (-1, 65, 2) in marks, (2, 64, -1) in marks),
+          ({wall[0]: stage, wall[1]: max(0, stage - CHIP_STEP), wall[2]: max(0, stage - 2 * CHIP_STEP)}, True, False, False))
     check("a crater: the cracks are the look of their weight", {model_of(e) for e in marks.values()}, {CHIP_ITEM})
     check("the cracks of a block show the frame of their weight", {frames_shown(game, e)[-1][1] == game.score("weapons.chip", e) for e in marks.values() if game.score("weapons.chip", e)}, {True})
     check("a crater: the cracks of a block are a display in a free block next to it, just larger than the block",
           ({game.world.passable(e.pos) for e in marks.values()}, {pose(e.nbt.getCompoundOrEmpty("transformation"))[2] for e in marks.values()}), ({True}, {(CHIP_SIZE,) * 3}))
     check("a crater: over the block when that is free, else at a free side of it, turned to it; a block with no free side gets none",
-          (marks[(3, 64, -1)].pos, marks[wall[0]].pos, marks[wall[0]].rot[0] % 360, marks[wall[2]].pos, marks[wall[2]].rot[0] % 360, (2, 64, -1) in marks),
-          ((3.5, 65.0, -0.5), (1.5, 64.5, 1.25), 180.0, (1.5, 66.5, -0.25), 0.0, False))
+          (marks[(3, 66, -1)].pos, marks[wall[0]].pos, marks[wall[0]].rot[0] % 360, marks[wall[2]].pos, marks[wall[2]].rot[0] % 360, (2, 64, -1) in marks),
+          ((3.5, 67.0, -0.5), (1.5, 64.5, 1.25), 180.0, (1.5, 66.5, -0.25), 0.0, False))
     # --- a second blow there, a second later: the copies and the cracks that are there are used again
     game.tick(count=20)
     game.world.run(name, Context(None, (0.5, 64.0, 0.5), (0.0, 0.0)))
@@ -3503,6 +3635,44 @@ def blows():
     check("a block of the heaved ground that is mined: its copy goes at once, the others stay", ([place in raised(game) for place in mined], len(raised(game))), ([False, False], heaved - 2))
     check("a chipped block that is mined: its cracks go at once (drawn from over it, or from a side of it), the others stay",
           (wall[0] in chipped(game), (3, 64, -1) in chipped(game), wall[1] in chipped(game)), (False, False, True))
+
+    # --- blocks that are not whole: each copy drawn as its block stands (the same blow on the
+    # same seed takes the same heap: its first columns get such a block)
+    shapes = ["minecraft:oak_slab[type=top]", "minecraft:oak_slab[type=double]", "minecraft:oak_stairs[facing=north]", "minecraft:oak_stairs[facing=east,half=top]",
+              "minecraft:dirt_path", "minecraft:white_carpet"]
+    game = Game("test_gravis")
+    lay(game)
+    move_to(game, 0, 20)
+    game.world.run(name, Context(None, (0.5, 64.0, 0.5), (0.0, 0.0)))
+    risen = sorted(raised(game))[:len(shapes)]
+    game = Game("test_gravis")
+    lay(game)
+    move_to(game, 0, 20)
+    for (x, y, z), block in zip(risen, shapes):
+        if "carpet" in block:
+            game.world.blocks[(x, y + 1, z)] = block  # a carpet lies on the ground: a step of it, its top rises
+        else:
+            game.world.blocks[(x, y, z)] = block
+    game.world.run(name, Context(None, (0.5, 64.0, 0.5), (0.0, 0.0)))
+    copies = {}
+    for e in game.world.entities:
+        if "weapons.raised" in e.tags:
+            copies.setdefault((math.floor(e.pos[0]), math.floor(e.pos[2])), []).append(e)
+    found = {}
+    for (x, _, z), block in zip(risen, shapes):
+        here = copies.get((x, z), [])
+        found[block] = ({held(e) for e in here}, len(here), sorted("weapons.flipped" in e.tags for e in here), sorted(e.rot[0] % 360 for e in here))
+    turns = {block: found[block][3] for block in shapes}
+    check("a crater: a slab, a double slab, stairs, a path and a carpet rise each as what mining it gives; a top slab and stairs at the top upside down, a double slab as two halves, stairs turned the way they face",
+          found, {"minecraft:oak_slab[type=top]": ({"minecraft:oak_slab"}, 1, [True], turns["minecraft:oak_slab[type=top]"]),
+                  "minecraft:oak_slab[type=double]": ({"minecraft:oak_slab"}, 2, [False, True], turns["minecraft:oak_slab[type=double]"]),
+                  "minecraft:oak_stairs[facing=north]": ({"minecraft:oak_stairs"}, 1, [False], [float(STAIRS_YAW["north"] % 360)]),
+                  "minecraft:oak_stairs[facing=east,half=top]": ({"minecraft:oak_stairs"}, 1, [True], [float(STAIRS_YAW["east"] % 360)]),
+                  "minecraft:dirt_path": ({"minecraft:dirt"}, 1, [False], turns["minecraft:dirt_path"]),
+                  "minecraft:white_carpet": ({"minecraft:white_carpet"}, 1, [False], turns["minecraft:white_carpet"])})
+    flipped = [e for e in game.world.entities if "weapons.flipped" in e.tags]
+    game.tick(count=2)
+    check("a copy upside down stays upside down when it rises: turned half a turn about its own x", (len(flipped), {pose_right(e) for e in flipped}), (3, {(1.0, 0.0, 0.0, 0.0)}))
 
     # --- where the ground is: a blow in the air, a blow inside a block
     for label, place, level in (("a blow two blocks over the ground heaves the ground under it", (0.5, 66.0, 0.5), 63), ("a blow four blocks over the ground leaves it alone", (0.5, 68.0, 0.5), None),
@@ -3595,6 +3765,152 @@ def blows():
     game.player.rot = (game.player.rot[0] + 30.0, game.player.rot[1])  # the player turns meanwhile
     game.tick(count=len(path))
     near("a player who turns meanwhile keeps their turn", game.player.rot, (30.0, 0.0), 1e-9)
+
+
+# =============================================================== blocks and ground
+def terrain():
+    """How what the abilities send through the world meets the blocks and the ground
+    (landryl/terrain.py, module weapons:terrain; docs/spells, "Blocks and ground")."""
+    # --- an area hits the enemies it sees: a wall shields them, a gap or an open gate does not
+    at = 1 + EVENTS["gladius_edge"][0]
+    walls = (("no wall", {}, True),
+             ("a wall two blocks high", {(0, 64, 2): STONE, (0, 65, 2): STONE}, False),
+             ("a wall one block high, the eyes over it", {(0, 64, 2): STONE}, True),
+             ("a fence under a block", {(0, 64, 2): "minecraft:oak_fence", (0, 65, 2): STONE}, False),
+             ("a closed gate under a block", {(0, 64, 2): "minecraft:oak_fence_gate", (0, 65, 2): STONE}, False),
+             ("an open gate under a block", {(0, 64, 2): "minecraft:oak_fence_gate[open=true]", (0, 65, 2): STONE}, True),
+             ("the gap between two fences, under blocks", {(-1, 64, 2): "minecraft:oak_fence", (1, 64, 2): "minecraft:oak_fence", (-1, 65, 2): STONE, (0, 65, 2): STONE, (1, 65, 2): STONE}, True))
+    seen = {}
+    for label, blocks, _ in walls:
+        game = play("gladius", "sweeping_edge")
+        game.world.blocks.update(blocks)
+        game.mob(0, 3)
+        game.cast("sweeping_edge")
+        game.tick(count=at)
+        seen[label] = bool(game.hits())
+    check("an area (Sweeping Edge) hits an enemy 3 blocks away it sees: not behind a wall, a fence, a closed gate; over a low wall, through an open gate, through the gap between two fences",
+          seen, {label: hit for label, _, hit in walls})
+
+    # --- a shot flies through an open gate, and stops at a closed one
+    n = numbers("focus")
+    thrown = 1 + EVENTS["focus_fireball"][0]
+    shot = {}
+    for label, gate in (("open", "minecraft:oak_fence_gate[open=true]"), ("closed", "minecraft:oak_fence_gate")):
+        game = play("focus", "fireball")
+        game.world.blocks.update({(0, 64, 4): gate, (0, 65, 4): gate})
+        game.mob(0, 8)
+        game.cast("fireball")
+        game.tick(count=lands(thrown, 8, n["FIREBALL_SPEED"]) + 2)
+        shot[label] = bool(game.hits())
+    check("a shot (Fireball) goes through an open gate to the enemy behind it; a closed gate stops it, too far from the enemy for its burst", shot, {"open": True, "closed": False})
+
+    # --- a line on the ground (Fissure) climbs a step of CLIMB blocks and goes down a drop of DROP
+    at = 1 + EVENTS["gravis_fissure"][0]
+    reached = {}
+    for rise in (1, CLIMB, CLIMB + 1, -1, -DROP, -DROP - 1):
+        game = play("gravis", "fissure")
+        for z in range(3, 15):
+            for y in range(64, 64 + rise):
+                game.world.blocks[(0, y, z)] = STONE
+            for y in range(64 + rise, 64):
+                game.world.blocks[(0, y, z)] = "minecraft:air"
+        enemy = game.mob(0, 6)
+        enemy.pos = (enemy.pos[0], 64.0 + rise, enemy.pos[2])
+        game.cast("fissure")
+        game.tick(count=at)
+        reached[rise] = bool(game.hits())
+    check(f"fissure: its line follows the ground up a step of 1 or {CLIMB} blocks and down a drop of 1 or {DROP} to the enemy beyond; a step of {CLIMB + 1} or a drop of {DROP + 1} stops it",
+          reached, {1: True, CLIMB: True, CLIMB + 1: False, -1: True, -DROP: True, -DROP - 1: False})
+
+    def cracks_at(game):
+        return sorted({round(where[1], 3) for e, where in effects_made(game) if model_of(e).startswith("weapons:vfx/crack")})
+
+    game = play("gravis", "fissure")
+    game.player.pos = (0.5, 66.0, 0.5)
+    game.mob(0, 6, name="on the ground").pos = (0.5, 64.0, 6.5)
+    game.cast("fissure")
+    game.tick(count=at)
+    check("fissure cast 2 blocks over the ground opens on the ground: the enemy on it is hit, its cracks lie on the ground", (bool(game.hits()), cracks_at(game)), (True, [64.08]))
+    game = play("gravis", "fissure")
+    for x in range(-2, 3):
+        for z in range(-2, 14):
+            game.world.blocks[(x, 63, z)] = "minecraft:oak_slab"
+    game.player.pos = (0.5, 63.5, 0.5)
+    game.cast("fissure")
+    game.tick(count=at)
+    check("fissure on a floor of slabs: its cracks lie on the top of the slabs", cracks_at(game), [63.58])
+
+    # --- what lies on the ground lies on the top of a block that is not whole
+    laid = {}
+    for label, floor, standing in (("slabs", {(x, 63, z): "minecraft:oak_slab" for x in range(-5, 6) for z in range(-5, 6)}, 63.5),
+                                   ("carpets", {(x, 64, z): "minecraft:white_carpet" for x in range(-5, 6) for z in range(-5, 6)}, 64.0625)):
+        game = play("gladius", "consecration")
+        game.world.blocks.update(floor)
+        game.player.pos = (0.5, standing, 0.5)
+        game.cast("consecration")
+        game.tick(count=1 + EVENTS["gladius_consecrate"][0] + 1)
+        laid[label] = sorted({round(e.pos[1], 4) for e in things(game, "weapons.thing")})
+    check("consecration on a floor of slabs, of carpets: it lies on their top, not over it, not in it", laid, {"slabs": [63.5], "carpets": [64.0625]})
+
+    # --- the beasts of Stampede climb a step of CLIMB blocks, not a higher one
+    n = numbers("telum")
+    trampled = {}
+    for rise in (CLIMB, CLIMB + 1):
+        game = ultimate_game("telum", "stampede")
+        for z in range(4, 30):
+            for x in (-1, 0, 1):
+                for y in range(64, 64 + rise):
+                    game.world.blocks[(x, y, z)] = STONE
+        game.mob(0, 10).pos = (0.5, 64.0 + rise, 10.5)
+        game.cast("stampede")
+        game.tick(count=1 + EVENTS["telum_stampede"][0] + n["HERD_TICKS"] + 2)
+        trampled[rise] = bool(game.hits())
+    check(f"stampede: its beasts run up a step of {CLIMB} blocks to the enemy on it; a step of {CLIMB + 1} stops them", trampled, {CLIMB: True, CLIMB + 1: False})
+
+    # --- each blast of Blast Rain falls on the ground of its own column
+    game = ultimate_game("telum", "blast_rain")
+    platform = {(x, z) for x in range(1, 8) for z in range(22, 40)}
+    for x, z in platform:
+        game.world.blocks.update({(x, 64, z): STONE, (x, 65, z): STONE})
+    game.cast("blast_rain")
+    game.tick(count=1 + EVENTS["telum_rain"][0] + n["RAIN_COUNT"] * n["RAIN_EVERY"] + 4)
+    bursts = [where for e, where in effects_made(game) if model_of(e).startswith("weapons:vfx/burst_fire")]
+    on = [(math.floor(x), math.floor(z)) in platform for x, _, z in bursts]
+    over = {round(y - (66.0 if up else 64.0), 3) for (_, y, _), up in zip(bursts, on)}
+    check("blast rain aimed at the air 30 blocks ahead: every blast falls on the ground of its column, on a platform of 2 blocks or at its foot",
+          (len(bursts), sum(on) > 0, len(on) - sum(on) > 0, len(over)), (n["RAIN_COUNT"], True, True, 1))
+
+    # --- Meteor falls on the ground under the point, from under a roof, and on an enemy on its way
+    n = numbers("focus")
+    meteor = 1 + EVENTS["focus_meteor"][0]
+    game = ultimate_game("focus", "meteor")
+    for x in range(-4, 5):
+        for z in range(24, 37):
+            for y in range(50, 64):
+                game.world.blocks[(x, y, z)] = "minecraft:air"
+    game.cast("meteor")
+    game.tick(count=meteor + n["METEOR_FALL"] + 3)
+    check("meteor aimed at the air over a pit 14 blocks deep: it falls to the bottom, and the crater burns there", [round(e.pos[1], 3) for e in things(game, "weapons.thing")], [50.0])
+    game = ultimate_game("focus", "meteor")
+    for x in range(-3, 4):
+        for z in range(27, 35):
+            game.world.blocks[(x, 70, z)] = STONE
+    game.cast("meteor")
+    heights = []
+    for _ in range(meteor + n["METEOR_FALL"] + 3):
+        game.tick()
+        heights += [e.pos[1] for e in game.world.entities if e.type == "minecraft:item_display" and model_of(e) == "weapons:thing/meteor"]
+    check("meteor under a roof 6 blocks over the ground: it falls from under the roof down to the ground, where the crater burns",
+          (bool(heights) and max(heights) < 70, [round(e.pos[1], 3) for e in things(game, "weapons.thing")]), (True, [64.0]))
+    first = {}
+    for label, right in (("under it", 0), ("beside it", 3)):
+        game = ultimate_game("focus", "meteor")
+        game.mob(right, 30, name=label)
+        game.cast("meteor")
+        game.tick(count=meteor + n["METEOR_FALL"] + 3)
+        first[label] = min(tick for tick, _, _ in named(game.hits())) if game.hits() else None
+    meet = math.ceil((n["METEOR_HEIGHT"] - 1 - SIZES["minecraft:zombie"][1]) / (n["METEOR_HEIGHT"] / n["METEOR_FALL"]))
+    check("meteor: an enemy under it stops it where it meets the enemy's head, sooner than the ground", None if None in first.values() else first["beside it"] - first["under it"], n["METEOR_FALL"] - meet)
 
 
 # =============================================================== the charge of the ultimate
@@ -3721,6 +4037,12 @@ def kinds_made(game):
     return Counter(entity.type for _, what, entity, _ in game.world.log if what == "summon")
 
 
+def trenches_laid(game):
+    """How many markers a game summoned to lay a trench of heaved ground (weapons.trench):
+    they are there only for the ground that is seen."""
+    return sum(1 for _, what, entity, _ in game.world.log if what == "summon" and "weapons.trench" in entity.tags)
+
+
 def displays():
     """The option of the world for the display entities (landryl/vfx.py DISPLAYS, a score). At 0
     nothing is made only to be seen: no effect, no heaved ground. Everything else is as with
@@ -3763,6 +4085,7 @@ def displays():
             check(f"displays off: {name} hits whom it hits with them, when, and for as much", named(played[0].hits()), named(played[1].hits()))
             rest = kinds_made(played[1])
             rest["minecraft:item_display"] -= sum(shown_on)
+            rest["minecraft:marker"] -= trenches_laid(played[1])
             check(f"displays off: {name} leaves in the world what it leaves with them, but for those", +kinds_made(played[0]), +rest)
     check("with the option on, those attacks and abilities show effects and heave the ground: the cases above compare something", (seen[0] > 300, seen[1] > 300), (True, True))
     print(f"     display entities made only to be seen by one use of each attack, ability and ultimate with the option on: {seen[0]} effects, {seen[1]} of heaved ground")
@@ -3770,5 +4093,5 @@ def displays():
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]
-    cases = [pushes, casting, cooldowns, sub_effects, loadout, palettes, models_3d, hud, ultimates, acies, gladius, gravis, hasta, telum, focus, movesets, hit_effects, blows, charge, displays]
+    cases = [pushes, casting, cooldowns, sub_effects, loadout, palettes, models_3d, hud, ultimates, acies, gladius, gravis, hasta, telum, focus, movesets, hit_effects, blows, terrain, charge, displays]
     run(*[case for case in cases if not wanted or case.__name__ in wanted])

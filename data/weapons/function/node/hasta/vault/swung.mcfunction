@@ -12,5 +12,5 @@ scoreboard players set #launch weapons.calc 93
 function weapons:ability/launch/band
 function weapons:ability/launch
 scoreboard players set @s weapons.a.vaulting 30
-execute positioned ~ ~0.1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/279
+execute positioned ~ ~0.1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/285
 playsound minecraft:item.trident.riptide_1 player @a ~ ~ ~ 0.7 1.3

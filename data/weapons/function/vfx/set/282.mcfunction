@@ -1,4 +1,4 @@
-data merge entity @s {item: {id: "minecraft:stick", count: 1, components: {"minecraft:item_model": "weapons:vfx/cross_nature_board", "minecraft:custom_model_data": {floats: [0.0f]}}}, billboard: "center", transformation: {translation: [0.0f, 0.0f, 0.0f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [1.4f, 1.4f, 1.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}, brightness: {sky: 15, block: 15}}
+data merge entity @s {item: {id: "minecraft:stick", count: 1, components: {"minecraft:item_model": "weapons:thing/wave_water", "minecraft:custom_model_data": {floats: [0.0f]}}}, billboard: "fixed", transformation: {translation: [0.0f, 1.0f, 0.0f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [3.0f, 2.0f, 2.2f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}, teleport_duration: 1}
 tag @s add weapons.vfx
-scoreboard players set @s weapons.vfx 4
+scoreboard players set @s weapons.vfx 73
 scoreboard players set @s weapons.vfx.age 0

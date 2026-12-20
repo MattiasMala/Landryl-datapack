@@ -1,10 +1,15 @@
 function weapons:ability/range/caster
-scoreboard players operation #reach weapons.calc = @s weapons.a.hallowed_ground.wider
-scoreboard players operation #reach weapons.calc *= #thousand weapons.calc
-scoreboard players add #reach weapons.calc 4000
-data modify storage weapons:tmp ranged set value {to: "weapons.target"}
-function weapons:ability/around/far
-tag @e[tag=weapons.target, tag=weapons.struck] remove weapons.target
+function weapons:node/gladius/hallowed_ground/base
+tag @e[distance=..48, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.in_reach
+function weapons:ability/ranged/far
+tag @e[tag=weapons.in_reach] remove weapons.in_reach
+tag @e[tag=weapons.ranged] add weapons.sighting
+execute positioned ~ ~1 ~ if predicate weapons:free as @e[tag=weapons.sighting] run function weapons:terrain/sight/check
+execute as @e[tag=weapons.sighting] run function weapons:terrain/sight/check
+tag @e[tag=weapons.unseen] remove weapons.ranged
+tag @e[tag=weapons.unseen] remove weapons.unseen
+tag @e[tag=weapons.ranged, tag=!weapons.struck] add weapons.target
+tag @e[tag=weapons.ranged] remove weapons.ranged
 execute unless entity @e[tag=weapons.target] run return 0
 scoreboard players set #s.factor weapons.calc 400
 scoreboard players set #s.push weapons.calc 0

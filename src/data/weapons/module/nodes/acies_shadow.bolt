@@ -11,6 +11,7 @@
 from beet import Predicate
 from weapons:abilities import CAST, around, counter, dots, hook, kind, node, settle, spawn, thing_hit, timer
 from weapons:vfx import dress, vfx
+from weapons:terrain import sight
 from landryl.combat import ATTACKS
 
 LURKER_LIGHT = 7  # from the text: light level 7 or lower
@@ -61,6 +62,7 @@ def make_shadow():
         execute unless score @s weapons.attack matches (ATTACK) run return 0
         execute unless predicate weapons:node/acies/lurker_dark run return 0
         tag @e[distance=..(LURKER_RANGE), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] add weapons.lurked_now
+        sight("weapons.lurked_now")
     # as an enemy that came near a lurking player: it notices half as far
     function weapons:node/acies/lurker/dulled:
         attribute @s minecraft:follow_range modifier add weapons:lurker -0.5 add_multiplied_total

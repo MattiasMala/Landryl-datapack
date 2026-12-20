@@ -7,4 +7,4 @@ scoreboard players operation #heal weapons.calc *= #t weapons.calc
 scoreboard players operation #heal weapons.calc /= #thousand weapons.calc
 function weapons:ability/efficiency/own/heal
 function weapons:health/mend
-execute positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/173
+execute positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/179

@@ -1,9 +1,10 @@
 # As a mover (a player, an image of one): whether a body two blocks tall could go in a
 # straight line from here to the marker tagged weapons.way.goal, at any height: half a block
-# at a time along that line, with room for the body at every step (#weapons:passable), up one
-# block where stepped ground rises by a block that is not a barrier (#weapons:barrier: a
-# fence, a fence gate, a wall, a pane, bars - the way never goes onto one, and it only steps
-# up standing on ground), over any drop (a gap is crossed: the body is in the air). Entities
+# at a time along that line, with room for the body at every step (blocks that are a space:
+# predicate weapons:free, an open gate or door too), up one block where stepped ground rises
+# by a block that is not a barrier (#weapons:barrier: a fence, a closed fence gate, a wall, a
+# pane, bars - the way never goes onto one, and it only steps up standing on ground), over
+# any drop (a gap is crossed: the body is in the air). Entities
 # are never in the way. The goal marker is taken; a marker tagged weapons.way.end is left
 # where the way ends: at the goal when it was reached (then #way is 1), else at the last
 # place with room for the body. #way.walked counts the half blocks walked. The caller runs
@@ -42,7 +43,18 @@ function weapons:move/way/walk:
 # as the walker with the goal at hand: reached only with room for the body at the goal
 # itself; without it the way ends here, at the last place with room
 function weapons:move/way/reach:
-    execute at @e[type=minecraft:marker, tag=weapons.way.goal, limit=1] if block ~ ~ ~ #weapons:passable if block ~ ~1 ~ #weapons:passable if block ~ROOM ~1 ~ROOM #weapons:passable if block ~ROOM ~1 ~-ROOM #weapons:passable if block ~-ROOM ~1 ~ROOM #weapons:passable if block ~-ROOM ~1 ~-ROOM #weapons:passable run return run function weapons:move/way/reached
+    execute at @e[type=minecraft:marker, tag=weapons.way.goal, limit=1] if function weapons:move/way/room run return run function weapons:move/way/reached
+
+# 1 when a body has room at the position: its feet and its head on the centre, and the head's
+# width ROOM to each side on x and on z, in blocks that are a space
+function weapons:move/way/room:
+    execute unless predicate weapons:free run return 0
+    execute positioned ~ ~1 ~ unless predicate weapons:free run return 0
+    execute positioned ~ROOM ~1 ~ROOM unless predicate weapons:free run return 0
+    execute positioned ~ROOM ~1 ~-ROOM unless predicate weapons:free run return 0
+    execute positioned ~-ROOM ~1 ~ROOM unless predicate weapons:free run return 0
+    execute positioned ~-ROOM ~1 ~-ROOM unless predicate weapons:free run return 0
+    return 1
 
 function weapons:move/way/reached:
     scoreboard players set #way weapons.calc 1
@@ -56,10 +68,10 @@ function weapons:move/way/reached:
 # #way.step says whether the step was made.
 function weapons:move/way/step:
     scoreboard players set #way.step weapons.calc 0
-    execute positioned ^ ^ ^0.5 if block ~ ~ ~ #weapons:passable if block ~ ~1 ~ #weapons:passable if block ~ROOM ~1 ~ROOM #weapons:passable if block ~ROOM ~1 ~-ROOM #weapons:passable if block ~-ROOM ~1 ~ROOM #weapons:passable if block ~-ROOM ~1 ~-ROOM #weapons:passable run return run function weapons:move/way/ahead
-    execute positioned ^ ^ ^0.5 if block ~ ~ ~ #weapons:barrier run return 0
-    execute if block ~ ~-1 ~ #weapons:passable run return 0
-    execute if block ~ ~2 ~ #weapons:passable positioned ^ ^ ^0.5 positioned ~ ~1 ~ if block ~ ~ ~ #weapons:passable if block ~ ~1 ~ #weapons:passable if block ~ROOM ~1 ~ROOM #weapons:passable if block ~ROOM ~1 ~-ROOM #weapons:passable if block ~-ROOM ~1 ~ROOM #weapons:passable if block ~-ROOM ~1 ~-ROOM #weapons:passable run return run function weapons:move/way/ahead
+    execute positioned ^ ^ ^0.5 if function weapons:move/way/room run return run function weapons:move/way/ahead
+    execute positioned ^ ^ ^0.5 if block ~ ~ ~ #weapons:barrier unless block ~ ~ ~ #weapons:openable[open=true] run return 0
+    execute positioned ~ ~-1 ~ if predicate weapons:free run return 0
+    execute positioned ~ ~2 ~ if predicate weapons:free positioned ~ ~-2 ~ positioned ^ ^ ^0.5 positioned ~ ~1 ~ if function weapons:move/way/room run return run function weapons:move/way/ahead
 
 # as the mover, the context at the free spot of the step
 function weapons:move/way/ahead:

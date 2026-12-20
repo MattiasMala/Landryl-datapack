@@ -87,6 +87,9 @@ def id_of(text):
 
 # the default states the model knows, for the tests of states the pack makes
 BLOCK_DEFAULTS = {("minecraft:snow", "layers"): "1", ("minecraft:basalt", "axis"): "y"}
+# the game's defaults of the states the pack tests on a tag of blocks, for a block a case set
+# without them: a gate, a door or a trapdoor closed, a slab and stairs at the bottom
+STATE_DEFAULTS = {"open": "false", "type": "bottom", "half": "bottom", "layers": "1"}
 
 
 def _block_states(text):
@@ -99,6 +102,26 @@ def _block_states(text):
             state, value = pair.split("=")
             found[state.strip()] = value.strip()
     return name, found
+
+
+def _states_hold(found, found_states, wanted_states):
+    """Whether a block with its states (those a case set) has the states wanted; a state the
+    case did not set has the game's default (BLOCK_DEFAULTS, STATE_DEFAULTS)."""
+    for state, value in wanted_states.items():
+        default = BLOCK_DEFAULTS.get((found, state), STATE_DEFAULTS.get(state))
+        if state not in found_states and default is None:
+            raise SimError(f"block {found}: the default of its state {state} is not modelled")
+        if found_states.get(state, default) != value:
+            return False
+    return True
+
+
+def _of_place(data):
+    """Whether a loot condition looks only at a place (location_check), so that it needs no entity."""
+    kind = id_of(data["condition"])
+    if kind in ("minecraft:any_of", "minecraft:all_of"):
+        return all(_of_place(term) for term in data["terms"])
+    return kind == "minecraft:location_check"
 
 
 def in_range(text, value):
@@ -292,23 +315,17 @@ class World:
     def block_is(self, pos, wanted):
         """Whether the block at a position is a block, or one of a tag (#name). A block is its
         id, with states when a case set them ("minecraft:snow[layers=3]"); a test of states
-        knows the default states of BLOCK_DEFAULTS only."""
+        knows the default states of BLOCK_DEFAULTS and STATE_DEFAULTS only."""
         if "{" in wanted:
             raise SimError(f"block {wanted}: data of blocks are not modelled")
         found, found_states = _block_states(self.block(pos))
         wanted, wanted_states = _block_states(wanted)
         if wanted.startswith("#"):
-            if wanted_states:
-                raise SimError(f"block {wanted}: states on a tag are not modelled")
-            return found in self.block_tag(id_of(wanted[1:]))
-        if found != id_of(wanted):
-            return False
-        for state, value in wanted_states.items():
-            if (found, state) not in BLOCK_DEFAULTS:
-                raise SimError(f"block {found}: the default of its state {state} is not modelled")
-            if found_states.get(state, BLOCK_DEFAULTS[found, state]) != value:
+            if found not in self.block_tag(id_of(wanted[1:])):
                 return False
-        return True
+        elif found != id_of(wanted):
+            return False
+        return _states_hold(found, found_states, wanted_states)
 
     def passable(self, pos):
         return self.block_is(pos, "#weapons:passable")
@@ -368,7 +385,7 @@ class World:
             elif name == "gamemode":
                 pool = [e for e in pool if (e.gamemode == wanted) != negated]
             elif name == "predicate":
-                pool = [e for e in pool if self.predicate(wanted, replace(context, executor=e)) != negated]
+                pool = [e for e in pool if self.predicate(wanted, replace(context, executor=e, pos=e.pos)) != negated]
             elif name == "scores":
                 for entry in split_top(value[1:-1]):
                     objective, _, wanted_range = entry.partition("=")
@@ -800,15 +817,17 @@ class World:
         raise SimError(f"condition {name}")
 
     def predicate(self, name, context):
-        if context.executor is None:
+        data = self.data_file("predicate", name)
+        if context.executor is None and not _of_place(data):
             raise SimError(f"predicate {name} without an entity")
-        return self.holds(self.data_file("predicate", name), context.executor, name)
+        return self.holds(data, context.executor, name, context.pos)
 
-    def holds(self, data, entity, name):
-        """Whether a loot condition holds for an entity."""
+    def holds(self, data, entity, name, pos):
+        """Whether a loot condition holds for an entity, at a position (where a location_check
+        looks)."""
         kind = id_of(data["condition"])
         if kind in ("minecraft:any_of", "minecraft:all_of"):
-            return (any if kind == "minecraft:any_of" else all)(self.holds(term, entity, name) for term in data["terms"])
+            return (any if kind == "minecraft:any_of" else all)(self.holds(term, entity, name, pos) for term in data["terms"])
         if kind == "minecraft:weather_check":
             return self.raining == data["raining"]
         if kind == "minecraft:time_check":
@@ -821,8 +840,20 @@ class World:
             return time == value
         if kind == "minecraft:location_check":
             tests = data["predicate"]
-            if not set(tests) <= {"can_see_sky", "light"}:
-                raise SimError(f"predicate {name}: location {tests}")
+            if not set(tests) <= {"can_see_sky", "light", "block"} or set(data) - {"condition", "predicate"}:
+                raise SimError(f"predicate {name}: location {data}")
+            if "block" in tests:
+                wanted = tests["block"]
+                if set(wanted) - {"blocks", "state"}:
+                    raise SimError(f"predicate {name}: block {wanted}")
+                found, found_states = _block_states(self.block(pos))
+                blocks = wanted["blocks"]
+                if isinstance(blocks, str):
+                    blocks = self.block_tag(id_of(blocks[1:])) if blocks.startswith("#") else {id_of(blocks)}
+                else:
+                    blocks = {id_of(block) for block in blocks}
+                if found not in blocks or not _states_hold(found, found_states, wanted.get("state", {})):
+                    return False
             if "can_see_sky" in tests and (not self.roofed) != tests["can_see_sky"]:
                 return False
             if "light" in tests:
@@ -1077,23 +1108,34 @@ class World:
 
     def _loot(self, t, i, context):
         """`loot replace entity <display> contents mine <block> <tool>`: the item display takes
-        what mining the block gives. Loot tables are not modelled: with the tool of the pack
-        (silk touch) a block of the tag weapons:ground gives itself, as the game's tables say
-        (tools/game/blocks.py); any other block gives nothing here."""
+        what mining the block gives. With the tool of the pack (silk touch) a block of the tag
+        weapons:ground gives itself, as the game's tables say (tools/game/blocks.py); another
+        block of the tag weapons:heaves gives the item of the one entry of its loot table (a
+        slab, stairs, a carpet give themselves, farmland and a path give dirt); any other block
+        gives nothing here."""
         if [t[i + offset][1] for offset in (0, 1, 4)] != ["replace", "entity", "mine"] or t[i + 3][2] != "contents":
             raise SimError("loot: only `replace entity <targets> contents mine <block> <tool>` is modelled")
         if "silk_touch" not in t[i + 6][2]:
             raise SimError(f"loot mine with {t[i + 6][2]}: only a tool with silk touch is modelled")
         entities = self.select(t[i + 2][2], context)
         block = _block_states(self.block(self.position(t[i + 5][2], context)))[0]
-        if not entities or block not in self.block_tag("weapons:ground"):
+        if not entities or block not in self.block_tag("weapons:heaves"):
             raise Fail("loot")
+        item = block if block in self.block_tag("weapons:ground") else self.mined(block)
         for entity in entities:
             if entity.type != "minecraft:item_display":
                 raise SimError(f"loot into the contents of a {entity.type}")
-            entity.nbt.put("item", self.item_tag({"id": block, "components": {}}))
-            self.log.append((self.tick, "item", entity, ("contents", block)))
+            entity.nbt.put("item", self.item_tag({"id": item, "components": {}}))
+            self.log.append((self.tick, "item", entity, ("contents", item)))
         return len(entities)
+
+    def mined(self, block):
+        """The item the loot table of a block gives when it has one pool of one item entry."""
+        table = json.loads(_jar.read(f"data/minecraft/loot_table/blocks/{block.removeprefix('minecraft:')}.json"))
+        entries = [entry for pool in table["pools"] for entry in pool["entries"]]
+        if len(entries) != 1 or id_of(entries[0]["type"]) != "minecraft:item":
+            raise SimError(f"loot of {block}: only a table of one item is modelled")
+        return id_of(entries[0]["name"])
 
     def _damage(self, t, i, context):
         targets = self.select(t[i][2], context)

@@ -32,6 +32,7 @@ scoreboard players operation #p.impaling weapons.calc = @s weapons.enchantment.i
 scoreboard players operation #p.impaling weapons.calc *= #per_level weapons.calc
 scoreboard players set #p.gravity weapons.calc 0
 scoreboard players set #p.burst weapons.calc 0
+scoreboard players set #p.reach weapons.calc 100
 scoreboard players set #p.mend weapons.calc 0
 scoreboard players set #p.trail weapons.calc 0
 scoreboard players operation #p.critx weapons.calc = #crit_x weapons.calc

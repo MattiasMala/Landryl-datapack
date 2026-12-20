@@ -11,4 +11,4 @@ attribute @s minecraft:movement_speed modifier add weapons:wild_still -1 add_mul
 execute if entity @s[type=minecraft:fox] run data merge entity @s {Sleeping: 0b, Sitting: 0b}
 execute if entity @s[type=minecraft:wolf] run data remove entity @s angry_at
 function weapons:node/telum/thick_fur/pet
-execute positioned ~ ~0.4 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/281
+execute positioned ~ ~0.4 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/287

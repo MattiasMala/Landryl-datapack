@@ -1,2 +1,2 @@
-tp @s ~ ~ ~ ~ 0
+tp @s ~ ~ ~ ~ ~
 function weapons:vfx/set/274

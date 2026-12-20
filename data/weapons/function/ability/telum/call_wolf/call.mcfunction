@@ -13,6 +13,6 @@ scoreboard players set #t.life weapons.calc 600
 function weapons:ability/duration/life
 scoreboard players operation #t.owner weapons.calc = @s weapons.pid
 execute summon minecraft:wolf run function weapons:ability/thing/make/45
-execute positioned ~ ~0.6 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/299
+execute positioned ~ ~0.6 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/305
 playsound minecraft:entity.wolf.howl player @a ~ ~ ~ 0.8 1.2
 function weapons:impact/hit/43

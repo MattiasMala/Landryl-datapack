@@ -7,7 +7,7 @@ scoreboard players operation #wave weapons.calc *= #t weapons.calc
 scoreboard players operation #wave weapons.calc /= #thousand weapons.calc
 scoreboard players operation #s.factor weapons.calc = #wave weapons.calc
 tag @e[tag=weapons.node.walled] add weapons.target
-execute at @e[tag=weapons.node.walled] positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/328
+execute at @e[tag=weapons.node.walled] positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/340
 execute at @e[tag=weapons.node.walled, sort=nearest, limit=1] run function weapons:impact/hit/44
 tag @e[tag=weapons.node.walled] remove weapons.node.walled
 function weapons:combat/strike

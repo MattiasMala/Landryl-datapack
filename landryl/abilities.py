@@ -28,6 +28,8 @@ __all__ = [
     "style_nodes", "scatter", "SLOT_KEYS", "ULTIMATE_HOLD", "LOADOUT", "slot_objective", "ability_number", "loadout_value",
     "LOADOUT_OPEN", "LOADOUT_SLOT", "LOADOUT_EMPTY", "LOADOUT_ABILITY", "LOADOUT_ULTIMATE", "LOADOUT_PICKED", "LOADOUT_CATEGORY", "LEFT_CLICK_FUNCTION",
     "CHARGING", "CHARGE_CIRCLE", "CHARGE_ORB", "CHARGE_RING", "CHARGE_RINGS", "CHARGE_SPARK", "CHARGE_SPARK_TICKS", "CHARGE_SOUNDS", "charge_places",
+    "FLICKER_EVERY", "FLICKER_LIFE", "FLICKER_PLACES", "FLICKER_TURN", "FLICKER_SHARES", "FLICKER_GROW", "FLICKER_RISE",
+    "FLICKER_HALVES", "FLICKER_OUT", "FLICKER_SIZES", "FLICKER_HEIGHTS", "FLICKER_TALL",
     "SPELL_COOLDOWN_LEAST", "SPELL_RANGE_LEAST", "SPELL_RANGE_MOST", "SPELL_DURATION_LEAST", "SPELL_EFFICIENCY_LEAST", "SPELL_EFFICIENCY_MOST",
 ]
 
@@ -211,6 +213,34 @@ def charge_places(count: int = 6) -> list[tuple[float, float]]:
         angle = math.radians(137.5 * place)
         places.append((round(CHARGE_SPARK[1] * math.sin(angle), 2), round(CHARGE_SPARK[1] * math.cos(angle), 2)))
     return places
+
+
+# The look of a burning enemy (the mark of Flame Wall and of Wildfire, hits of the pack: the
+# game draws its own flames only on what burns with its own fire). The designer: an effect
+# around its body, not in the way, that tells it is in flames. How (Proposed, every number to
+# tune; weapons:ability/focus/flame_wall/flicker): small flames on its body, one every
+# FLICKER_EVERY ticks. Each stands just outside the body, on a side and at a height of its
+# own, flares, thins as it rises and is gone after FLICKER_LIFE ticks; none is made in the
+# last FLICKER_LIFE ticks of a burn, so the flames go out with it.
+FLICKER_EVERY = 3
+FLICKER_LIFE = 12  # the six frames of the sprite flame, two ticks each
+FLICKER_PLACES = 16  # flames before the places come again
+FLICKER_TURN = 137.5  # degrees around the enemy from a flame to the next: the flames seen together stand on different sides
+FLICKER_SHARES = (0.05, 0.45, 0.78, 0.25, 0.62)  # of the enemy's height: where the foot of each flame in turn is
+FLICKER_GROW = 1.8  # times its last size a flame is when it appears
+FLICKER_RISE = 0.3  # blocks it rises in its life
+# The body of an enemy is found by asking the game what its box touches. Half its width: wider
+# than each step of FLICKER_HALVES, its flames stand at the next distance of FLICKER_OUT from
+# its middle (just outside the box) and have the next size of FLICKER_SIZES (blocks across at
+# the end of their life; a flame is half again as tall as wide)
+FLICKER_HALVES = (0.25, 0.4, 0.6, 0.85, 1.2)
+FLICKER_OUT = (0.3, 0.45, 0.65, 0.9, 1.25, 1.6)
+FLICKER_SIZES = (0.16, 0.2, 0.24, 0.28, 0.34, 0.42)
+# its height: taller than each step of FLICKER_HEIGHTS, it counts as tall as that step (the
+# next of FLICKER_TALL; the first is for an enemy lower than every step), so no flame starts
+# above its head
+FLICKER_HEIGHTS = (0.4, 0.8, 1.2, 1.6, 2.0, 2.5, 3.0)
+FLICKER_TALL = (0.25, *FLICKER_HEIGHTS)
 
 
 LEFT_CLICK_FUNCTION = "weapons:ability/key/left"  # run by the enchantment weapons:motion at each left click

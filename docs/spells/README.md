@@ -323,6 +323,46 @@ Rules shared by the abilities, all **Proposed**:
   does when the way is not free is in its row. The dashes of Flowing Blade and Shoulder Check
   walk the same steps, level (a dash climbs a one-block rise, as a sprinting player does:
   **Proposed**); the view line of `look()` is unchanged.
+- **Blocks and ground** (**Decided** by the designer: what falls from the sky falls until it
+  meets a block or an enemy; a line on the ground climbs a step of 2 blocks at most, goes
+  down a drop of 3 at most and stops at a higher one; nothing goes through a wall, a gap lets
+  it through; what is cast in the air lies on the ground. How each test is made is
+  **Proposed**; the numbers, to tune, are in `landryl/terrain.py`, module `weapons:terrain`):
+  - *A space* (predicate `weapons:free`) is a block things go through: air, water, plants,
+    rails, plates, buttons, levers, signs, banners, wire (`#weapons:passable`), and a gate, a
+    door or a trapdoor that is open (`#weapons:openable` with `open=true`). Anything else
+    stops what the abilities send: a whole block, a slab, a fence, a wall, a pane, a closed
+    gate. Between two fences the block is a space: a shot, an area or a line goes through
+    the gap. Projectiles, the rays of the attacks, the views of `look()` and the ways of the
+    teleports use the same test.
+  - *What an area reaches* (every hit, pull, mark and burn on the enemies around a point: a
+    sweep, a burst, a crater, a drag, the enemy a homing shot or a double picks): an enemy
+    within the distance that a straight line from the point reaches. The line leaves from one
+    block over the point (the middle of a body standing there; from the point itself when
+    that block is not a space), goes half a block at a time to the eyes of the enemy, then
+    again to its feet, and stops at the first block that is not a space (`SIGHT_MOST` steps
+    at most): an enemy behind a wall is spared, one behind a low wall with its eyes over it
+    is not. Heals and the other help for allies around a point go by distance only (**to
+    confirm**). Kept apart by their texts: Snipe goes through walls up to 2 blocks thick,
+    Clear Line lets the archer's shots through leaves, vines, fences and bars, the bounce of
+    Refraction sees through glass, ice and water, the wall Battering Ram shakes hits the
+    enemies on both of its sides, the shades of Army of the Dead glide through blocks (each
+    picks an enemy it sees).
+  - *What lies on the ground* (an area left in the world, a totem, a trap, the cracks of a
+    blow, and whatever is cast in the air): on the ground under the point, 6 blocks down at
+    most (`SETTLE_DEPTH`), on the top of what is there when it is not a whole block: a slab,
+    stairs, a path, farmland, a carpet, a bed, a chest, snow (`SURFACES`, `SNOW_LAYERS`). Cast
+    from inside a block that is not whole, it goes onto its top.
+  - *A line on the ground* (Fissure, the trench of Earthsplitter, Tidal Wave, the beasts of
+    Stampede, the body of Ragdoll) goes on the ground a block at a time: up a step of 1 or 2
+    blocks (`CLIMB`), down a drop of 1 to 3 (`DROP`), onto the top of a block that is not
+    whole (a slab counts as a step); at a higher step or a deeper drop it stops there.
+  - *What falls from the sky* (Meteor, the blasts of Blast Rain) falls on the ground under the
+    point aimed at (32 blocks down at most, `FALL_DEPTH`), from its own height or from under
+    the first block over that ground (a roof, a tree, the ceiling of a cave). Meteor crashes
+    on the first enemy it meets on the way down. Each blast of Blast Rain finds the ground of
+    its own point, 8 blocks up or down from the middle at most (`RAIN_GROUND`), and its arrow
+    and its beam of fire fit under what is over that ground (`RAIN_SKIES`).
 - **`[ready everything]`** at the top of the test panel (`/function weapons:ability/ready`):
   every cooldown over, the super and the mana full, to try things.
 - **An ability starts on the tick after it is asked for.** Asked for during an attack, it
@@ -501,7 +541,7 @@ that breaks, the view that shakes ([combat](../combat/README.md#the-weight-of-a-
 | | Juggernaut | Bull Rush | a charge of 8 blocks: the enemies in the way take 130%, once, and are carried in front of the player to its end | a shield of frost ahead of the player, a burst on each enemy caught |
 | | | Brace | to hold, 3 s at most: the hits from the front deal nothing and are added up. Let go: a swing for 100% plus the damage blocked, as it is, to each enemy in it | a shield of frost in front, a burst at each hit blocked; a crescent at the swing |
 | | | Challenge | every enemy within 10 blocks turns on the player; for 6 s the player takes 5% less damage for each of them still alive (counted each second), 40% at most | a ring 10 blocks around, an icon over each enemy challenged |
-| | Earthshaker | Fissure | 140% along a line 10 blocks long on the ground in front; the enemies hit are thrown up | cracks along the line, spikes of rock |
+| | Earthshaker | Fissure | 140% along a line 10 blocks long on the ground in front (up a step of 2 blocks, down a drop of 3, stopped by a higher one; cast in the air, it opens on the ground under the player); the enemies hit are thrown up | cracks along the line, spikes of rock |
 | | | Ancestral Totem | a totem 1.5 blocks in front for 12 s: every 2 s, 80% within 4 blocks. No limit to how many stand | the totem (a 3D model); at each slam a ring, a crack and bursts; dust when it goes |
 | | | Thunderclap | 180% within 6 blocks; from each enemy hit the lightning jumps once, to the nearest enemy within 4 blocks that it has not touched yet, for the same 180% | a bolt on each enemy, sparks, a line of dots for each jump |
 | Hasta | Lancer | Harpoon | a hooked spear flies 15 blocks: 100% to the first enemy, and the player is thrown to it. Sneaking: the enemy is thrown to the player | the spear, a line of dots between the two |
@@ -523,7 +563,7 @@ that breaks, the view that shakes ([combat](../combat/README.md#the-weight-of-a-
 | | | Ballista | a ballista 2 blocks in front for 15 s: once a second it shoots an arrow with the hit of the archer's weapon at the nearest enemy within 20 blocks. 2 at most: one more takes the place of the oldest | the bow brought down in front, as when setting something on the ground; the ballista (a 3D model) turns to its target; at each shot its arms spring forward, its bolt (a 3D model) flies, then it is wound and loaded again; dust when it goes |
 | | | Blast Mine | a mine is thrown and stays where it lands. When the archer sneaks, each of their mines, armed half a second after it landed, deals 200% within 4 blocks. 4 at most: one more takes the place of the oldest. Gone after 2 minutes | the mine (a 3D model on the ground); a burst and a ring of fire |
 | Focus | Pyromancer | Fireball | a ball of fire: where it hits, 140% within 3 blocks | the ball; a burst and a ring of fire |
-| | | Flame Wall | a wall 7 blocks wide, 3 blocks in front, for 6 s. An enemy that touches it burns for 3 s, 60% each second (hits of the pack, not the fire of the game), and again when it still touches it after that. A projectile of its owner that flies through it deals 30% more | a row of fires (3D models, every other one turned a quarter and a step ahead in its flicker); a flame over a burning enemy; flames on a projectile that caught fire |
+| | | Flame Wall | a wall 7 blocks wide, 3 blocks in front, for 6 s. An enemy that touches it burns for 3 s, 60% each second (hits of the pack, not the fire of the game), and again when it still touches it after that. A projectile of its owner that flies through it deals 30% more | a row of fires (3D models, every other one turned a quarter and a step ahead in its flicker); a flame over a burning enemy and small flames on its body; flames on a projectile that caught fire |
 | | | Incinerate | to hold, 5 s at most: a cone 6 blocks long, 4 hits a second, from 50% up to 100% after 3 s | flames from the staff, a spark on each enemy |
 | | Arcanist | Arcane Missiles | to hold, 5 s at most: 5 missiles a second for 35%, each turning to the enemy that was looked at when it left (straight ahead without one) | small orbs |
 | | | Blink | the player lands at the end of the way of a teleport (above) towards the point their view stops at, 10 blocks at most: at the last place of the way where the body has room. When that is less than a block away nothing happens and the ability is refunded. An image of them stays for 3 s where they were, and the enemies within 16 blocks turn on it | smoke at both ends |
@@ -547,7 +587,7 @@ Where the texts leave the most room, **to confirm**:
 - **Storm Lance, "20% weaker at each jump":** each jump deals 80% of the one before.
 - **Shadow Double:** the pack moves the image itself, a quarter of a block a tick through
   free space: it steps up one block and comes down to the ground, but it does not find its
-  way around a wall, and it picks nothing but the nearest enemy. It cannot be hurt, so its
+  way around a wall, and it picks nothing but the nearest enemy it sees. It cannot be hurt, so its
   repeated Riposte answers the first enemy that comes within reach while its stance stands.
 - **Kill Command, Pack Volley:** the hawk's damage as a pet is the wolf's 50%. The texts of
   the Beastmaster nodes that do not summon say "pets" (pets come later); the ones that summon
@@ -572,6 +612,17 @@ Where the texts leave the most room, **to confirm**:
   ([Beastmaster](nodes/telum_beastmaster.md), Wild Call).
 - **Wildfire Trap** sets the enemies on fire with the fire of the game, Flame Wall with hits
   of the pack: the two "burn" differently.
+- **A burning enemy shows it on its body** (**Decided** by the designer: an effect around
+  its body, not in the way, that tells it is in flames; the game draws its own flames only on
+  what burns with its own fire). How (**Proposed**, every number to tune; `FLICKER_*` in
+  `landryl/abilities.py`): while it bears the burning mark (Flame Wall, and the Wildfire of
+  the Pyromancer), small flames stand on its body one at a time, a new one every 3 ticks,
+  each just outside its box on a side of its own and at a height of its own between its feet
+  and its head, flaring and thinning as it rises for 12 ticks (four at once); none is made in
+  the last 12 ticks of the burn, so they go out with it. The pack asks the game how far the
+  box of the enemy reaches from its middle and how tall it is, so a wolf and a cow get them
+  on their own body, larger on a wider one. What only the game can tell: whether four small
+  flames read as "on fire" at a distance and over a crowd.
 - **Divine Ire:** the damage follows the time held, 450% at the 3 s and never under 100%;
   the heal of the allies, which the text does not size, the same way up to 30% of their max
   health.
@@ -683,11 +734,11 @@ fight against one enemy with a weapon of normal speed it is full in about a minu
 | | Cataclysm | the ground cracks 8 blocks around; 2 s later it erupts for 400% on the enemies within 8 blocks that stand on the ground | the crack spreading, then spikes of rock, a ring, a burst |
 | Hasta | Skewer | a spear flies 30 blocks through every enemy for 300%; when it stops in a wall the last enemy it went through is nailed there for 4 s | a spear of green light 5 blocks long (a 3D model) with a streak of green light behind it, a burst and a ring of light where it leaves; a spark and a ring on each enemy it runs through; a burst at the wall, and the spear stuck in it while it holds the enemy |
 | | Army of the Dead | up to 6 of the enemies killed by hits of the pack within 12 blocks in the last 10 s rise as shades for 12 s; each claws an enemy within 16 blocks for 30% every second. Each shade takes another enemy while there are enough of them; the shades on one enemy stand in a ring 1.7 blocks around it, each in a place of its own (6 places), the ring turning slowly; they do not claw together: each has its own beat within the second (3 ticks after the one before), and lunges at the enemy for its claw | the shades (3D models: a hooded ghost with claws, in the palette of the style), gliding to their places and lunging; soul flames; claw marks at each hit |
-| | Tidal Wave | a wave 9 blocks wide rolls 20 blocks ahead in 1 s: 250% once to every enemy it reaches, carried along to its end | a sea rises under the way of the wave (two sheets of water, 3D models, that sink again), and on it the wave (a 3D model with its crest of foam) rolls ahead; splashes, a burst on each enemy |
+| | Tidal Wave | a wave 9 blocks wide rolls 20 blocks ahead in 1 s on the ground (up a step of 2 blocks, down a drop of 3, stopped by a higher one): 250% once to every enemy it reaches, carried along to its end | a sea rises under the way of the wave (two sheets of water, 3D models, that sink again), and on it the wave (a 3D model with its crest of foam) rolls ahead; splashes, a burst on each enemy |
 | Telum | Snipe | to hold, 3 s at most, then let go: one arrow, straight, twice as fast as the others, 100% held for no time up to 600% at the end; it goes through walls up to 2 blocks thick and flies 80 blocks | a light at the tip while held (gold at the full draw); a golden arrow (a 3D model) that leaves a copy of itself every 4 blocks of its way, for half a second: the way of the shot is a line of arrows; a burst and a ring of light at the bow, and where it lands |
-| | Stampede | three spectral beasts (lanes 2.4 blocks apart) run 25 blocks ahead in 1 s: 300% once to every enemy in their way, thrown ahead and up | the beasts (3D models: a spectral green bison with horns, its legs in a gallop), dust; claw marks on the enemies |
-| | Blast Rain | on the point looked at within 30 blocks, for 4 s, every 4 ticks a blast at another point within 6 blocks of it (20 blasts, spread evenly): 60% within 2.5 blocks | a circle of fire on the ground; each blast is told 2 blasts before by a beam of fire from the sky (a 3D model) down which an arrow with a bomb (a 3D model) falls from 24 blocks; a burst at each blast, which heaves the ground 3 blocks around it and chips what stands there (nothing is broken) |
-| Focus | Meteor | on the point looked at within 30 blocks a meteor falls in 1.5 s: 500% within 5 blocks; the crater burns 8 s, 40% each second within 4 blocks | the meteor (a 3D model) falling and burning, a circle where it will land; a burst, a ring, the ground heaved 10 blocks around (twice as far as it hits) and what stands there chipped, flames on the crater |
+| | Stampede | three spectral beasts (lanes 2.4 blocks apart) run 25 blocks ahead in 1 s on the ground (up a step of 2 blocks, down a drop of 3; a higher one stops a beast): 300% once to every enemy in their way, thrown ahead and up | the beasts (3D models: a spectral green bison with horns, its legs in a gallop), dust; claw marks on the enemies |
+| | Blast Rain | on the ground under the point looked at within 30 blocks, for 4 s, every 4 ticks a blast at another point within 6 blocks of it, on the ground there (20 blasts, spread evenly): 60% within 2.5 blocks | a circle of fire on the ground; each blast is told 2 blasts before by a beam of fire from the sky (a 3D model) down which an arrow with a bomb (a 3D model) falls from 24 blocks (from less under a roof); a burst at each blast, which heaves the ground 3 blocks around it and chips what stands there (nothing is broken) |
+| Focus | Meteor | on the ground under the point looked at within 30 blocks a meteor falls in 1.5 s, from 18 blocks or from under a roof (it crashes sooner on an enemy it meets on the way): 500% within 5 blocks; the crater burns 8 s, 40% each second within 4 blocks | the meteor (a 3D model) falling and burning, a circle where it will land; a burst, a ring, the ground heaved 10 blocks around (twice as far as it hits) and what stands there chipped, flames on the crater |
 | | Arcane Surge | for 8 s the spells of the player cost no mana | a seal of arcane light at the feet |
 | | Divine Hymn | to hold, 6 s at most: every second the player and the allies within 10 blocks heal 6% of their max health, and the enemies within 10 blocks take 80% | a seal of light at the feet, a ring and a beam of light from the sky on each enemy at each verse (a 3D model), notes |
 
@@ -748,20 +799,43 @@ in the mana's blue on its square, its icon dim: off cooldown the square is see-t
 with its colour risen to the top, so it looks neither ready nor cooling down, and over a
 cooldown the edge lies on the rising colour, so both are seen.
 
-With the bars the HUD is 175 of its own pixels wide; its right edge stands at 50.1% of the
-screen's height from the left side, 28.2% of a 16:9 screen's width. It stays left of the
-game's hotbar (182 GUI px, centred): on
-1920 x 1080 the HUD ends at 541 px against a hotbar edge at 778, 687 and 596 px at GUI
-scales 2, 3 and 4; on 2560 x 1440 at the automatic scale (6) it ends at 721 px against 732.
-At twice the abilities (bars of 120 px) it would cross the hotbar at GUI scale 4 on
-1920 x 1080: that is why 4/3 was taken. What only the game can tell: how close the HUD and
+**Decided** by the designer: the super has a frame, as the abilities and the bars have. How
+(**Proposed**, to tune; `landryl/hud.py`): the thin light frame of a ready square (half a HUD
+pixel, white at 140 of 255) lies on the super's line, over its colour and its empty part
+alike, and closes its right end; the line comes out from under the right corner of the
+diamond, so it has no left edge. The empty part of the line is see-through and dark, as the
+inside of a square that cools down, so that the frame reads on a bright sky. The full
+diamond carries the same thin light frame; the empty one keeps its white frame.
+
+**Decided** by the designer: the four sides of the diamond look alike. Why a side can differ:
+the HUD has a size of its own (a share of the screen's height), so a texture is never a whole
+number of its texels a screen pixel, and the game draws each screen pixel with the one texel
+under its middle: the same frame comes out one pixel thick on one side of a square and two on
+another, and a slanted side in uneven steps. How (**Proposed**): the shaders of the HUD put
+every corner of a glyph on a whole screen pixel and draw each pixel as the mean of the part
+of the texture it covers, so a slanted side is smooth and like the others; and the size of
+the HUD is rounded so that 3 HUD pixels (the gap between two squares, `SNAP`) are a whole
+number of screen pixels, so a square, the diamond, a gap and the line are as many pixels
+wherever they stand. What only the game can tell: whether the smooth edges of the diamond and
+of the icons look as crisp as the rest at the size of the screen.
+
+With the bars the HUD is 175 of its own pixels wide; its right edge stands at about 50% of
+the screen's height from the left side, 28% of a 16:9 screen's width. It stays left of the
+game's hotbar (182 GUI px, centred): rounded up, the HUD would reach it on 2560 x 1440 at the
+GUI scale the game picks by itself (6), so it is never bigger than what ends 3 HUD pixels
+before the hotbar. On 1920 x 1080 the HUD ends at 562 px against a hotbar edge at 778, 687
+and 596 px at GUI scales 2, 3 and 4; on 2560 x 1440 at the scale 6 it ends at 691 px against
+732, a step smaller than the rounding gives (132 px tall, 9.2% of the screen). At twice the
+abilities (bars of 120 px) it would cross the hotbar at GUI scale 4 on 1920 x 1080: that is
+why 4/3 was taken. What only the game can tell: how close the HUD and
 the hotbar feel in play, whether the bars read at a glance over a busy scene, and whether
 the soft light of their colour and their thin frame go with the flat squares at the size of
 the screen.
 
-Size and place as in Destiny 2, whatever the GUI scale: the HUD is 9.6% of the
-screen's height tall, 3.4% of it from the left side and 9.2% from the bottom (measured on a
-capture; to tune). Icons: `art/hud/icons` (generated, see `art/hud/prompts.md`). **Decided**
+Size and place as in Destiny 2, whatever the GUI scale: the HUD is about 9.6% of the
+screen's height tall (rounded as above: 108 px on 1920 x 1080, 10%; 96 px in a window 996 px
+tall; 204 px on 3840 x 2160, 9.4%), 3.4% of it from the left side and 9.2% from the bottom
+(measured on a capture; to tune). Icons: `art/hud/icons` (generated, see `art/hud/prompts.md`). **Decided**
 by the designer: an ability has one icon, one glyph, in the HUD, in the skill tree and in the
 loadout; the 12 icons that were made of several small glyphs (Blade Flurry, Fan of Knives,
 Umbral Blades, Killing Spree, Shadow Double, Arcane Missiles, Divine Storm, Army of the Dead,

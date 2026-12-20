@@ -10,7 +10,7 @@ from weapons:loadout import loadout_objectives, make_loadout
 from weapons:tree import tree_objectives
 from weapons:vfx import make_vfx
 from landryl.abilities import ABILITIES, LOADOUT
-from landryl.combat import ATTACKS, COMBAT_OBJECTIVES, HEALTH_OBJECTIVES, RIGHT_CLICK_ITEM, SPEED_TIERS, cooldown_ticks
+from landryl.combat import ATTACKS, COMBAT_OBJECTIVES, HEALTH_OBJECTIVES, RIGHT_CLICK_ITEM, SPEED_TIERS, acting_flags, cooldown_ticks
 from landryl.impact import IMPACT_OBJECTIVES
 from landryl.moves import MOVE_OBJECTIVES
 from landryl.tree import TRIGGER
@@ -88,6 +88,9 @@ ENCHANTMENT_TABLE = TABLES.enchantments
 EMPTY_ENCHANTMENT = TABLES.empty_enchantment
 ENCHANT_LEVELS = TABLES.enchant_levels
 data modify storage weapons:db enchantments set value ENCHANTMENT_TABLE
+# what an enchantment slot of a weapon or of each armour piece can hold to do something
+ACTING = acting_flags(VANILLA)
+data modify storage weapons:db acting set value ACTING
 data modify storage weapons:db empty_enchantment set value EMPTY_ENCHANTMENT
 data modify storage weapons:db enchant_levels set value ENCHANT_LEVELS
 

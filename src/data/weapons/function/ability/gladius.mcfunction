@@ -18,7 +18,7 @@
 #                   (RISING_AIR ticks at most) the hits they take are critical hits
 # The numbers the texts do not give are choices to tune.
 from weapons:abilities import ability, allies, around, begin, brand, clear, dots, heal_share, hit, hook, icon, kind, landing, launch, make_crit, mark, panel, reach
-from weapons:abilities import efficiency, scale_hit, settle, shot, shove, spawn, thing_hit, timer
+from weapons:abilities import REACH_MOST, efficiency, ranged, scale_hit, settle, shot, shove, spawn, thing_hit, timer
 from weapons:vfx import cracks, dress, sky_beam, vfx
 from weapons:impact import impact
 
@@ -178,7 +178,10 @@ function weapons:ability/gladius/consecration/setup:
 
 # every tick: its owner is on it or not; every second the enemies on it take the hit
 function weapons:ability/gladius/consecration/tick:
-    execute as @a[tag=weapons.master, distance=..(CONSECRATION_REACH)] run scoreboard players set @s HALLOWED 2
+    tag @a[tag=weapons.master, distance=..(CONSECRATION_REACH * REACH_MOST)] add weapons.in_reach
+    ranged(CONSECRATION_REACH, "weapons.sheltered", seen=False)
+    scoreboard players set @a[tag=weapons.sheltered] HALLOWED 2
+    tag @a[tag=weapons.sheltered] remove weapons.sheltered
     function weapons:node/gladius/hallowed_ground/shade
     dots("gold", 2, 2.2, 0.3)
     scoreboard players operation #t weapons.calc = @s weapons.t.age
@@ -207,7 +210,7 @@ function weapons:ability/gladius/divine_storm/start:
 function weapons:ability/gladius/divine_storm/burst:
     around(STORM_REACH)
     hit(STORM_FACTOR)
-    allies(STORM_REACH)
+    allies(STORM_REACH, spell=True)
     execute as @e[tag=weapons.ally] at @s:
         heal_share(STORM_HEAL, efficient=True)
         execute positioned ~ ~1 ~:

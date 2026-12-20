@@ -10,6 +10,7 @@
 from weapons:abilities import counter, dots, finish, hook, kind, node, scale_hit, shove, spawn, thing_hit
 from weapons:vfx import vfx
 from weapons:impact import impact
+from weapons:terrain import sight
 from landryl.combat import ATTACKS, PROJECTILE_STEP
 
 # numbers of the texts
@@ -181,9 +182,10 @@ def make_marksman():
     # as the carry at its new point: the first wall pins the body; the enemies in the way
     # it has not hit yet take PIN_FACTOR of the archer's hit, pushed along the line
     function weapons:node/telum/pin/probe:
-        execute unless block ~ ~ ~ #weapons:passable run return run function weapons:node/telum/pin/wall
+        execute unless predicate weapons:free run return run function weapons:node/telum/pin/wall
         tag @e[distance=..(PIN_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.pin_near
         tag @e[type=minecraft:armor_stand, tag=weapons.pin_near, tag=!weapons.dummy] remove weapons.pin_near
+        sight("weapons.pin_near")
         scoreboard players operation #pin.s weapons.calc = @s PIN_HIT
         execute as @e[tag=weapons.pin_near] if score @s PIN_HIT = #pin.s weapons.calc run tag @s remove weapons.pin_near
         execute unless entity @e[tag=weapons.pin_near] run return 0

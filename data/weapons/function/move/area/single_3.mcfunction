@@ -1,15 +1,15 @@
 scoreboard players set #found weapons.calc 0
 scoreboard players set #blocked weapons.calc 0
-execute unless score #blocked weapons.calc matches 1 rotated ~ ~ positioned ^ ^ ^0.5 unless block ~ ~ ~ #weapons:passable run scoreboard players set #blocked weapons.calc 1
+execute unless score #blocked weapons.calc matches 1 rotated ~ ~ positioned ^ ^ ^0.5 unless predicate weapons:free run scoreboard players set #blocked weapons.calc 1
 execute unless score #blocked weapons.calc matches 1 if score #found weapons.calc matches 0 rotated ~ ~ positioned ^ ^ ^0.5 positioned ~-0.5 ~-0.5 ~-0.5 as @e[dx=0, dy=0, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.companion, sort=nearest, limit=1] run function weapons:move/area/found
-execute unless score #blocked weapons.calc matches 1 rotated ~ ~ positioned ^ ^ ^1.0 unless block ~ ~ ~ #weapons:passable run scoreboard players set #blocked weapons.calc 1
+execute unless score #blocked weapons.calc matches 1 rotated ~ ~ positioned ^ ^ ^1.0 unless predicate weapons:free run scoreboard players set #blocked weapons.calc 1
 execute unless score #blocked weapons.calc matches 1 if score #found weapons.calc matches 0 rotated ~ ~ positioned ^ ^ ^1.0 positioned ~-0.5 ~-0.5 ~-0.5 as @e[dx=0, dy=0, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.companion, sort=nearest, limit=1] run function weapons:move/area/found
-execute unless score #blocked weapons.calc matches 1 rotated ~ ~ positioned ^ ^ ^1.5 unless block ~ ~ ~ #weapons:passable run scoreboard players set #blocked weapons.calc 1
+execute unless score #blocked weapons.calc matches 1 rotated ~ ~ positioned ^ ^ ^1.5 unless predicate weapons:free run scoreboard players set #blocked weapons.calc 1
 execute unless score #blocked weapons.calc matches 1 if score #found weapons.calc matches 0 rotated ~ ~ positioned ^ ^ ^1.5 positioned ~-0.5 ~-0.5 ~-0.5 as @e[dx=0, dy=0, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.companion, sort=nearest, limit=1] run function weapons:move/area/found
-execute unless score #blocked weapons.calc matches 1 rotated ~ ~ positioned ^ ^ ^2.0 unless block ~ ~ ~ #weapons:passable run scoreboard players set #blocked weapons.calc 1
+execute unless score #blocked weapons.calc matches 1 rotated ~ ~ positioned ^ ^ ^2.0 unless predicate weapons:free run scoreboard players set #blocked weapons.calc 1
 execute unless score #blocked weapons.calc matches 1 if score #found weapons.calc matches 0 rotated ~ ~ positioned ^ ^ ^2.0 positioned ~-0.5 ~-0.5 ~-0.5 as @e[dx=0, dy=0, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.companion, sort=nearest, limit=1] run function weapons:move/area/found
-execute unless score #blocked weapons.calc matches 1 rotated ~ ~ positioned ^ ^ ^2.5 unless block ~ ~ ~ #weapons:passable run scoreboard players set #blocked weapons.calc 1
+execute unless score #blocked weapons.calc matches 1 rotated ~ ~ positioned ^ ^ ^2.5 unless predicate weapons:free run scoreboard players set #blocked weapons.calc 1
 execute unless score #blocked weapons.calc matches 1 if score #found weapons.calc matches 0 rotated ~ ~ positioned ^ ^ ^2.5 positioned ~-0.5 ~-0.5 ~-0.5 as @e[dx=0, dy=0, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.companion, sort=nearest, limit=1] run function weapons:move/area/found
-execute unless score #blocked weapons.calc matches 1 rotated ~ ~ positioned ^ ^ ^3.0 unless block ~ ~ ~ #weapons:passable run scoreboard players set #blocked weapons.calc 1
+execute unless score #blocked weapons.calc matches 1 rotated ~ ~ positioned ^ ^ ^3.0 unless predicate weapons:free run scoreboard players set #blocked weapons.calc 1
 execute unless score #blocked weapons.calc matches 1 if score #found weapons.calc matches 0 rotated ~ ~ positioned ^ ^ ^3.0 positioned ~-0.5 ~-0.5 ~-0.5 as @e[dx=0, dy=0, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.companion, sort=nearest, limit=1] run function weapons:move/area/found
 tag @e[type=minecraft:armor_stand, tag=weapons.target, tag=!weapons.dummy] remove weapons.target

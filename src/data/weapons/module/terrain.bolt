@@ -1,0 +1,170 @@
+# How what the abilities send through the world meets the blocks and the ground (the rules
+# and every number: landryl/terrain.py; docs/spells, "Blocks and ground").
+#   predicate weapons:free        the block at the position is a space: things go through it
+#   weapons:terrain/top           as a thing at the bottom of a free block over the ground:
+#                                 onto the top of that ground (a slab, a carpet, snow)
+#   weapons:terrain/ground        as a thing: onto the ground under it, #drop blocks down at
+#                                 most (without ground there, #drop blocks lower); out of a
+#                                 block it stands in (a slab, a path), onto its top
+#   sight(label, through)         the entities tagged `label` a line from the position of the
+#                                 command does not reach lose the tag (`through`: a block tag
+#                                 the line also goes through)
+#   crawl(blocks)                 a function: as a thing on the ground, `blocks` ahead onto
+#                                 the ground there, up CLIMB blocks at most and down DROP
+#   rise(most)                    as a thing: up through free blocks, `most` blocks at most
+#                                 (#rise: the half blocks it rose)
+from beet import BlockTag, Predicate
+from landryl.terrain import CLIMB, DROP, OPENABLE, SIGHT_MOST, SNOW_LAYERS, SURFACES
+
+ctx.data["weapons:openable"] = BlockTag({"values": list(OPENABLE)})
+ctx.data["weapons:free"] = Predicate({"condition": "minecraft:any_of", "terms": [
+    {"condition": "minecraft:location_check", "predicate": {"block": {"blocks": "#weapons:passable"}}},
+    {"condition": "minecraft:location_check", "predicate": {"block": {"blocks": "#weapons:openable", "state": {"open": "true"}}}},
+]})
+
+CRAWLS = []  # thousandths of a block of the steps in use (crawl())
+SIGHTS = []  # the block tags a sight() goes through besides the spaces, in use
+
+
+# As a thing at the bottom of a free block (y whole) over the ground: onto the top of the
+# ground, when it is not whole (SURFACES), or onto the snow lying there
+function weapons:terrain/top:
+    for snow_layers in range(1, SNOW_LAYERS + 1):
+        SNOW = f"minecraft:snow[layers={snow_layers}]"
+        SNOW_UP = round(snow_layers / SNOW_LAYERS, 4)
+        execute if block ~ ~ ~ SNOW run return run tp @s ~ ~SNOW_UP ~
+    for surface_test, surface_top in SURFACES:
+        SURFACE = surface_test
+        SURFACE_DOWN = round(surface_top / 16 - 1, 4)
+        execute if block ~ ~-1 ~ SURFACE run return run tp @s ~ ~SURFACE_DOWN ~
+
+# As a thing: onto the ground under it, #drop blocks down at most. Standing in a block that is
+# not a space (the top of a slab or of a path lies inside its block), the ground is that block:
+# the free block over it, #drop blocks up at most. Without ground within #drop blocks it goes
+# #drop blocks down (or up) all the same.
+function weapons:terrain/ground:
+    execute unless predicate weapons:free align y positioned ~ ~1 ~ run return run function weapons:terrain/ground/up
+    execute align y run function weapons:terrain/ground/down
+
+function weapons:terrain/ground/down:
+    execute positioned ~ ~-1 ~ unless predicate weapons:free positioned ~ ~1 ~ run return run function weapons:terrain/ground/on
+    scoreboard players remove #drop weapons.calc 1
+    execute if score #drop weapons.calc matches ..0 positioned ~ ~-1 ~ run return run tp @s ~ ~ ~
+    execute positioned ~ ~-1 ~ run function weapons:terrain/ground/down
+
+function weapons:terrain/ground/up:
+    execute if predicate weapons:free run return run function weapons:terrain/ground/on
+    scoreboard players remove #drop weapons.calc 1
+    execute if score #drop weapons.calc matches ..0 run return run tp @s ~ ~ ~
+    execute positioned ~ ~1 ~ run function weapons:terrain/ground/up
+
+function weapons:terrain/ground/on:
+    tp @s ~ ~ ~
+    execute at @s run function weapons:terrain/top
+    return 1
+
+
+def sight(label="weapons.target", through=None):
+    """Of the entities tagged `label`, the ones a straight line from the position of the
+    command does not reach lose the tag: a block that is not a space stands in the way (a
+    whole block, a slab, a fence; not a gap between two fences, not an open gate), unless it
+    is of the block tag `through`. The line leaves from one block over the position (the
+    middle of a body that stands there), or from the position itself when that block is not
+    free, towards the eyes of each entity, and again towards its feet; it reaches the entity
+    when the block around one of its points touches the entity's box."""
+    LABEL = label
+    SIGHT_ROOT = "weapons:terrain/sight"
+    if through is not None:
+        SIGHT_ROOT = f"weapons:terrain/sight/{through.removeprefix('#').replace(':', '/')}"
+        if through not in SIGHTS:
+            SIGHTS.append(through)
+            sight_lines(SIGHT_ROOT, through)
+    tag @e[tag=LABEL] add weapons.sighting
+    execute positioned ~ ~1 ~ if predicate weapons:free as @e[tag=weapons.sighting] run function f"{SIGHT_ROOT}/check"
+    execute as @e[tag=weapons.sighting] run function f"{SIGHT_ROOT}/check"
+    tag @e[tag=weapons.unseen] remove LABEL
+    tag @e[tag=weapons.unseen] remove weapons.unseen
+
+
+def sight_lines(root, through=None):
+    """The functions of the lines of a sight(): `root`/check, as an entity of the sight at the
+    start of the line; `root`/step, as that entity at a point of the line, 1 when the line
+    reached it."""
+    SIGHT_STEP = f"{root}/step"
+    SIGHT_THROUGH = through
+    function f"{root}/check":
+        tag @s remove weapons.sighting
+        scoreboard players set #sight weapons.calc SIGHT_MOST
+        execute facing entity @s eyes if function SIGHT_STEP run return 1
+        scoreboard players set #sight weapons.calc SIGHT_MOST
+        execute facing entity @s feet if function SIGHT_STEP run return 1
+        tag @s add weapons.unseen
+        # (`execute run return`: inside a def a bare `return` would end the def)
+        execute run return 0
+    function SIGHT_STEP:
+        execute positioned ~-0.5 ~-0.5 ~-0.5 if entity @s[dx=0, dy=0, dz=0] run return 1
+        scoreboard players remove #sight weapons.calc 1
+        execute if score #sight weapons.calc matches ..0 run return 0
+        if through is None:
+            execute positioned ^ ^ ^0.5 unless predicate weapons:free run return 0
+        else:
+            execute positioned ^ ^ ^0.5 unless predicate weapons:free unless block ~ ~ ~ SIGHT_THROUGH run return 0
+        execute positioned ^ ^ ^0.5 run return run function SIGHT_STEP
+
+
+sight_lines("weapons:terrain/sight")
+
+
+def crawl(blocks):
+    """The function that moves a thing that crawls on the ground (as the thing, at the top
+    of the ground, turned where it goes) `blocks` ahead onto the ground there: up a step of
+    CLIMB blocks at most, down a drop of DROP blocks at most, onto the top of what it stands
+    on (weapons:terrain/top). It succeeds (execute if function) when the thing went; at a
+    higher wall or a deeper drop the thing stays and it fails."""
+    AHEAD = round(blocks * 1000)
+    STEP = blocks
+    if AHEAD not in CRAWLS:
+        CRAWLS.append(AHEAD)
+        function f"weapons:terrain/crawl/{AHEAD}":
+            execute rotated ~ 0 positioned ^ ^ ^STEP align y run return run function weapons:terrain/crawl/to
+    return f"weapons:terrain/crawl/{AHEAD}"
+
+
+# At the bottom of the block ahead that is at the level of the thing that crawls: a block
+# that is not a space is a step up (CLIMB blocks at most); a free one, the way on or down
+# (DROP blocks at most)
+function weapons:terrain/crawl/to:
+    execute unless predicate weapons:free run return run function weapons:terrain/crawl/up
+    for crawl_down in range(DROP + 1):
+        CRAWL_GROUND = -crawl_down - 1
+        execute positioned ~ ~CRAWL_GROUND ~ unless predicate weapons:free positioned ~ ~1 ~ run return run function weapons:terrain/crawl/go
+    return 0
+
+function weapons:terrain/crawl/up:
+    for crawl_up in range(1, CLIMB + 1):
+        CRAWL_UP = crawl_up
+        execute positioned ~ ~CRAWL_UP ~ if predicate weapons:free run return run function weapons:terrain/crawl/go
+    return 0
+
+function weapons:terrain/crawl/go:
+    tp @s ~ ~ ~
+    execute at @s run function weapons:terrain/top
+    return 1
+
+
+def rise(most):
+    """As a thing: up through free blocks, half a block a step, `most` blocks at most: it
+    stops under the first block over it that is not a space. #rise: the half blocks it rose."""
+    HALVES = round(most * 2)
+    scoreboard players set #rise weapons.calc 0
+    scoreboard players set #rise.most weapons.calc HALVES
+    execute at @s run function weapons:terrain/rise
+
+
+# As a thing that rises, at its position: up half a block while the block there is free
+function weapons:terrain/rise:
+    execute if score #rise weapons.calc >= #rise.most weapons.calc run return 0
+    execute positioned ~ ~1 ~ unless predicate weapons:free run return 0
+    tp @s ~ ~0.5 ~
+    scoreboard players add #rise weapons.calc 1
+    execute at @s run function weapons:terrain/rise

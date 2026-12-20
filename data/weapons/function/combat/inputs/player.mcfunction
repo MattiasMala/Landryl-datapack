@@ -40,4 +40,4 @@ scoreboard players operation #in.pieces.elemental weapons.calc = @s weapons.piec
 scoreboard players operation #in.min.elemental weapons.calc = @s weapons.damage.elemental.min
 scoreboard players operation #in.max.elemental weapons.calc = @s weapons.damage.elemental.max
 scoreboard players operation #in.sharp weapons.calc = @s weapons.enchantment.sharpness
-scoreboard players operation #in.sharp weapons.calc += @s weapons.enchantment.power
+scoreboard players operation #in.sharp weapons.calc > @s weapons.enchantment.power

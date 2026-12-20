@@ -5,7 +5,8 @@ rem plays the attacks on a model world, tools\check_tree.py the skill trees and 
 rem tools\check_abilities.py the abilities and the effects of the attacks, tools\check_nodes.py
 rem the other nodes of the skill trees, tools\check_body.py the body of the player during an
 rem attack (it needs the mods Entity Model Features and Entity Texture Features in the mods
-rem folder of the game instance).
+rem folder of the game instance), tools\check_hud_shader.py the shaders of the HUD on the
+rem graphics card.
 rem Run build.bat first. See docs\datapack\README.md.
 cd /d "%~dp0"
 uv run --project "C:\Users\User\Documents\mcbeet-projects\beet" --with jpype1 python tools\check_load.py
@@ -19,5 +20,7 @@ if errorlevel 1 goto end
 uv run --project "C:\Users\User\Documents\mcbeet-projects\beet" --with jpype1 python tools\check_nodes.py
 if errorlevel 1 goto end
 uv run --project "C:\Users\User\Documents\mcbeet-projects\beet" --with jpype1 python tools\check_body.py
+if errorlevel 1 goto end
+uv run --project "C:\Users\User\Documents\mcbeet-projects\beet" --with moderngl python tools\check_hud_shader.py
 :end
 pause

@@ -6,3 +6,4 @@ execute if score @s weapons.vfx matches 85 run return run function weapons:vfx/r
 execute if score @s weapons.vfx matches 86 run return run function weapons:vfx/run/86
 execute if score @s weapons.vfx matches 87 run return run function weapons:vfx/run/87
 execute if score @s weapons.vfx matches 88 run return run function weapons:vfx/run/88
+execute if score @s weapons.vfx matches 89 run return run function weapons:vfx/run/89

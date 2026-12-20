@@ -21,8 +21,10 @@ To confirm (the readings that leave the most room):
   behind the push, or an enemy within 1 block; the push itself is not followed block by
   block. Two enemies pushed into each other each crash once, so each takes the sweep plus
   two 60% hits.
-- **Earthsplitter**: the line starts at the player and follows the view, level; enemies in
-  the sweep and on the line take both hits.
+- **Earthsplitter**: the line starts on the ground under the player and runs along the view
+  on the ground, up a step of 2 blocks and down a drop of 3 at most, as every line on the
+  ground does ([Blocks and ground](../README.md#casting-an-ability)); enemies in the sweep and
+  on the line take both hits.
 - **Cut the Line**: "in the air" is read as in front of the player when the sweep lands, not
   as along the whole arc of the swing; the pack's own projectiles (markers and displays) are
   not of the game's projectile type and are never cut.

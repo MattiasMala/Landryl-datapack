@@ -19,5 +19,5 @@ scoreboard players set #ledge.strike weapons.calc 1
 execute as @a[tag=weapons.pusher, limit=1] run function weapons:combat/strike
 scoreboard players set #ledge.strike weapons.calc 0
 tag @a[tag=weapons.pusher] remove weapons.pusher
-execute positioned ~ ~0.5 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/282
+execute positioned ~ ~0.5 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/288
 function weapons:impact/hit/9

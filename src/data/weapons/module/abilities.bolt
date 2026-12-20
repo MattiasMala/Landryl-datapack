@@ -26,7 +26,7 @@
 #   node                                    a sub effect, a keystone or a passive of a tree that is made
 #   landing, shot, shot_function            a projectile that is seen, and what it does where it lands
 #   hook, make_crit, scale_hit              a function the rest of the pack calls; what it changes of a hit
-#   hit, thing_hit, around, reach, look     a hit, targets, aim
+#   hit, thing_hit, around, ranged, reach, look   a hit, targets, aim
 #   nearest, enemy_near                     the enemy nearest to a place, whether one is near
 #   launch, shove, pull                     pushes
 #   heal_share, allies, eid                 heals, allies, the number of an enemy
@@ -43,6 +43,8 @@ from landryl.combat import ATTACKS, RIGHT_CLICK_ITEM
 from landryl.combat import SKILL_PASSIVE, SPELL_HOMING_MOST
 from landryl.moves import ANIMATIONS, TRAIL_START, lowered, move_id
 from landryl.tree import node_objective, ultimate_objective
+from landryl.terrain import SETTLE_DEPTH
+from weapons:terrain import sight
 from weapons:tree import load_trees
 from weapons:vfx import effect_number, vfx
 
@@ -344,17 +346,33 @@ def thing_hit(factor, push=0, away=True):
 
 def around(blocks, label="weapons.target"):
     """The enemies within `blocks` of the position of the command get the tag weapons.target,
-    or `label` (walls do not stop it; never a companion of a player). Further with the Spell
-    Range of who casts: the player running the command, or the owner of the thing or of the
-    hit running it (weapons:ability/range/caster)."""
+    or `label`, when the position sees them: a block in the way stops it (sight(); never a
+    companion of a player). Further with the Spell Range of who casts (ranged())."""
+    tag @e[distance=..(blocks * REACH_MOST), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.in_reach
+    ranged(blocks, label)
+
+
+# what Spell Range can make of a distance at most (SPELL_RANGE_MOST percent)
+REACH_MOST = SPELL_RANGE_MOST / 100
+
+
+def ranged(blocks, label="weapons.target", seen=True):
+    """Of the entities tagged weapons.in_reach (the caller tags the ones it wants, within
+    `blocks` × REACH_MOST of the position of the command), the ones within `blocks` get the
+    tag `label`: further with the Spell Range of who casts, the player running the command or
+    the owner of the thing or of the hit running it (weapons:ability/range/caster). `seen`:
+    only the ones the position sees (sight(): a block in the way stops it)."""
     function weapons:ability/range/caster
-    execute if score #range weapons.calc matches 100 run tag @e[distance=..(blocks), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add label
+    execute if score #range weapons.calc matches 100 run tag @e[tag=weapons.in_reach, distance=..(blocks)] add weapons.ranged
     REACH = round(blocks * 1000)
-    RANGED = {"to": label}
     execute unless score #range weapons.calc matches 100:
         scoreboard players set #reach weapons.calc REACH
-        data modify storage weapons:tmp ranged set value RANGED
-        function weapons:ability/around/far
+        function weapons:ability/ranged/far
+    tag @e[tag=weapons.in_reach] remove weapons.in_reach
+    if seen:
+        sight("weapons.ranged")
+    tag @e[tag=weapons.ranged] add label
+    tag @e[tag=weapons.ranged] remove weapons.ranged
 
 
 def reach(area_name):
@@ -424,16 +442,22 @@ def heal_share(percent, efficient=False):
     function weapons:health/heal
 
 
-def allies(blocks):
+def allies(blocks, spell=False):
     """As a player: their allies within `blocks` of the position of the command get the tag
     weapons.ally: the other players, the pets, summons and images of any player (tag
     weapons.companion: the wolf, the doubles of Shadow Double, the images of Blink), and the
-    player too when SELF_IS_ALLY (landryl/abilities.py). The caller removes the tag. The Spell
-    Efficiency of the player is loaded for the heals that follow (efficiency())."""
+    player too when SELF_IS_ALLY (landryl/abilities.py). `spell`: the area of an ability,
+    further with the Spell Range of the player (ranged()). The caller removes the tag. The
+    Spell Efficiency of the player is loaded for the heals that follow (efficiency())."""
     function weapons:ability/efficiency
     tag @s add weapons.self
-    tag @a[distance=..(blocks), gamemode=!spectator, tag=!weapons.self] add weapons.ally
-    tag @e[distance=..(blocks), tag=weapons.companion] add weapons.ally
+    if spell:
+        tag @a[distance=..(blocks * REACH_MOST), gamemode=!spectator, tag=!weapons.self] add weapons.in_reach
+        tag @e[distance=..(blocks * REACH_MOST), tag=weapons.companion] add weapons.in_reach
+        ranged(blocks, "weapons.ally", seen=False)
+    else:
+        tag @a[distance=..(blocks), gamemode=!spectator, tag=!weapons.self] add weapons.ally
+        tag @e[distance=..(blocks), tag=weapons.companion] add weapons.ally
     if SELF_IS_ALLY:
         tag @s[distance=..(blocks)] add weapons.ally
     tag @s remove weapons.self
@@ -472,16 +496,17 @@ def cap(label, most):
 
 
 def settle():
-    """As a thing: level, and down to the ground under it (6 blocks at most)."""
+    """As a thing: level, and onto the ground under it (SETTLE_DEPTH blocks at most), on the
+    top of what it lies on (weapons:terrain/ground)."""
     execute at @s run tp @s ~ ~ ~ ~ 0
-    scoreboard players set #drop weapons.calc 12
-    execute at @s run function weapons:ability/look/drop
+    scoreboard players set #drop weapons.calc SETTLE_DEPTH
+    execute at @s run function weapons:terrain/ground
 
 
 def advance(blocks):
     """As a new thing, in its setup: `blocks` in front of where it was made when that place
     is free, then down to the ground."""
-    execute rotated ~ 0 positioned ^ ^0.5 ^blocks if block ~ ~ ~ #weapons:passable run tp @s ~ ~ ~
+    execute rotated ~ 0 positioned ^ ^0.5 ^blocks if predicate weapons:free run tp @s ~ ~ ~
     settle()
 
 
@@ -519,22 +544,27 @@ def scale_hit(thousandths):
     scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
 
 
-def nearest(blocks, label, without="weapons.nothing"):
-    """The enemy nearest to the position of the command, within `blocks`, gets the tag
-    `label`: never an armour stand that is not a training dummy, never a companion of a
-    player, never one tagged `without`."""
+def nearest(blocks, label, without="weapons.nothing", through=None):
+    """The enemy nearest to the position of the command, within `blocks` and in its sight
+    (sight(); `through`: a block tag it sees through), gets the tag `label`: never an armour
+    stand that is not a training dummy, never a companion of a player, never one tagged
+    `without`."""
     tag @e[distance=..(blocks), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, tag=!without] add weapons.near
     tag @e[type=minecraft:armor_stand, tag=weapons.near, tag=!weapons.dummy] remove weapons.near
+    sight("weapons.near", through)
     tag @e[tag=weapons.near, sort=nearest, limit=1] add label
     tag @e[tag=weapons.near] remove weapons.near
 
 
 def enemy_near(blocks):
     """#near: 1 when an enemy (or a training dummy) is within `blocks` of the position of the
-    command; a companion of a player is not one."""
+    command and in its sight (sight()); a companion of a player is not one."""
+    tag @e[distance=..(blocks), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] add weapons.near
+    tag @e[distance=..(blocks), type=minecraft:armor_stand, tag=weapons.dummy] add weapons.near
+    sight("weapons.near")
     scoreboard players set #near weapons.calc 0
-    execute if entity @e[distance=..(blocks), type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] run scoreboard players set #near weapons.calc 1
-    execute if entity @e[distance=..(blocks), type=minecraft:armor_stand, tag=weapons.dummy] run scoreboard players set #near weapons.calc 1
+    execute if entity @e[tag=weapons.near] run scoreboard players set #near weapons.calc 1
+    tag @e[tag=weapons.near] remove weapons.near
 
 
 def dots(palette, count=4, spread=0.3, up=0.0, size=1.0, high=0.2):
@@ -1196,8 +1226,9 @@ def make_abilities():
 
     # --- Spell Range, Spell Duration and Spell Homing (sub effects of the gear and of the
     # skill tree, in percent; weapons.range_more: what a node adds to the range of a player
-    # for a while). Spell Range: how far the projectiles of an ability fly (shot()), how far
-    # it is aimed (look()) and how far around a point it reaches (around()). Spell Duration:
+    # for a while). Spell Range: how far the projectiles of an ability fly and how far around
+    # their burst reaches (shot()), how far it is aimed (look()) and how far around a point it
+    # reaches (around(), ranged(), allies(spell=True)). Spell Duration:
     # how long the things an ability leaves stay (kind(), lasting). Spell Homing: how much
     # the projectiles of an ability curve to the enemy nearest to their way (shot())
     # as a player: #range, the percent of their reach (100: as written)
@@ -1214,9 +1245,11 @@ def make_abilities():
         execute if entity @s[type=minecraft:player] run return run function weapons:ability/range
         execute if entity @a[tag=weapons.master, limit=1] run return run execute as @a[tag=weapons.master, limit=1] run function weapons:ability/range
         execute as @a[tag=weapons.owner, limit=1] run function weapons:ability/range
-    # as a player about to shoot a projectile of an ability: its flight (#p.life, ticks)
+    # as a player about to shoot a projectile of an ability: its flight (#p.life, ticks) and
+    # the reach of its burst (#p.reach, percent; weapons:combat/projectile/impact)
     function weapons:ability/range/flight:
         function weapons:ability/range
+        scoreboard players operation #p.reach weapons.calc = #range weapons.calc
         execute if score #range weapons.calc matches 100 run return 0
         scoreboard players operation #p.life weapons.calc *= #range weapons.calc
         scoreboard players operation #p.life weapons.calc /= #hundred weapons.calc
@@ -1234,15 +1267,15 @@ def make_abilities():
         execute if score #range weapons.calc matches 100 run return 0
         scoreboard players operation #look weapons.calc *= #range weapons.calc
         scoreboard players operation #look weapons.calc /= #hundred weapons.calc
-    # the enemies within #reach thousandths of a block × #range percent of the position of the
-    # command get the tag written in storage weapons:tmp ranged.to
-    function weapons:ability/around/far:
+    # the entities tagged weapons.in_reach within #reach thousandths of a block × #range
+    # percent of the position of the command get the tag weapons.ranged
+    function weapons:ability/ranged/far:
         scoreboard players operation #reach weapons.calc *= #range weapons.calc
         scoreboard players operation #reach weapons.calc /= #hundred weapons.calc
-        execute store result storage weapons:tmp ranged.far double 0.001 run scoreboard players get #reach weapons.calc
-        function weapons:ability/around/tag with storage weapons:tmp ranged
-    function weapons:ability/around/tag:
-        $tag @e[distance=..$(far), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add $(to)
+        execute store result storage weapons:tmp reaching.far double 0.001 run scoreboard players get #reach weapons.calc
+        function weapons:ability/ranged/tag with storage weapons:tmp reaching
+    function weapons:ability/ranged/tag:
+        $tag @e[tag=weapons.in_reach, distance=..$(far)] add weapons.ranged
     # as a player who leaves a thing that lasts: its life (#t.life, ticks) × (100 + their Spell Duration)%
     function weapons:ability/duration/life:
         scoreboard players set #t weapons.calc 100

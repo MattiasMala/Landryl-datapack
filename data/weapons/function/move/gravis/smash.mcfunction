@@ -6,9 +6,9 @@ execute if score #slam.wide weapons.calc matches 1 anchored eyes positioned ^ ^ 
 scoreboard players set #s.factor weapons.calc 2000
 scoreboard players set #s.push weapons.calc 0
 function weapons:move/strike
-execute positioned ~ ~1.1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/349
+execute positioned ~ ~1.1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/361
 execute rotated ~ 0 positioned ^ ^0.08 ^2.2 run function weapons:move/gravis/smash/nested_execute_0
-execute at @e[tag=weapons.struck] positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/234
+execute at @e[tag=weapons.struck] positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/240
 playsound minecraft:entity.player.attack.crit player @a ~ ~ ~ 0.9 0.6
 execute unless score #slam.wide weapons.calc matches 1 run function weapons:impact/hit/49
 execute if score #slam.wide weapons.calc matches 1 run function weapons:impact/hit/50

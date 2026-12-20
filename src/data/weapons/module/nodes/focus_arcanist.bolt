@@ -205,7 +205,7 @@ def make_arcanist(blink_image, blink_ticks, blink_reach):
         scoreboard players set #refraction.on weapons.calc 0
         execute as @a if score @s weapons.pid = #refraction.owner weapons.calc if score @s REFRACTION matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #refraction.on weapons.calc 1
         execute unless score #refraction.on weapons.calc matches 1 run return 0
-        nearest(REFRACTION_REACH, "weapons.node.refraction.to")
+        nearest(REFRACTION_REACH, "weapons.node.refraction.to", through="#weapons:refracting")
         execute unless entity @e[tag=weapons.node.refraction.to] run return 0
         tag @s remove weapons.node.refraction
         execute as @e[tag=weapons.node.refraction.to, limit=1] run function weapons:node/focus/refraction/sight
@@ -237,9 +237,10 @@ def make_arcanist(blink_image, blink_ticks, blink_reach):
         execute unless block ~ ~ ~ #weapons:passable run scoreboard players set #refraction.done weapons.calc 1
 
     # as the player, at the bounce point: the nearest enemy takes the same hit as the beam's
+    # (the light goes on through the glass, the ice, the water: it sees through them)
     function weapons:node/focus/refraction/bend:
         scoreboard players set #refraction.done weapons.calc 1
-        nearest(REFRACTION_REACH, "weapons.node.refraction.to")
+        nearest(REFRACTION_REACH, "weapons.node.refraction.to", through="#weapons:refracting")
         execute unless entity @e[tag=weapons.node.refraction.to] run return 0
         tag @e[tag=weapons.node.refraction.to] add weapons.target
         tag @e[tag=weapons.node.refraction.to] add weapons.arc_end

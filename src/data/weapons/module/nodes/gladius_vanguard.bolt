@@ -17,7 +17,10 @@
 from weapons:abilities import CAST, around, brand, hit, hook, mark, nearest, node, pull
 from weapons:vfx import cracks, vfx
 from weapons:impact import impact
+from weapons:terrain import crawl
 from landryl.combat import ATTACKS
+from landryl.identifications import BASE_ELEMENTS
+from landryl.terrain import SETTLE_DEPTH
 
 COLLISION_FACTOR = 600  # thousandths of a hit: the text's 60% damage
 COLLISION_TICKS = 8  # ticks an enemy a pushing sweep struck is watched, to tune
@@ -85,13 +88,32 @@ def make_vanguard():
         execute if score @s EARTHSPLITTER matches 1.. run function weapons:node/gladius/earthsplitter/crack
 
     # as the player, at their position, as Mortal Strike lands: the ground cracks along a
-    # line ahead, and the enemies on it take the hit
+    # line ahead (from the ground under the player, along the ground: up a step, down a drop,
+    # as far as weapons:terrain allows), and the enemies that stand on it take the hit
+    EARTH_STEP = crawl(1.0)
     function weapons:node/gladius/earthsplitter/crack:
-        execute anchored eyes positioned ^ ^ ^ anchored feet run function weapons:move/area/line_6
+        execute rotated ~ 0 summon minecraft:marker run function weapons:node/gladius/earthsplitter/line
+        tag @e[type=minecraft:armor_stand, tag=weapons.target, tag=!weapons.dummy] remove weapons.target
         hit(EARTH_FACTOR)
-        impact("slam", 2, crater=0, trench=EARTH_LENGTH)
-        execute rotated ~ 0 positioned ^ ^0.1 ^3:
+
+    # as a marker on the player, turned along the line
+    function weapons:node/gladius/earthsplitter/line:
+        tp @s ~ ~ ~ ~ ~
+        scoreboard players set #drop weapons.calc SETTLE_DEPTH
+        function weapons:terrain/ground
+        execute at @s:
+            impact("slam", 2, crater=0, trench=EARTH_LENGTH)
+        scoreboard players set #crawl.step weapons.calc 0
+        execute at @s run function weapons:node/gladius/earthsplitter/step
+        kill @s
+
+    function weapons:node/gladius/earthsplitter/step:
+        execute unless function EARTH_STEP run return 0
+        scoreboard players add #crawl.step weapons.calc 1
+        execute at @s positioned ~-0.5 ~ ~-0.5 as @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] run tag @s add weapons.target
+        execute if score #crawl.step weapons.calc matches 3 at @s positioned ~ ~0.1 ~:
             cracks("fire", kind="ground", size=4.0, ticks=2)
+        execute if score #crawl.step weapons.calc matches ..(EARTH_LENGTH - 1) at @s run function weapons:node/gladius/earthsplitter/step
 
     # -------------------------------------------------------------- Cut the Line
     CUT_THE_LINE = node("gladius", "cut_the_line")
@@ -138,20 +160,23 @@ def make_vanguard():
     hook("payload", "weapons:node/gladius/unstoppable_force/payload", UNSTOPPABLE)
     hook("hit", "weapons:node/gladius/unstoppable_force/calmed")
 
-    # as the player whose hit was just rolled: never a critical hit, 20% more damage, and
-    # twice the push
+    # as the player whose hit was just rolled: never a critical hit, 20% more damage (and as
+    # much more of each element part), and twice the push
     function weapons:node/gladius/unstoppable_force/payload:
         execute unless score @s weapons.attack matches (ATTACK) run return 0
         execute if score #p.crit weapons.calc matches 1 run function weapons:node/gladius/unstoppable_force/calm
         scoreboard players set #t weapons.calc FORCE_FACTOR
-        scoreboard players operation #p.damage weapons.calc *= #t weapons.calc
-        scoreboard players operation #p.damage weapons.calc /= #thousand weapons.calc
+        for force_part in ["damage"] + BASE_ELEMENTS:
+            scoreboard players operation f"#p.{force_part}" weapons.calc *= #t weapons.calc
+            scoreboard players operation f"#p.{force_part}" weapons.calc /= #thousand weapons.calc
         scoreboard players operation #p.knockback weapons.calc += #p.knockback weapons.calc
 
-    # the critical hit the roll gave is taken back
+    # the critical hit the roll gave is taken back, from the damage and from its part of each
+    # element (#p.<element>, for the element wheel)
     function weapons:node/gladius/unstoppable_force/calm:
-        scoreboard players operation #p.damage weapons.calc *= #thousand weapons.calc
-        scoreboard players operation #p.damage weapons.calc /= #p.critx weapons.calc
+        for calm_part in ["damage"] + BASE_ELEMENTS:
+            scoreboard players operation f"#p.{calm_part}" weapons.calc *= #thousand weapons.calc
+            scoreboard players operation f"#p.{calm_part}" weapons.calc /= #p.critx weapons.calc
         scoreboard players set #p.crit weapons.calc 0
 
     # as an enemy about to take a hit a mark made critical: the keystone of the attacker

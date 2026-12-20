@@ -12,5 +12,5 @@ execute as @a if score @s weapons.pid = #fuel.owner weapons.calc if score @s wea
 execute unless score #fuel weapons.calc matches 1 run return 0
 execute if score @s weapons.a.fuel_wider matches ..3 run scoreboard players add @s weapons.a.fuel_wider 1
 scoreboard players add @s weapons.t.life 40
-execute at @s positioned ~ ~0.3 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/105
+execute at @s positioned ~ ~0.3 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/111
 playsound minecraft:block.fire.ambient player @a ~ ~ ~ 1 0.7

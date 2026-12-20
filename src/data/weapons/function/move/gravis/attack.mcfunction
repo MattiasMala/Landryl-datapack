@@ -129,7 +129,7 @@ function weapons:move/gravis/pound:
 function weapons:move/gravis/pound_point:
     scoreboard players set #found weapons.calc 0
     for pound_step in POUND_STEPS:
-        execute if score #found weapons.calc matches 0 positioned ^ ^ ^pound_step unless block ~ ~ ~ #weapons:passable positioned ^ ^ ^-0.5 run function weapons:move/gravis/pound_here
+        execute if score #found weapons.calc matches 0 positioned ^ ^ ^pound_step unless predicate weapons:free positioned ^ ^ ^-0.5 run function weapons:move/gravis/pound_here
     execute if score #found weapons.calc matches 0 positioned ^ ^ ^POUND_REACH run function weapons:move/gravis/pound_here
 
 function weapons:move/gravis/pound_here:

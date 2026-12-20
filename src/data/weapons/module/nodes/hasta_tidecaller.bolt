@@ -6,8 +6,9 @@
 #              standing in water (a puddle of any Tidecaller, or a water block) takes 30%
 #              more from Storm Lance, and the bolt jumps on to the other enemies standing
 #              in water near it on the next tick
-#   Undertow   a wall turns Tidal Wave back once: it rolls back as far as it came, hits the
-#              enemies it had already hit a second time and carries them towards the player
+#   Undertow   where Tidal Wave stops (a wall higher than a step, a deeper drop) it turns
+#              back once: it rolls back as far as it came, hits the enemies it had already
+#              hit a second time and carries them towards the player
 #   Quench     the wave and the whirlpool put out the fires they pass (fire blocks, burning
 #              enemies), and the lava they touch is stone for 10 s; the lava comes back when
 #              the time is over, or when the player who turned it leaves
@@ -23,6 +24,7 @@
 from weapons:abilities import CAST, LANDINGS, counter, hook, kind, mark, node, pull, scale_hit, settle, spawn
 from weapons:vfx import dress, vfx
 from weapons:impact import impact
+from weapons:terrain import sight
 from landryl.combat import ATTACKS
 
 SOAKED_MORE = 1300  # thousandths of the lightning hit on an enemy in water: the text's 30% more
@@ -97,6 +99,7 @@ def make_tidecaller():
         tag @s add weapons.soaking
         tag @e[distance=..(CONDUCT_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion, tag=!weapons.soaking] add weapons.soaked_near
         tag @e[type=minecraft:armor_stand, tag=weapons.soaked_near, tag=!weapons.dummy] remove weapons.soaked_near
+        sight("weapons.soaked_near")
         execute as @e[tag=weapons.soaked_near] at @s run function weapons:node/hasta/soaked/reach
         tag @e[tag=weapons.soaked_near] remove weapons.soaked_near
         tag @s remove weapons.soaking
@@ -146,14 +149,15 @@ def make_tidecaller():
     append function weapons:ability/hasta/tidal_wave/flow:
         function weapons:node/hasta/undertow/check
 
-    # as the wave, at it, after its tick: with Undertow, a wall ahead turns it back once
-    # (weapons.t.b remembers the turn)
+    # as the wave, at it, after its tick: with Undertow, where the wave could not go on (a
+    # wall higher than a step, a deeper drop: #wave.stopped) it turns back once (weapons.t.b
+    # remembers the turn)
     function weapons:node/hasta/undertow/check:
         execute if score @s weapons.t.b matches 1.. run return 0
+        execute unless score #wave.stopped weapons.calc matches 1 run return 0
         scoreboard players set #undertow.on weapons.calc 0
         execute as @a[tag=weapons.master, limit=1] if score @s UNDERTOW matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #undertow.on weapons.calc 1
         execute unless score #undertow.on weapons.calc matches 1 run return 0
-        execute positioned ^ ^0.5 ^1 if block ~ ~ ~ #weapons:passable run return 0
         function weapons:node/hasta/undertow/fall_back
 
     # as the wave at the wall: turned around, with as many ticks left as it has rolled; the

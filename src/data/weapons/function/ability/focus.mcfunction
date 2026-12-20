@@ -4,7 +4,8 @@
 #   Fireball         a ball of fire: where it hits, 140% within 3 blocks
 #   Flame Wall       a wall 7 blocks wide, WALL_AHEAD blocks in front, for 6 s (seven flames,
 #                    the model fire): an enemy that touches it burns for 3 s, 60% each second
-#                    (again when it still touches it after that); a projectile of its owner
+#                    (again when it still touches it after that), small flames on its body
+#                    for as long (landryl/abilities.py FLICKER_*); a projectile of its owner
 #                    that flies through it deals 30% more
 #   Incinerate       held (INCINERATE_LIMIT ticks at most): a cone 6 blocks long, 4 hits a
 #                    second, from 50% up to 100% after 3 s
@@ -31,9 +32,12 @@
 # weapons:abilities allies; landryl/abilities.py SELF_IS_ALLY). The numbers the texts do not
 # give are choices to tune.
 from weapons:abilities import ability, allies, around, begin, brand, channel, clear, counter, dots, eid, finish, heal_share, hit, hold, icon, kind, landing, look, mark
-from weapons:abilities import efficiency, panel, pull, reach, settle, shot, spawn, thing_hit, unicon
+from weapons:abilities import REACH_MOST, efficiency, panel, pull, ranged, reach, settle, shot, spawn, thing_hit, unicon
 from weapons:vfx import dress, dress_cracks, sky_beam, vfx
 from weapons:impact import impact
+from weapons:terrain import rise, sight
+from landryl.terrain import FALL_DEPTH
+from landryl.abilities import FLICKER_EVERY, FLICKER_GROW, FLICKER_HALVES, FLICKER_HEIGHTS, FLICKER_LIFE, FLICKER_OUT, FLICKER_PLACES, FLICKER_RISE, FLICKER_SHARES, FLICKER_SIZES, FLICKER_TALL, FLICKER_TURN
 
 FIREBALL_FACTOR = 1400
 FIREBALL_BURST = 3
@@ -164,8 +168,63 @@ function weapons:ability/focus/flame_wall/scorch:
         icon("flame", "fire", 0, "burning", ())
     tag @e[tag=weapons.crossing] remove weapons.crossing
 
-# as a burning enemy, every tick: the hit of who set it on fire, each second
+# as a burning enemy, at its position, every tick: the flames on its body (landryl/abilities.py
+# FLICKER_*). One is due when the ticks left of the burn are a multiple of FLICKER_EVERY;
+# which one (#flame) says where it stands. The game is asked how wide and how tall the enemy
+# is: its box touches a box that starts that far to its side (#flame.out: how many steps of
+# FLICKER_HALVES it is wider than), or that high above its feet (#flame.up, FLICKER_HEIGHTS)
+function weapons:ability/focus/flame_wall/flicker:
+    execute unless score @s BURNING matches (FLICKER_LIFE).. run return 0
+    scoreboard players operation #flame weapons.calc = @s BURNING
+    scoreboard players set #n weapons.calc FLICKER_EVERY
+    scoreboard players operation #t weapons.calc = #flame weapons.calc
+    scoreboard players operation #t weapons.calc %= #n weapons.calc
+    execute unless score #t weapons.calc matches 0 run return 0
+    scoreboard players operation #flame weapons.calc /= #n weapons.calc
+    scoreboard players set #n weapons.calc FLICKER_PLACES
+    scoreboard players operation #flame weapons.calc %= #n weapons.calc
+    scoreboard players set #flame.out weapons.calc 0
+    for wide_step in range(len(FLICKER_HALVES)):
+        FLAME_HALF = FLICKER_HALVES[wide_step]
+        FLAME_WIDER = wide_step + 1
+        execute positioned ~FLAME_HALF ~ ~-0.5 if entity @s[dx=0, dy=0, dz=0] run scoreboard players set #flame.out weapons.calc FLAME_WIDER
+    scoreboard players set #flame.up weapons.calc 0
+    for tall_step in range(len(FLICKER_HEIGHTS)):
+        FLAME_HEIGHT = FLICKER_HEIGHTS[tall_step]
+        FLAME_TALLER = tall_step + 1
+        execute positioned ~-0.5 ~FLAME_HEIGHT ~-0.5 if entity @s[dx=0, dy=0, dz=0] run scoreboard players set #flame.up weapons.calc FLAME_TALLER
+    for flame_number in range(FLICKER_PLACES):
+        FLAME_NUMBER = flame_number
+        FLAME_TURN = round((flame_number * FLICKER_TURN + 180) % 360 - 180, 1)
+        FLAME_SIDE = f"weapons:ability/focus/flame_wall/flicker/side_{flame_number % len(FLICKER_SHARES)}"
+        execute if score #flame weapons.calc matches (FLAME_NUMBER) rotated FLAME_TURN 0 run function FLAME_SIDE
+
+# turned to the side of the enemy the flame stands on: out to the edge of its body (side_<n>),
+# then up to the share of its height that the flames of this turn stand at (rise_<n>)
+for flame_share in range(len(FLICKER_SHARES)):
+    FLAME_RISE = f"weapons:ability/focus/flame_wall/flicker/rise_{flame_share}"
+    function f"weapons:ability/focus/flame_wall/flicker/side_{flame_share}":
+        for wide_step in range(len(FLICKER_OUT)):
+            FLAME_WIDE = wide_step
+            FLAME_OUT = FLICKER_OUT[wide_step]
+            execute if score #flame.out weapons.calc matches (FLAME_WIDE) positioned ^ ^ ^FLAME_OUT run function FLAME_RISE
+    function FLAME_RISE:
+        for tall_step in range(len(FLICKER_TALL)):
+            FLAME_TALL = tall_step
+            FLAME_UP = round(FLICKER_TALL[tall_step] * FLICKER_SHARES[flame_share], 2)
+            execute if score #flame.up weapons.calc matches (FLAME_TALL) positioned ~ ~FLAME_UP ~ run function weapons:ability/focus/flame_wall/flicker/flame
+
+# where a flame stands: it appears FLICKER_GROW times its size, thins and rises, the larger
+# the wider the enemy
+function weapons:ability/focus/flame_wall/flicker/flame:
+    for wide_step in range(len(FLICKER_SIZES)):
+        FLAME_WIDE = wide_step
+        execute if score #flame.out weapons.calc matches (FLAME_WIDE):
+            vfx("flame", "fire", kind="stand", size=FLICKER_SIZES[wide_step], grow=FLICKER_GROW, drift=(0.0, FLICKER_RISE, 0.0), ticks=2)
+
+# as a burning enemy, every tick: the flames on it, and the hit of who set it on fire, each second
 function weapons:ability/focus/flame_wall/burn:
+    function weapons:ability/focus/flame_wall/flicker
     scoreboard players operation #t weapons.calc = @s BURNING
     scoreboard players set #n weapons.calc 20
     scoreboard players operation #t weapons.calc %= #n weapons.calc
@@ -355,21 +414,27 @@ function weapons:ability/focus/arcane_orb/loose:
 function weapons:ability/focus/arcane_orb/setup:
     dress("black_hole", None, kind="model", size=1.6, centred=True, ticks=2, glide=True, forever=True, dust="arcane", turn=(0.0, 14.0, 22.0), bright=True)
 
-# every tick it flies on, until a wall; the enemies around are dragged to it, and take the hit
-# every ORB_EVERY ticks
+# every tick it flies on, until a wall; the enemies around that it sees are dragged to it, and
+# take the hit every ORB_EVERY ticks
 function weapons:ability/focus/arcane_orb/tick:
-    execute unless block ^ ^ ^ORB_SPEED #weapons:passable run return run function weapons:ability/focus/arcane_orb/stop
+    execute positioned ^ ^ ^ORB_SPEED unless predicate weapons:free run return run function weapons:ability/focus/arcane_orb/stop
     tp @s ^ ^ ^ORB_SPEED
     scoreboard players operation #t weapons.calc = @s weapons.t.age
     scoreboard players set #n weapons.calc 2
     scoreboard players operation #t weapons.calc %= #n weapons.calc
     efficiency("weapons.master")
-    execute if score #t weapons.calc matches 0 at @s as @e[distance=0.6..(ORB_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing]:
-        pull(ORB_PULL, 0.1, efficient=True)
+    execute if score #t weapons.calc matches 0 at @s run function weapons:ability/focus/arcane_orb/drag
     scoreboard players operation #t weapons.calc = @s weapons.t.age
     scoreboard players set #n weapons.calc ORB_EVERY
     scoreboard players operation #t weapons.calc %= #n weapons.calc
     execute if score #t weapons.calc matches 0 at @s run function weapons:ability/focus/arcane_orb/pulse
+
+function weapons:ability/focus/arcane_orb/drag:
+    tag @e[distance=0.6..(ORB_REACH * REACH_MOST), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.in_reach
+    ranged(ORB_REACH, "weapons.dragged")
+    execute as @e[tag=weapons.dragged]:
+        pull(ORB_PULL, 0.1, efficient=True)
+    tag @e[tag=weapons.dragged] remove weapons.dragged
 
 function weapons:ability/focus/arcane_orb/pulse:
     around(ORB_REACH)
@@ -412,7 +477,7 @@ function weapons:ability/focus/smite/light:
         vfx("sigil", "gold", kind="ground", size=3.0, ticks=2)
     function weapons:node/focus/lantern/light
     function weapons:node/focus/luminary/giving
-    allies(SMITE_ALLY)
+    allies(SMITE_ALLY, spell=True)
     execute as @e[tag=weapons.ally, sort=nearest, limit=1] at @s:
         heal_share(SMITE_HEAL, efficient=True)
         execute positioned ~ ~1 ~:
@@ -447,7 +512,10 @@ function weapons:ability/focus/sanctuary/setup:
 # every tick: a projectile nobody of the players shot does not enter; every second the allies
 # of its owner in it heal
 function weapons:ability/focus/sanctuary/tick:
-    execute as @e[type=#minecraft:impact_projectiles, distance=..(SANCTUARY_STOP)] unless function weapons:ability/focus/sanctuary/friendly at @s run function weapons:ability/focus/sanctuary/stopped
+    tag @e[type=#minecraft:impact_projectiles, distance=..(SANCTUARY_STOP * REACH_MOST)] add weapons.in_reach
+    ranged(SANCTUARY_STOP, "weapons.stopping", seen=False)
+    execute as @e[tag=weapons.stopping] unless function weapons:ability/focus/sanctuary/friendly at @s run function weapons:ability/focus/sanctuary/stopped
+    tag @e[tag=weapons.stopping] remove weapons.stopping
     dots("gold", 1, 1.6, 0.4)
     # a few golden specks drift in the dome of light while the sanctuary stands
     dots("gold", 3, 1.8, 2.5, high=1.0)
@@ -473,7 +541,7 @@ function weapons:ability/focus/sanctuary/stopped:
 # as its owner, at the sanctuary
 function weapons:ability/focus/sanctuary/mend:
     function weapons:node/focus/luminary/giving
-    allies(SANCTUARY_REACH)
+    allies(SANCTUARY_REACH, spell=True)
     execute as @e[tag=weapons.ally] at @s:
         heal_share(SANCTUARY_HEAL, efficient=True)
         execute positioned ~ ~1 ~:
@@ -514,11 +582,15 @@ function weapons:ability/focus/divine_ire/beam:
     execute if score #s.factor weapons.calc matches ..(IRE_LEAST - 1) run scoreboard players set #s.factor weapons.calc IRE_LEAST
     reach("line_25")
     function weapons:combat/strike
+    # the allies on the beam, up to the first block that is not a space (it stops there, as
+    # the beam's hit does)
     tag @s add weapons.self
+    scoreboard players set #blocked weapons.calc 0
     for step in range(1, 26):
         BEAM_STEP = step
-        execute anchored eyes positioned ^ ^ ^BEAM_STEP positioned ~-1 ~-1.5 ~-1 run tag @a[dx=1, dy=1, dz=1, tag=!weapons.self, gamemode=!spectator] add weapons.ally
-        execute anchored eyes positioned ^ ^ ^BEAM_STEP positioned ~-1 ~-1.5 ~-1 run tag @e[dx=1, dy=1, dz=1, tag=weapons.companion] add weapons.ally
+        execute anchored eyes positioned ^ ^ ^BEAM_STEP unless predicate weapons:free run scoreboard players set #blocked weapons.calc 1
+        execute unless score #blocked weapons.calc matches 1 anchored eyes positioned ^ ^ ^BEAM_STEP positioned ~-1 ~-1.5 ~-1 run tag @a[dx=1, dy=1, dz=1, tag=!weapons.self, gamemode=!spectator] add weapons.ally
+        execute unless score #blocked weapons.calc matches 1 anchored eyes positioned ^ ^ ^BEAM_STEP positioned ~-1 ~-1.5 ~-1 run tag @e[dx=1, dy=1, dz=1, tag=weapons.companion] add weapons.ally
     tag @s remove weapons.self
     scoreboard players set #delta weapons.calc (IRE_HEAL * 20)
     scoreboard players operation #delta weapons.calc *= @s GATHERED
@@ -550,10 +622,12 @@ function weapons:ability/focus/divine_ire/mend:
 # ================================================================== ultimates
 # Cast with the node they need to be the ultimate in use and a full super (module
 # weapons:abilities ultimate). What each does (as the player, at their position):
-#   Meteor        where the player looks (METEOR_RANGE blocks at most) a meteor falls in 1.5 s:
-#                 500% to every enemy within 5 blocks, and the crater burns 8 s: 40% every
-#                 second to the enemies within 4 blocks of it
-#   Arcane Surge  for 8 s the cooldowns of the player's abilities go down three times as fast
+#   Meteor        where the player looks (METEOR_RANGE blocks at most) a meteor falls on the
+#                 ground under that point in 1.5 s, from METEOR_HEIGHT blocks or from under
+#                 a roof over it: it crashes on the first block or enemy it meets, 500% to
+#                 every enemy within 5 blocks, and the crater burns 8 s: 40% every second to
+#                 the enemies within 4 blocks of it
+#   Arcane Surge  for 8 s the spells of the player cost no mana
 #   Divine Hymn   held (6 s at most): every second a verse heals the player and every ally
 #                 within 10 blocks 6% of their max health, and deals 80% to every enemy within
 #                 10 blocks
@@ -578,34 +652,57 @@ CRATER = kind("focus/crater", tick="weapons:ability/focus/meteor/burn", setup="w
 function weapons:ability/focus/meteor/start:
     begin("focus_meteor")
 
+# where it falls: the ground under the point aimed at (FALL_DEPTH blocks down at most), marked
+# by a circle; the meteor is made there and rises to where it falls from (weapons:ability/focus/meteor/rock)
 function weapons:ability/focus/meteor/call:
     look(METEOR_RANGE)
+    scoreboard players set #drop weapons.calc FALL_DEPTH
+    execute as @e[tag=weapons.point, limit=1] at @s run function weapons:terrain/ground
     execute at @e[tag=weapons.point, limit=1]:
-        execute positioned ~ ~METEOR_HEIGHT ~:
-            spawn(METEOR, METEOR_FALL)
+        spawn(METEOR, METEOR_FALL)
         execute positioned ~ ~0.08 ~:
             vfx("circle", "fire", kind="ground", size=(METEOR_REACH * 2.0), frames=(0, 1, 2, 3), ticks=3, life=METEOR_FALL, hold=True)
         impact("magic", 2)
     function weapons:ability/look/done
     playsound minecraft:entity.blaze.shoot player @a ~ ~ ~ 1 0.5
 
+# As the new meteor, on the ground where it falls: up METEOR_HEIGHT blocks, or less under a
+# block over the ground (a roof, a tree, the ceiling of a cave); its life is the fall from
+# there at METEOR_STEP blocks a tick, a tick at least
+METEOR_HALVES = METEOR_HEIGHT * 2
 function weapons:ability/focus/meteor/rock:
     model("meteor", 1.5, True)
+    rise(METEOR_HEIGHT)
+    scoreboard players operation @s weapons.t.life = #rise weapons.calc
+    scoreboard players set #n weapons.calc METEOR_FALL
+    scoreboard players operation @s weapons.t.life *= #n weapons.calc
+    scoreboard players add @s weapons.t.life (METEOR_HALVES - 1)
+    scoreboard players set #n weapons.calc METEOR_HALVES
+    scoreboard players operation @s weapons.t.life /= #n weapons.calc
+    execute if score @s weapons.t.life matches ..0 run scoreboard players set @s weapons.t.life 1
 
-# every tick: down, burning
+# every tick: down, burning; an enemy it meets on the way stops it there
 function weapons:ability/focus/meteor/fall:
     tp @s ~ ~-METEOR_STEP ~ ~12 ~
     particle minecraft:flame ~ ~0.8 ~ 0.4 0.4 0.4 0.02 6 force
     particle minecraft:large_smoke ~ ~1.4 ~ 0.3 0.6 0.3 0.01 3 force
     execute if score @s weapons.t.age matches 1 run playsound minecraft:entity.ghast.shoot player @a ~ ~-10 ~ 1 0.5
+    execute at @s positioned ~-1 ~-1 ~-1 if entity @e[dx=1, dy=1, dz=1, type=!#weapons:not_target, type=!player, type=!minecraft:armor_stand, tag=!weapons.thing, tag=!weapons.companion] run return run function weapons:ability/focus/meteor/met
+    execute at @s positioned ~-1 ~-1 ~-1 if entity @e[dx=1, dy=1, dz=1, type=minecraft:armor_stand, tag=weapons.dummy] run function weapons:ability/focus/meteor/met
 
-# on the ground: the impact, then the crater
+function weapons:ability/focus/meteor/met:
+    tag @s add weapons.met
+    finish()
+
+# where its fall ends: the impact, then the crater; on the ground, onto its top (a slab, a
+# carpet); on an enemy, where it met it
 function weapons:ability/focus/meteor/impact:
-    settle()
+    execute unless entity @s[tag=weapons.met]:
+        settle()
     execute at @s run function weapons:ability/focus/meteor/crash
 
 function weapons:ability/focus/meteor/crash:
-    tag @e[distance=..(METEOR_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+    around(METEOR_REACH)
     thing_hit(METEOR_FACTOR)
     vfx("burst", "fire", size=7.0)
     execute positioned ~ ~0.08 ~:
@@ -620,8 +717,10 @@ function weapons:ability/focus/meteor/crash:
 function weapons:ability/focus/meteor/crater:
     spawn(CRATER, CRATER_TICKS)
 
-# as the new crater: the cracked ground, for its whole life
+# as the new crater: on the ground (the meteor may have crashed on an enemy over it), the
+# cracked ground, for its whole life
 function weapons:ability/focus/meteor/cracked:
+    settle()
     dress_cracks("fire", kind="ground", size=(CRATER_REACH * 2.0), frames=(0, 1, 2), ticks=3, hold=True, forever=True, offset=(0.0, 0.08, 0.0))
 
 # every tick: flames; every CRATER_EVERY ticks the enemies on it burn
@@ -632,8 +731,17 @@ function weapons:ability/focus/meteor/burn:
     scoreboard players set #n weapons.calc CRATER_EVERY
     scoreboard players operation #t weapons.calc %= #n weapons.calc
     execute unless score #t weapons.calc matches 0 run return 0
-    tag @e[distance=..(CRATER_REACH), type=!#weapons:not_target, type=!player, tag=!weapons.thing] add weapons.target
+    # the enemies within its reach (grown by Fuel: weapons:node/focus/fuel/wider), further with
+    # the Spell Range of its owner, that it sees
+    tag @e[distance=..(CRATER_REACH * REACH_MOST), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.in_reach
+    scoreboard players set #reach weapons.calc (CRATER_REACH * 1000)
     execute if score @s weapons.a.fuel_wider matches 1.. run function weapons:node/focus/fuel/wider
+    function weapons:ability/range/caster
+    function weapons:ability/ranged/far
+    tag @e[tag=weapons.in_reach] remove weapons.in_reach
+    sight("weapons.ranged")
+    tag @e[tag=weapons.ranged] add weapons.target
+    tag @e[tag=weapons.ranged] remove weapons.ranged
     thing_hit(CRATER_FACTOR, away=False)
     execute at @e[tag=weapons.struck]:
         vfx("fire", "fire", kind="model", size=0.7, ticks=2)
@@ -687,7 +795,7 @@ function weapons:ability/focus/divine_hymn/sing:
     function weapons:node/focus/luminary/giving
     efficiency()
     heal_share(HYMN_HEAL, efficient=True)
-    allies(HYMN_REACH)
+    allies(HYMN_REACH, spell=True)
     tag @s remove weapons.ally
     execute as @e[tag=weapons.ally] at @s:
         heal_share(HYMN_HEAL, efficient=True)
