@@ -19,8 +19,9 @@ $$\text{hit} = (\text{base} + \sum \text{raw}) \times (1 + \sum \%) \times \text
   against an enemy of the element it beats. An enemy's element is the entity tag
   `weapons.element.<earth|thunder|water|fire|air|light|darkness>`; untagged enemies are neutral.
 - **A hit of anything but the main attack** (an ability, an ultimate, what they leave in the
-  world, a hit of a node) is a share of the weapon's damage per second, not of one hit
-  (**Decided** by the designer; the numbers **Proposed**: `weapons:combat/pace`,
+  world such as a ballista or a pet, a hit of a node such as Spiked Armour or Collateral) is a
+  share of the weapon's damage per second, not of one hit (**Decided** by the designer, and so
+  is which hits stay the main attack's, below; the numbers **Proposed**: `weapons:combat/pace`,
   `ability_pace` in `landryl/combat.py`): the hit × the weapon's hits per second / those of a
   Normal weapon. So 100% of an ability is the same for a slow weapon's big hit and a fast
   weapon's small one of the same DPS; a Normal weapon's abilities are as before. The weapon's

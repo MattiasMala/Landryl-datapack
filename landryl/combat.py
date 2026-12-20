@@ -71,7 +71,8 @@ def hits_label(tier: int) -> str:
 # ability is the hit of the weapon × the hits per second of its attack speed / those of
 # PACE_TIER. A slow weapon's big hit and a fast weapon's small one cast alike when their DPS is
 # the same. The weapon's own attack speed counts, not the Attack Speed sub effect, which stays a
-# bonus of the main attack (Proposed, to tune: weapons:combat/pace).
+# bonus of the main attack (Decided, and which hits stay the main attack's; PACE_TIER Proposed:
+# weapons:combat/pace).
 PACE_TIER = DEFAULT_TIER  # Normal: a Normal weapon's abilities deal the % of their text of its hit
 
 
@@ -268,7 +269,7 @@ def base_health(level: int) -> int:
     level = min(PLAYER_MAX_LEVEL, max(1, level))
     return BASE_HEALTH_FIRST + (level - 1) * (BASE_HEALTH_MAX - BASE_HEALTH_FIRST) // (PLAYER_MAX_LEVEL - 1)
 # Damage taken (docs/armour "Damage taken"; weapons:health/hurt): three reductions that multiply,
-# each with a bound of its own, so each keeps counting when another is high (Proposed, to tune):
+# each with a bound of its own, so each keeps counting when another is high (Decided, the bounds too):
 # the Defence skill points (SKILL_PASSIVE, 20% at the cap), the protection enchantments (vanilla
 # points × EPF_THOUSANDTHS, at most PROTECTION_CAP) and the element Defence against the element
 # of the hit (its percent, between ELEMENT_DEFENCE_LEAST and ELEMENT_DEFENCE_CAP: a negative one

@@ -344,7 +344,7 @@ Rules shared by the abilities, all **Proposed**:
     at most): an enemy behind a wall is spared, one behind a low wall with its eyes over it
     is not. Heals and the other help for allies around a point go through a thin wall, not a
     thick one (**Decided** by the designer): the same line, which may cross 1.5 blocks of what
-    is not a space in a row (`THIN_WALL`, **Proposed**): a wall one block thick, also met
+    is not a space in a row (`THIN_WALL`, **Decided** too): a wall one block thick, also met
     aslant. Kept apart by their texts: Snipe goes through walls up to 2 blocks thick,
     Clear Line lets the archer's shots through leaves, vines, fences and bars, the bounce of
     Refraction sees through glass, ice and water, the wall Battering Ram shakes hits the

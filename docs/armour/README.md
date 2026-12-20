@@ -73,7 +73,7 @@ damage × (1 − Defence skill) × (1 − protections) × (1 − element Defence
 ```
 
 Three reductions that multiply (**Decided** by the designer: Protection is one part of the
-formula, so the defences keep counting when it is high; the bounds **Proposed**). Each has a
+formula, so the defences keep counting when it is high; the bounds **Decided** too). Each has a
 bound of its own, and the three together leave at least 10% of the hit (`REDUCTION_CAP`,
 `landryl/combat.py`):
 
