@@ -6,7 +6,7 @@ not break a case."""
 import re
 from pathlib import Path
 
-from check_abilities import EVENTS, PLAIN, WEAPON, numbers, play, swing, named, things
+from check_abilities import PACED, EVENTS, PLAIN, WEAPON, numbers, play, swing, named, things
 from game.player import Game
 from game.report import check, near
 from game.world import Entity, snbt
@@ -187,7 +187,7 @@ def wall_ahead(game, z):
 
 
 def ricochet():
-    b, n = PLAIN["acies"], numbers("acies")
+    b, n = PACED["acies"], numbers("acies")
     thrown = 1 + EVENTS["acies_fan"][0]
     # a wall 4 blocks ahead: the middle knife comes back and hits the enemy behind the player
     game = play("acies", "ricochet", ["fan_of_knives"])

@@ -16,9 +16,15 @@ scoreboard players set #s.factor weapons.calc 2000
 scoreboard players set #s.push weapons.calc 0
 scoreboard players set #s.away weapons.calc 1
 execute as @a[tag=weapons.master, limit=1] run function weapons:combat/strike
+scoreboard players set #main weapons.calc 0
 execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/317
-execute positioned ~ ~0.08 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/318
-function weapons:impact/hit/10
+execute positioned ~ ~0.08 ~ run function weapons:ability/telum/blast_mine/blow/nested_execute_1
+function weapons:ability/range/caster
+execute if score #range weapons.calc matches ..83 run function weapons:impact/hit/10
+execute if score #range weapons.calc matches 84..116 run function weapons:impact/hit/11
+execute if score #range weapons.calc matches 117..149 run function weapons:impact/hit/12
+execute if score #range weapons.calc matches 150..183 run function weapons:impact/hit/13
+execute if score #range weapons.calc matches 184.. run function weapons:impact/hit/14
 tag @s add weapons.node.blown
 scoreboard players operation @s weapons.t.age = @s weapons.t.life
 execute as @a[tag=weapons.master, limit=1] run function weapons:node/telum/blasts/done

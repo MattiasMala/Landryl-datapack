@@ -1,2 +1,2 @@
-scoreboard players set #reach weapons.calc 5000
-function weapons:ability/ranged/far
+function weapons:ability/range/caster
+execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/far/209

@@ -7,7 +7,7 @@ import math
 import re
 from pathlib import Path
 
-from check_abilities import CRIT, EVENTS, PLAIN, WEAPON, amounts, effects_made, let_go, model_of, move_to, named, numbers, play, swing, taunts, things
+from check_abilities import PACED, CRIT, EVENTS, PLAIN, WEAPON, amounts, effects_made, let_go, model_of, move_to, named, numbers, play, swing, taunts, things
 from game.player import Game
 from game.report import check, near
 from landryl.abilities import MANA_REGEN, MANA_UNIT, ability_mana
@@ -209,7 +209,7 @@ def one_by_one():
 
 # =============================================================== Dark Pool
 def dark_pool():
-    b, n, c = PLAIN["acies"], numbers("acies"), node_numbers()
+    b, n, c = PACED["acies"], numbers("acies"), node_numbers()
     kill = 2 + EVENTS["acies_umbral"][0]  # the first cut of the blades, one tick after they rise
 
     game = play("acies", "umbral_blades", nodes=["dark_pool"])
@@ -304,9 +304,10 @@ def shadow_double_fights():
 
 # =============================================================== Shadow Double: the repeats
 def shadow_double_repeats():
-    b, n = PLAIN["acies"], numbers("acies")
+    b, n = PACED["acies"], numbers("acies")
     D = n["DOUBLE_FACTOR"]
-    dstab = b * D // 1000
+    dstab = b * D // 1000  # a stab it repeats of an ability of its owner
+    own = PLAIN["acies"] * D // 1000  # a stab of its own, at the rhythm of the main attack: one hit of the weapon
 
     # nothing of it without a double standing
     game = play("acies", "shadow_double")
@@ -372,7 +373,7 @@ def shadow_double_repeats():
             expected.append((sim_tick, b * (n["FLURRY_FACTOR"] // 2 * len(starts) * D // 1000) // 1000))
         wait = max(wait - 1, 0)
         if wait == 0:
-            expected.append((sim_tick, dstab))
+            expected.append((sim_tick, own))
             wait = interval
         if sim_tick in copies:
             expected.append((sim_tick, dstab))
@@ -410,7 +411,7 @@ def shadow_double_repeats():
     interval = cooldown_ticks()[game.score("weapons.speed_tier")]
     game.tick(count=2 * interval + 2)
     check("the double repeats Shadowstep: its next stab deals 150% of its usual, the one after is plain",
-          [amount for _, amount in hits_on(game, "prey")][:2], [b * (D * n["SHADOWSTEP_FACTOR"] // 1000) // 1000, dstab])
+          [amount for _, amount in hits_on(game, "prey")][:2], [PLAIN["acies"] * (D * n["SHADOWSTEP_FACTOR"] // 1000) // 1000, own])
 
     # Umbral Blades: blades of shadow circle the double for 6 s, 30% at its factor
     game = with_double()
@@ -435,7 +436,7 @@ def shadow_double_repeats():
     # the 8 s of the mark); each stab feeds the mark while the mark is on
     over = min(L + n["DOUBLE_TICKS"], T + n["SENTENCE_TICKS"] - 2)
     stabs = len(range(T + interval - 1, over + 1, interval))
-    sentence = (stabs * dstab) * n["SENTENCE_SHARE"] // 1000 * D // 1000
+    sentence = (stabs * own) * n["SENTENCE_SHARE"] // 1000 * D // 1000
     check("the double repeats Death Sentence: when its mark ends, the enemy takes 40% of what was dealt meanwhile, at its factor",
           (T + n["SENTENCE_TICKS"] - 1, sentence) in hits_on(game, "prey"), True)
 

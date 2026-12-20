@@ -8,4 +8,4 @@ function weapons:move/defaults
 scoreboard players set #cool weapons.calc 0
 function weapons:move/start/gladius_storm_spin
 playsound minecraft:item.trident.riptide_3 player @a ~ ~ ~ 0.7 1.4
-function weapons:impact/hit/23
+function weapons:impact/hit/39

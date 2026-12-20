@@ -1,5 +1,5 @@
-playsound minecraft:entity.generic.splash player @a ~ ~ ~ 0.8 0.9
-particle minecraft:splash ~ ~0.3 ~ 0.5 0.2 0.5 0.2 24 force
+playsound minecraft:entity.player.attack.crit player @a ~ ~ ~ 0.7 0.9
+particle minecraft:crit ~ ~1.0 ~ 0.3 0.4 0.3 0.3 6 force
 scoreboard players set #i.shake weapons.calc 35
 scoreboard players operation @a[distance=0.0..1.7] weapons.shake > #i.shake weapons.calc
 scoreboard players set #i.shake weapons.calc 21

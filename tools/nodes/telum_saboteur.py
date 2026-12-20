@@ -215,6 +215,15 @@ def salvage():
     game.world.set_score(ballista, "weapons.t.age", a["BALLISTA_TICKS"] - 2)
     game.tick(count=4)
     check("salvage: without the node no parts drop", things(game, "weapons.salvage"), [])
+    # a ballista torn down when one more than the most at a time is built is destroyed: its parts drop
+    for nodes, dropped in ((["salvage"], 1), ([], 0)):
+        game = play("telum", "ballista", nodes)
+        for _ in range(a["BALLISTA_MOST"] + 1):
+            game.world.set_score(game.player, "weapons.cd.telum.ballista", 0)
+            game.cast("ballista")
+            game.tick(count=20)
+        check(f"salvage: {'with' if nodes else 'without'} the node, a ballista destroyed by one more than the {a['BALLISTA_MOST']} at a time {'leaves its parts' if nodes else 'leaves nothing'}",
+              (len(things(game, "weapons.ballista")), len(things(game, "weapons.salvage"))), (a["BALLISTA_MOST"], dropped))
 
 
 CASES = [scorched_earth, blast_wave, demolitionist, chain_reaction, salvage]

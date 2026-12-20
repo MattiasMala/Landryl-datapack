@@ -142,6 +142,7 @@ function weapons:move/hasta/reap:
 # Trident Throw: a projectile with the hit of the weapon; the display follows it
 # (weapons:move/hasta/flying), then comes back by itself (weapons:move/hasta/returning)
 function weapons:move/hasta/throw:
+    scoreboard players set #main weapons.calc 1
     function weapons:combat/payload
     scoreboard players operation #s.factor weapons.calc = @s weapons.m.factor
     function weapons:move/scale

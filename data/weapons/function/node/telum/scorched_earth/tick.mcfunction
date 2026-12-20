@@ -17,4 +17,5 @@ tag @e[tag=weapons.ranged] remove weapons.ranged
 scoreboard players set #s.factor weapons.calc 150
 scoreboard players set #s.push weapons.calc 0
 execute as @a[tag=weapons.master, limit=1] run function weapons:combat/strike
+scoreboard players set #main weapons.calc 0
 execute at @e[tag=weapons.struck] positioned ~ ~0.4 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/339

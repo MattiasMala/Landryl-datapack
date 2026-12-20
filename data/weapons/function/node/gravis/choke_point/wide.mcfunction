@@ -7,5 +7,6 @@ tag @e[tag=weapons.unseen] remove weapons.unseen
 tag @e[tag=weapons.struck, tag=weapons.target] remove weapons.target
 execute rotated ~ 0 positioned ^ ^ ^1000 run tag @e[tag=weapons.target, distance=1000..] remove weapons.target
 execute unless entity @e[tag=weapons.target] run return 0
+scoreboard players set #main weapons.calc 1
 function weapons:combat/strike
 execute at @e[tag=weapons.struck] positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/230

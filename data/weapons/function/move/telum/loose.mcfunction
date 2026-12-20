@@ -1,3 +1,4 @@
+scoreboard players set #main weapons.calc 1
 function weapons:combat/payload
 scoreboard players set #p.arrow weapons.calc 1
 scoreboard players operation #s.factor weapons.calc = @s weapons.m.factor

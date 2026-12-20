@@ -27,6 +27,7 @@ scoreboard players operation #p.pet weapons.calc = @s weapons.p.pet
 scoreboard players operation #p.image weapons.calc = @s weapons.p.image
 scoreboard players operation #p.clear weapons.calc = @s weapons.p.clear
 scoreboard players operation #p.deflect weapons.calc = @s weapons.p.deflect
+scoreboard players operation #p.main weapons.calc = @s weapons.p.main
 scoreboard players operation #p.earth weapons.calc = @s weapons.p.earth
 scoreboard players operation #p.thunder weapons.calc = @s weapons.p.thunder
 scoreboard players operation #p.water weapons.calc = @s weapons.p.water

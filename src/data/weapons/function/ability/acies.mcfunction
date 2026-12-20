@@ -23,9 +23,10 @@
 #                    or, with none, the way its owner looks, every hit of it at DOUBLE_FACTOR,
 #                    its effects the player's own in the shadow palette (the double repeats,
 #                    end of this file)
-#   Umbral Blades    for 6 s the enemies within 2 blocks take 30% twice a second
+#   Umbral Blades    for 6 s (longer with Spell Duration) the enemies within 2 blocks take 30%
+#                    twice a second
 # The numbers the texts do not give are choices to tune.
-from weapons:abilities import ability, around, begin, channel, counter, hit, hold, hook, kind, launch, look, panel, reach, shot, spawn, timer
+from weapons:abilities import ability, around, begin, boost, channel, counter, hit, hold, hook, kind, lasting, launch, look, panel, reach, shot, spawn, timer
 from weapons:abilities import CAST, nearest, thing_hit
 from weapons:vfx import dress, vfx
 from weapons:impact import impact
@@ -358,8 +359,9 @@ hook("empower", "weapons:ability/acies/shadowstep/strike", SHADOWSTEP)
 
 function weapons:ability/acies/shadowstep/strike:
     execute unless entity @e[tag=weapons.target] run return 0
-    scoreboard players set #t weapons.calc SHADOWSTEP_FACTOR
-    scoreboard players operation #s.factor weapons.calc *= #t weapons.calc
+    # 50% more; what it adds grows with Spell Efficiency (module weapons:abilities boost)
+    boost(SHADOWSTEP_FACTOR)
+    scoreboard players operation #s.factor weapons.calc *= #boost weapons.calc
     scoreboard players operation #s.factor weapons.calc /= #thousand weapons.calc
     scoreboard players set @s SHADOWSTEP 0
     execute at @e[tag=weapons.target, limit=1] positioned ~ ~1 ~:
@@ -515,8 +517,10 @@ function weapons:ability/acies/shadow_double/stab_hit:
     scoreboard players set @s DOUBLE_ACTING 0
     execute if score #s.count weapons.calc matches 1.. as @e[tag=weapons.copying, tag=weapons.double, limit=1] if score @s DOUBLE_STEPPED matches 1.. run function weapons:ability/acies/shadow_double/stepped
 
-# the same, with the image's own needle: its stabs of its own and the copied main-attack stabs
+# the same, with the image's own needle: its stabs of its own and the copied main-attack stabs,
+# at the pace of the main attack: hits of the main attack (#main, weapons:combat/payload)
 function weapons:ability/acies/shadow_double/stab:
+    scoreboard players set #main weapons.calc 1
     function weapons:ability/acies/shadow_double/stab_hit
     execute positioned ~ ~1.2 ~:
         vfx("thrust", "shadow", kind="beam", size=0.4, length=2.6, ticks=1)
@@ -548,13 +552,23 @@ function weapons:ability/acies/shadow_double/mark_image:
 
 # ------------------------------------------------------------------ Umbral Blades
 ability("acies", "umbral_blades")
-UMBRAL = timer("umbral", each="weapons:ability/acies/umbral_blades/turn")  # ticks the blades still circle
+UMBRAL = timer("umbral", each="weapons:ability/acies/umbral_blades/turn", end="weapons:ability/acies/umbral_blades/over")  # ticks the blades still circle
+
+
+# How long the blades circle, for the player who casts: UMBRAL_TICKS × their Spell Duration
+# (#t.life), whole cuts (UMBRAL_EVERY ticks each, one at least): the first cut is at once
+def umbral_lasting():
+    lasting(UMBRAL_TICKS)
+    scoreboard players set #n weapons.calc UMBRAL_EVERY
+    scoreboard players operation #t.life weapons.calc /= #n weapons.calc
+    execute if score #t.life weapons.calc matches ..0 run scoreboard players set #t.life weapons.calc 1
+    scoreboard players operation #t.life weapons.calc *= #n weapons.calc
 
 
 # The blades of shadow: on the player they follow them, on the double they ride it at the
 # same height of the body.
 def umbral_raise_fx(palette, blades_follow, blades_offset, blades_label):
-    vfx("blades", palette, kind="ground", size=4.6, frames=(0, 1), ticks=3, life=UMBRAL_TICKS, spin=24, follow=blades_follow, offset=blades_offset, label=blades_label)
+    vfx("blades", palette, kind="ground", size=4.6, frames=(0, 1), ticks=3, forever=True, spin=24, follow=blades_follow, offset=blades_offset, label=blades_label)
     playsound minecraft:item.trident.riptide_1 player @a ~ ~ ~ 0.5 1.7
     impact("dark", 1)
 
@@ -570,10 +584,15 @@ function weapons:ability/acies/umbral_blades/start:
     begin("acies_umbral")
 
 function weapons:ability/acies/umbral_blades/raise:
-    scoreboard players set @s UMBRAL UMBRAL_TICKS
+    umbral_lasting()
+    scoreboard players operation @s UMBRAL = #t.life weapons.calc
+    function weapons:ability/acies/umbral_blades/over
+    umbral_raise_fx("shadow", "owner", (0.0, 0.9, 0.0), "weapons.umbral")
+
+# the blades of the player go (a new cast, or the last tick of the old one)
+function weapons:ability/acies/umbral_blades/over:
     scoreboard players operation #owner weapons.calc = @s weapons.pid
     execute as @e[type=minecraft:item_display, tag=weapons.umbral] if score @s weapons.vfx.owner = #owner weapons.calc run kill @s
-    umbral_raise_fx("shadow", "owner", (0.0, 0.9, 0.0), "weapons.umbral")
 
 # every tick the blades circle: a cut every UMBRAL_EVERY ticks, the first at once
 function weapons:ability/acies/umbral_blades/turn:
@@ -1048,6 +1067,7 @@ function weapons:ability/acies/shadow_double/repeat/fan_throw:
 # nowhere to go, as the player's own cast); its next stab of its own carries the step
 function weapons:ability/acies/shadow_double/repeat/shadowstep:
     execute unless entity @e[tag=weapons.mirror] run return 0
+    boost(SHADOWSTEP_FACTOR)
     execute as @e[tag=weapons.mirroring, limit=1] at @s run function weapons:ability/acies/shadow_double/repeat/step
 
 # as the double, at it: behind its mirror when a body two blocks tall could go there in a
@@ -1068,27 +1088,33 @@ function weapons:ability/acies/shadow_double/repeat/step:
         playsound minecraft:entity.enderman.teleport player @a ~ ~ ~ 0.5 1.6
         impact("dark", 1, shake=0)
 
-# as the double: its next stab deals SHADOWSTEP_FACTOR of its usual one
+# as the double: its next stab deals SHADOWSTEP_FACTOR of its usual one, grown by the Spell
+# Efficiency of its owner (#boost, weapons:ability/acies/shadow_double/repeat/shadowstep)
 function weapons:ability/acies/shadow_double/repeat/stepping:
     scoreboard players set @s DOUBLE_STEPPED 1
-    scoreboard players set @s IMAGE_FACTOR (DOUBLE_FACTOR * SHADOWSTEP_FACTOR // 1000)
+    scoreboard players set @s IMAGE_FACTOR DOUBLE_FACTOR
+    scoreboard players operation @s IMAGE_FACTOR *= #boost weapons.calc
+    scoreboard players operation @s IMAGE_FACTOR /= #thousand weapons.calc
 
-# --- Umbral Blades: blades of shadow circle the double for UMBRAL_TICKS
+# --- Umbral Blades: blades of shadow circle the double as long as the player's
 # (weapons:ability/acies/shadow_double/umbral, run by the double's tick)
 function weapons:ability/acies/shadow_double/repeat/umbral_blades:
+    umbral_lasting()
     execute as @e[tag=weapons.mirroring, limit=1] at @s run function weapons:ability/acies/shadow_double/repeat/umbral_raise
 
 # as the double: its old blades go, the new ones ride it at the height they have on the player
 function weapons:ability/acies/shadow_double/repeat/umbral_raise:
-    scoreboard players set @s DOUBLE_UMBRAL UMBRAL_TICKS
+    scoreboard players operation @s DOUBLE_UMBRAL = #t.life weapons.calc
     image_plays("acies_umbral")
     execute on passengers run kill @s[tag=weapons.d_umbral]
     umbral_raise_fx("shadow", "ride", (0.0, 0.9 - DOUBLE_RIDE, 0.0), "weapons.d_umbral")
 
-# as the double, a tick its blades of shadow circle: a cut every UMBRAL_EVERY ticks
+# as the double, a tick its blades of shadow circle: a cut every UMBRAL_EVERY ticks; after the
+# last one its blades go
 function weapons:ability/acies/shadow_double/umbral:
     scoreboard players operation #t weapons.calc = @s DOUBLE_UMBRAL
     scoreboard players remove @s DOUBLE_UMBRAL 1
+    execute if score @s DOUBLE_UMBRAL matches ..0 on passengers run kill @s[tag=weapons.d_umbral]
     scoreboard players set #n weapons.calc UMBRAL_EVERY
     scoreboard players operation #t weapons.calc %= #n weapons.calc
     execute unless score #t weapons.calc matches 0 run return 0

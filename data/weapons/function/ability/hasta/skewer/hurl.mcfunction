@@ -10,4 +10,4 @@ function weapons:ability/range/flight
 execute anchored eyes positioned ^ ^ ^0.3 rotated ~ ~ summon minecraft:item_display run function weapons:ability/shot/272
 execute anchored eyes positioned ^ ^ ^1.5 run function weapons:ability/hasta/skewer/hurl/nested_execute_0
 playsound minecraft:item.trident.throw player @a ~ ~ ~ 1 0.7
-function weapons:impact/hit/40
+function weapons:impact/hit/72

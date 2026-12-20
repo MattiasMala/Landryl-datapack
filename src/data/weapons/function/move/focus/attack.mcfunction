@@ -116,6 +116,7 @@ function weapons:move/focus/pick:
 # --- what the moves do (as the player, at their position)
 # what a bolt of this move carries
 function weapons:move/focus/load:
+    scoreboard players set #main weapons.calc 1
     function weapons:combat/payload
     scoreboard players operation #s.factor weapons.calc = @s weapons.m.factor
     execute if score @s weapons.m.flag matches 1 run function weapons:move/focus/ring
@@ -161,6 +162,7 @@ function weapons:move/focus/volley:
     execute unless score @s weapons.barrage matches 1.. run return 0
     scoreboard players remove @s weapons.barrage 1
     function weapons:move/focus/charges
+    scoreboard players set #main weapons.calc 1
     function weapons:combat/payload
     scoreboard players set #s.factor weapons.calc BARRAGE_FACTOR
     function weapons:move/scale

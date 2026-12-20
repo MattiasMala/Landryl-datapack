@@ -18,12 +18,18 @@
 #   wake(sprite, palette, ...)                        the value of the option `wake` of an effect
 #                                                     that flies: what it leaves where it is,
 #                                                     every tick
+# vfx(), dress(), cracks() and dress_cracks() with reach=True: the effect is drawn the Spell
+# Range of who casts times its size (a ring, a circle or cracks as wide as an area that reaches
+# further): weapons:ability/range/caster, then weapons:vfx/reach.
 # (the options are the fields of landryl.vfx.Effect). make_vfx(), run by weapons:load once every
 # function that asks for effects is compiled, generates for the effects in use
 #   weapons:vfx/new/<n>    as a new display: becomes effect n
 #   weapons:vfx/set/<n>    as a display: takes the look and the animation of effect n
 #   weapons:vfx/run/<p>    as an effect display, every tick: its animation
 #   weapons:vfx/tick       as an effect display, every tick: runs its animation
+#   weapons:vfx/far/<n>    as a new display: becomes effect n, as wide as #range says
+#   weapons:vfx/reach      as an effect display: #range percent of its size
+#   weapons:vfx/times      as an effect display: #vfx.times thousandths of its size
 #   item modifiers weapons:vfx/frame_<n>, predicate weapons:riding
 #   the files of the resource pack (landryl.vfx.VfxAssets) and previews/vfx.png
 from beet import ItemModifier, Predicate
@@ -34,6 +40,8 @@ from weapons:forge import ASSETS, PREVIEWS
 EFFECTS = []
 # numbers of the effects made as new displays (the others only dress an existing one)
 SUMMONED = []
+# numbers of the effects also made as wide as the Spell Range of who casts (reach=True)
+REACHED = []
 VFX_ASSETS = VfxAssets(ASSETS.folder)
 
 
@@ -60,29 +68,40 @@ def wake(sprite, palette=None, **options):
     return Effect(sprite, palette, **options)
 
 
-def vfx(sprite, palette=None, **options):
+def vfx(sprite, palette=None, reach=False, **options):
     """A new effect at the position and with the rotation of the command. One that follows
     (follow="owner" or "turn") is asked for by the player it follows; one that rides
-    (follow="ride") by the entity it rides."""
+    (follow="ride") by the entity it rides. `reach`: as wide as the Spell Range of who casts
+    makes it (the player running the command, the owner of a thing or of a hit)."""
     NUMBER = effect_number(sprite, palette, options)
     if NUMBER not in SUMMONED:
         SUMMONED.append(NUMBER)
+    NEW = f"weapons:vfx/new/{NUMBER}"
+    if reach:
+        if NUMBER not in REACHED:
+            REACHED.append(NUMBER)
+        NEW = f"weapons:vfx/far/{NUMBER}"
+        function weapons:ability/range/caster
     FOLLOWS = EFFECTS[NUMBER - 1].follow
     if FOLLOWS == "owner" or FOLLOWS == "turn":
         scoreboard players operation #vfx.owner weapons.calc = @s weapons.pid
     if FOLLOWS == "ride":
         tag @s add weapons.vfx_mount
     # not when the option of the world says no display is made only to be seen (landryl/vfx.py DISPLAYS)
-    execute unless score DISPLAYS OPTIONS matches 0 summon minecraft:item_display run function f"weapons:vfx/new/{NUMBER}"
+    execute unless score DISPLAYS OPTIONS matches 0 summon minecraft:item_display run function NEW
     if FOLLOWS == "ride":
         tag @s remove weapons.vfx_mount
 
 
-def dress(sprite, palette=None, **options):
+def dress(sprite, palette=None, reach=False, **options):
     """The item display running the command takes the look and the animation of an effect; it
-    keeps its place and its rotation."""
+    keeps its place and its rotation. `reach`: as wide as the Spell Range of its owner makes it
+    (a thing an ability left: weapons.t.owner)."""
     NUMBER = effect_number(sprite, palette, options)
     function f"weapons:vfx/set/{NUMBER}"
+    if reach:
+        function weapons:ability/range/caster
+        function weapons:vfx/reach
 
 
 def model(name, scale=1.0, glow=False):
@@ -119,31 +138,41 @@ CRACKS = ("crack", "crack_b", "crack_c")
 QUARTER_TURNS = (0, 90, 180, -90)
 
 
-def cracks(palette, **options):
+def cracks(palette, reach=False, **options):
     """Cracks at the position of the command: vfx() with one of the sprites of CRACKS by
     chance. Flat on the ground (kind="ground") they are also turned by a quarter turn or
-    more by chance."""
+    more by chance. `reach`: as vfx()."""
     turns = (0,)
     if options.get("kind") == "ground":
         turns = QUARTER_TURNS
+    if reach:
+        function weapons:ability/range/caster
     execute store result score #vfx.pick weapons.calc run random value 0..(len(CRACKS) * len(turns) - 1)
     for cracks_index, cracks_sprite in enumerate(CRACKS):
         CRACKS_NUMBER = effect_number(cracks_sprite, palette, options)
         if CRACKS_NUMBER not in SUMMONED:
             SUMMONED.append(CRACKS_NUMBER)
+        CRACKS_NEW = f"weapons:vfx/new/{CRACKS_NUMBER}"
+        if reach:
+            if CRACKS_NUMBER not in REACHED:
+                REACHED.append(CRACKS_NUMBER)
+            CRACKS_NEW = f"weapons:vfx/far/{CRACKS_NUMBER}"
         for cracks_turn_index, cracks_turn in enumerate(turns):
             CRACKS_PICK = cracks_index * len(turns) + cracks_turn_index
             CRACKS_TURN = cracks_turn
-            execute if score #vfx.pick weapons.calc matches (CRACKS_PICK) unless score DISPLAYS OPTIONS matches 0 rotated ~CRACKS_TURN ~ summon minecraft:item_display run function f"weapons:vfx/new/{CRACKS_NUMBER}"
+            execute if score #vfx.pick weapons.calc matches (CRACKS_PICK) unless score DISPLAYS OPTIONS matches 0 rotated ~CRACKS_TURN ~ summon minecraft:item_display run function CRACKS_NEW
 
 
-def dress_cracks(palette, **options):
+def dress_cracks(palette, reach=False, **options):
     """The item display running the command becomes cracks: dress() with one of the sprites
-    of CRACKS by chance."""
+    of CRACKS by chance. `reach`: as dress()."""
     execute store result score #vfx.pick weapons.calc run random value 0..(len(CRACKS) - 1)
     for dressed_index, dressed_sprite in enumerate(CRACKS):
         DRESSED_NUMBER = effect_number(dressed_sprite, palette, options)
         execute if score #vfx.pick weapons.calc matches (dressed_index) run function f"weapons:vfx/set/{DRESSED_NUMBER}"
+    if reach:
+        function weapons:ability/range/caster
+        function weapons:vfx/reach
 
 
 def make_vfx():
@@ -178,6 +207,34 @@ def make_vfx():
                 else:
                     tp @s ~ ~ ~ ~ ~
                 function f"weapons:vfx/set/{NUMBER}"
+        if NUMBER in REACHED:
+            function f"weapons:vfx/far/{NUMBER}":
+                function f"weapons:vfx/new/{NUMBER}"
+                function weapons:vfx/reach
+
+    # as an effect display: #range percent of its size (the Spell Range of who cast what it
+    # shows), or #vfx.times thousandths of it; of the size it grows to as well. Its offset
+    # grows with it: a model still stands on its place, a flat mark on the ground keeps a
+    # little over it.
+    function weapons:vfx/reach:
+        execute if score #range weapons.calc matches 100 run return 0
+        scoreboard players operation #vfx.times weapons.calc = #range weapons.calc
+        scoreboard players operation #vfx.times weapons.calc *= #ten weapons.calc
+        function weapons:vfx/times
+    function weapons:vfx/times:
+        for times_part in ("scale", "translation"):
+            for times_axis in range(3):
+                TIMES_PATH = f"transformation.{times_part}[{times_axis}]"
+                execute store result score #t weapons.calc run data get entity @s TIMES_PATH 10000
+                scoreboard players operation #t weapons.calc *= #vfx.times weapons.calc
+                scoreboard players operation #t weapons.calc /= #thousand weapons.calc
+                execute store result entity @s TIMES_PATH float 0.0001 run scoreboard players get #t weapons.calc
+                GROWN_PATH = f'item.components."minecraft:custom_data".grow.transformation.{times_part}[{times_axis}]'
+                execute if data entity @s GROWN_PATH:
+                    execute store result score #t weapons.calc run data get entity @s GROWN_PATH 10000
+                    scoreboard players operation #t weapons.calc *= #vfx.times weapons.calc
+                    scoreboard players operation #t weapons.calc /= #thousand weapons.calc
+                    execute store result entity @s GROWN_PATH float 0.0001 run scoreboard players get #t weapons.calc
 
     for program_index, program in enumerate(programs):
         PROGRAM = program_index + 1

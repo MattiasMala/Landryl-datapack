@@ -14,7 +14,7 @@
 #                      twice as far
 # Second Wind (a plain bonus to Life Steal) is read centrally, with the plain bonuses of
 # every tree. The numbers the texts do not give are choices to tune.
-from weapons:abilities import CAST, around, brand, hit, hook, mark, nearest, node, pull
+from weapons:abilities import CAST, around, brand, counter, hit, hook, mark, nearest, node, pull
 from weapons:vfx import cracks, vfx
 from weapons:impact import impact
 from weapons:terrain import crawl
@@ -40,6 +40,7 @@ def make_vanguard():
     COLLISION = node("gladius", "collision")
     COLLIDED = mark("collision_watch", each="weapons:node/gladius/collision/watch")
     COLLIDED_BY = f"{COLLIDED}.by"
+    COLLIDED_MAIN = counter("collision_main")  # on a watched enemy: 1 when a sweep of the main attack pushed it
 
     # after a melee hit of an attack: a sweep that pushes leaves the watch on who it struck
     hook("swing", "weapons:node/gladius/collision/swept", COLLISION)
@@ -51,6 +52,7 @@ def make_vanguard():
         execute unless score #s.count weapons.calc matches 1.. run return 0
         execute unless score #p.knockback weapons.calc matches 1.. run return 0
         brand(COLLIDED, COLLISION_TICKS)
+        scoreboard players operation @e[tag=weapons.struck] COLLIDED_MAIN = #p.main weapons.calc
 
     # Sweeping Edge pushes back: its sweep watches too
     append function weapons:ability/gladius/sweeping_edge/hit:
@@ -77,6 +79,8 @@ def make_vanguard():
         execute positioned ~ ~1 ~:
             vfx("burst", "fire", size=1.6)
         impact("slam", 1)
+        # the crash of a sweep of the main attack is of the main attack (weapons:combat/payload #main)
+        execute if score @s COLLIDED_MAIN matches 1 run scoreboard players set #main weapons.calc 1
         execute as @a[tag=weapons.pusher, limit=1]:
             hit(COLLISION_FACTOR)
         tag @a[tag=weapons.pusher] remove weapons.pusher
@@ -152,7 +156,7 @@ def make_vanguard():
             pull()
         tag @e[tag=weapons.vortex] remove weapons.vortex
         execute positioned ~ ~0.1 ~:
-            vfx("ring", "fire", kind="ground", size=14.0, ticks=1)
+            vfx("ring", "fire", kind="ground", size=14.0, ticks=1, reach=True)
         playsound minecraft:item.trident.riptide_1 player @a ~ ~ ~ 0.7 0.8
 
     # -------------------------------------------------------------- Unstoppable Force

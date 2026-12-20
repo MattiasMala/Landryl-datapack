@@ -4,7 +4,7 @@ texts do not give are read from src/data/weapons/module/nodes/gladius_vanguard.b
 import re
 from pathlib import Path
 
-from check_abilities import EVENTS, PLAIN, WEAPON, amounts, lay, named, numbers, play, raised, swing
+from check_abilities import PACED, EVENTS, PLAIN, WEAPON, amounts, lay, named, numbers, play, raised, swing
 from game.player import Game
 from game.report import check, near
 from game.world import Entity
@@ -83,7 +83,7 @@ def earthsplitter():
     game.cast("mortal_strike")
     game.tick(count=at)
     check("earthsplitter: the swept enemy takes 220% and 80%, the one 5 blocks out on the line takes 80%",
-          sorted(named(game.hits())), sorted([(at, "near", B * 2200 // 1000), (at, "near", B * 800 // 1000), (at, "far", B * 800 // 1000)]))
+          sorted(named(game.hits())), sorted([(at, "near", PACED["gladius"] * 2200 // 1000), (at, "near", PACED["gladius"] * 800 // 1000), (at, "far", PACED["gladius"] * 800 // 1000)]))
     check("earthsplitter: the ground is thrown up along the 6 blocks of the line (one of the heaps of a trench)",
           sorted(raised(game)) in [sorted((c.x, 63, c.z) for c in trench_columns(6, heap)) for heap in range(VARIANTS)], True)
 
@@ -134,7 +134,7 @@ def vortex():
     near("vortex: thrown towards the player and up", pulled, (0.0, 0.42, -0.84))
     check("vortex: an enemy beyond 7 blocks is not pulled", Game.motion(out), None)
     game.tick(count=at - 1)
-    check("vortex: the pull comes first, the hit lands on those within reach", named(game.hits()), [(at, "close", B * 1500 // 1000)])
+    check("vortex: the pull comes first, the hit lands on those within reach", named(game.hits()), [(at, "close", PACED["gladius"] * 1500 // 1000)])
 
     game = Game(WEAPON["gladius"], nodes=["vortex"])
     far = game.mob(0, 6, name="far")

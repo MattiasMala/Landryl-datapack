@@ -3,7 +3,7 @@
 with its numbers, and that nothing changes without the node."""
 import re
 
-from check_abilities import PLAIN, ROOT, WEAPON, amounts, move_to, named, numbers, play, swing
+from check_abilities import PACED, PLAIN, ROOT, WEAPON, amounts, move_to, named, numbers, play, swing
 from game.player import Game
 from game.report import check
 from game.world import Entity, snbt
@@ -33,7 +33,7 @@ def arrow_at(game, ahead, motion_z, owner=None):
 
 
 def battering_ram():
-    b = PLAIN["gravis"]
+    b = PACED["gravis"]
     nn = node_numbers()
     for with_node in (True, False):
         game = play("gravis", "bull_rush", nodes=["battering_ram"] if with_node else [])
@@ -146,7 +146,7 @@ def living_fortress():
 
 
 def spiked_armour():
-    b = PLAIN["gravis"]
+    b = PACED["gravis"]
     game = play("gravis", "spiked_armour")
     biter = game.mob(0, 1.5, name="biter")
     check("spiked armour: the melee blow still lands in full", game.hurt(biter), 100)

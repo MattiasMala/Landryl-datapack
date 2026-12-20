@@ -21,8 +21,9 @@
 #   Chain Reaction  a blast sets off the owner's other bombs (fuses) and mines within it, cuts
 #                   short the fuse of any primed TNT there, and lights the TNT blocks within
 #                   CHAIN_BLOCKS blocks of the centre
-#   Salvage         a ballista or a mine whose time runs out without blowing up leaves its
-#                   parts for 10 s; picked up, the next Ballista or Blast Mine starts with no
+#   Salvage         a ballista or a mine whose time runs out without blowing up, or that is
+#                   destroyed (torn down when one more than the most at a time is built),
+#                   leaves its parts for 10 s; picked up, the next Ballista or Blast Mine starts with no
 #                   cooldown (free = no cooldown and no mana; Ballista and Blast Mine cost
 #                   no mana, so the cooldown is all there is to forgive)
 # The numbers the texts do not give are choices to tune.
@@ -285,6 +286,14 @@ def make_saboteur():
         execute as @a[tag=weapons.master, limit=1] if score @s SALVAGE matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #salvage.on weapons.calc 1
         execute unless score #salvage.on weapons.calc matches 1 run return 0
         execute as @a[tag=weapons.master, limit=1] run function weapons:node/telum/salvage/drop
+
+    # as a ballista or a mine torn down when its owner builds one more than the most at a time
+    # (cap(), weapons:ability/telum/ballista/build and blast_mine/lay), at it: destroyed, it
+    # leaves its parts as one whose time ran out, when its owner has the node and a telum
+    # weapon in hand
+    function weapons:node/telum/salvage/torn:
+        scoreboard players operation #salvage.owner weapons.calc = @s weapons.t.owner
+        execute as @a if score @s weapons.pid = #salvage.owner weapons.calc if score @s SALVAGE matches 1.. if score @s weapons.attack matches (ATTACK) run function weapons:node/telum/salvage/drop
 
     # as the owner, at the thing that fell apart: the parts, for 10 s
     function weapons:node/telum/salvage/drop:

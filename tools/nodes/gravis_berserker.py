@@ -5,7 +5,7 @@ read from the module of the style (NODE)."""
 import re
 from pathlib import Path
 
-from check_abilities import EVENTS, PLAIN, WEAPON, named, numbers, play, swing, things
+from check_abilities import PACED, EVENTS, PLAIN, WEAPON, named, numbers, play, swing, things
 from game.player import Game
 from game.report import check
 
@@ -38,7 +38,7 @@ def leap_and_fall(height, nodes):
 
 
 def tremor():
-    b, n = PLAIN["gravis"], numbers("gravis")
+    b, n = PACED["gravis"], numbers("gravis")
     slam = b * n["LEAP_FACTOR"] // 1000
     game = leap_and_fall(8, ["tremor"])  # a fall of 8 blocks: 4 blocks wider, reach 7
     check("tremor: fallen 8 blocks, the slam is 4 blocks wider", sorted((name, amount) for _, name, amount in named(game.hits())),
@@ -178,7 +178,7 @@ def thrown_enemy(nodes):
 
 
 def collateral():
-    b = PLAIN["gravis"]
+    b = PACED["gravis"]
     crash = b * NODE["COLLATERAL_FACTOR"] // 1000
 
     # a wall behind the thrown enemy: it takes 100% itself

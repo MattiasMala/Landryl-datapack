@@ -6,4 +6,4 @@ execute unless score #displays weapons.option matches 0 summon minecraft:item_di
 execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/107
 playsound minecraft:block.beacon.power_select player @a ~ ~ ~ 1 1.4
 playsound minecraft:entity.illusioner.cast_spell player @a ~ ~ ~ 1 1.2
-function weapons:impact/hit/17
+function weapons:impact/hit/32

@@ -1,4 +1,4 @@
-scoreboard players set @s weapons.a.double_umbral 120
+scoreboard players operation @s weapons.a.double_umbral = #t.life weapons.calc
 scoreboard players set @s weapons.move 16
 scoreboard players set @s weapons.move_t 0
 scoreboard players set @s weapons.body_t 11

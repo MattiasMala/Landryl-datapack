@@ -142,7 +142,7 @@ def make_lancer():
         execute unless score @s weapons.attack matches (ATTACK) run return 0
         around(VAULT_LAND)
         execute unless entity @e[tag=weapons.target] run return 0
-        hit(VAULT_FACTOR)
+        hit(VAULT_FACTOR, main=True)
         impact("thrust", 1, shake=0)
         execute positioned ~ ~0.5 ~:
             vfx("burst", "nature", size=2.0)

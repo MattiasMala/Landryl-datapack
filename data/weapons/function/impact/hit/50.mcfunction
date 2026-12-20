@@ -1,11 +1,8 @@
-playsound minecraft:item.mace.smash_ground_heavy player @a ~ ~ ~ 1.0 0.8
-playsound minecraft:entity.generic.explode player @a ~ ~ ~ 0.5 0.6
-particle minecraft:dust_plume ~ ~0.2 ~ 1.5 0.1 1.5 0.03 24 force
-particle minecraft:explosion ~ ~0.5 ~ 0.0 0.0 0.0 0.0 1 force
-execute unless score #displays weapons.option matches 0 rotated ~ 0 align xyz positioned ~0.5 ~ ~0.5 run function weapons:impact/ground/5
-scoreboard players set #i.shake weapons.calc 60
-scoreboard players operation @a[distance=0.0..4.0] weapons.shake > #i.shake weapons.calc
-scoreboard players set #i.shake weapons.calc 36
-scoreboard players operation @a[distance=4.0..8.0] weapons.shake > #i.shake weapons.calc
-scoreboard players set #i.shake weapons.calc 18
-scoreboard players operation @a[distance=8.0..12.0] weapons.shake > #i.shake weapons.calc
+playsound minecraft:item.mace.smash_ground player @a ~ ~ ~ 0.8 0.9
+particle minecraft:dust_plume ~ ~0.2 ~ 0.6 0.1 0.6 0.02 8 force
+scoreboard players set #i.shake weapons.calc 35
+scoreboard players operation @a[distance=0.0..1.7] weapons.shake > #i.shake weapons.calc
+scoreboard players set #i.shake weapons.calc 21
+scoreboard players operation @a[distance=1.7..3.3] weapons.shake > #i.shake weapons.calc
+scoreboard players set #i.shake weapons.calc 10
+scoreboard players operation @a[distance=3.3..5.0] weapons.shake > #i.shake weapons.calc

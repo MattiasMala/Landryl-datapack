@@ -2,14 +2,22 @@
 # landryl/combat.py PROJECTILE_PARAMS), for a projectile (weapons:combat/projectile/new) or for the
 # entities of a melee area (weapons:move/strike). Damage formula and numbers: landryl/combat.py.
 # Scores in thousandths (1000 = ×1). #force_crit 1: the hit is a critical hit (then back to 0).
+# #main 1: a hit of the main attack (set by its move just before, then back to 0): with
+# Sharpness and Power, one hit of the weapon. Any other hit (an ability, an ultimate, what they
+# leave, a node) has neither and is a share of the weapon's damage per second (weapons:combat/pace).
 from landryl.combat import FIRE_ASPECT_TICKS_PER_LEVEL, FLAME_TICKS, PROJECTILE_LIFE, PROJECTILE_STEPS, TYPE_BONUS_PER_LEVEL
 from landryl.identifications import BASE_ELEMENTS
 
 # --- damage of this hit (weapons:combat/damage, from the player's scores)
 function weapons:combat/inputs/player
+execute unless score #main weapons.calc matches 1 run scoreboard players set #in.sharp weapons.calc 0
 scoreboard players set #mode weapons.calc 0
 function weapons:combat/damage
 scoreboard players set #force_crit weapons.calc 0
+execute unless score #main weapons.calc matches 1 run function weapons:combat/pace
+scoreboard players set #p.main weapons.calc 0
+execute if score #main weapons.calc matches 1 run scoreboard players set #p.main weapons.calc 1
+scoreboard players set #main weapons.calc 0
 
 # --- what the hit carries
 scoreboard players operation #p.owner weapons.calc = @s weapons.pid

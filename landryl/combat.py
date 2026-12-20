@@ -7,7 +7,10 @@ Main attack damage of one damage type (docs/combat/README.md):
     × critical hit (×1.5 + Critical Damage Bonus, chance = Critical Rate, at most 85%)
     × type multiplier (per piece of that type worn, weapon included: Elemental +2%, Light +3%,
       Darkness +4%)
-Elemental takes the raw and % of the five base elements together.
+Elemental takes the raw and % of the five base elements together. Sharpness and Power count on
+the main attack only. Any other hit (an ability, an ultimate, what they leave in the world, a
+hit of a node) is a share of the weapon's damage per second: the hit × ability_pace() of the
+weapon's attack speed, without Sharpness and Power.
 Then, at the hit, the element wheel: each base element part of the hit gets +2% per piece
 holding that element against an enemy of the element it beats (entity tag
 weapons.element.<element>; untagged enemies are neutral).
@@ -25,8 +28,9 @@ __all__ = [
     "KNOCKBACK_PER_LEVEL", "CRIT_BASE", "CRIT_RATE_CAP", "TYPE_BONUS", "WHEEL_BONUS", "WEAPON_PIECES",
     "PROJECTILE_STEP", "PROJECTILE_STEPS", "PROJECTILE_MAX_STEPS", "PROJECTILE_LIFE", "CHEST_DROP", "DUMMY_IDLE_TICKS",
     "PROJECTILE_PARAMS", "PHASE_THICKNESS", "COMBAT_OBJECTIVES", "RIGHT_CLICK_ITEM", "HOLD_TICKS",
-    "DAMAGE_INPUTS", "type_elements", "expected_hit", "wheel_bonus", "dps",
+    "DAMAGE_INPUTS", "type_elements", "expected_hit", "wheel_bonus", "dps", "PACE_TIER", "ability_pace",
     "PLAYER_MAX_LEVEL", "BASE_HEALTH_FIRST", "BASE_HEALTH_MAX", "base_health", "HEALTH_SCALE", "REDUCTION_CAP", "DARKNESS_TAKEN", "LIGHT_HEAL", "SKILL_CAP",
+    "PROTECTION_CAP", "ELEMENT_DEFENCE_CAP", "ELEMENT_DEFENCE_LEAST",
     "SKILL_PASSIVE", "EPF_THOUSANDTHS", "PROTECTIONS", "HIT_CATEGORIES", "HIT_ELEMENTS", "HEALTH_OBJECTIVES", "damage_taken",
     "WEAPON_ENCHANTMENTS", "ARMOUR_GROUPS", "ARMOUR_IDLE", "acting_enchantments", "acting_flags",
     "LIFE_STEAL_EVERY", "HEALTH_REGEN_EVERY", "HOMING_AHEAD", "SPELL_HOMING_MOST",
@@ -60,6 +64,22 @@ def cooldown_ticks() -> list[int]:
 def hits_label(tier: int) -> str:
     """Hits per second of a tier for the tooltip: 20 / ticks, two decimals at most (1.54, 2, 3.33)."""
     return f"{20 / SPEED_TIERS[tier][1]:.2f}".rstrip("0").rstrip(".")
+
+
+# A hit of anything but the main attack (an ability, an ultimate, what they leave in the world,
+# a hit of a node) is a share of the weapon's damage per second, not of one hit: 100% of an
+# ability is the hit of the weapon × the hits per second of its attack speed / those of
+# PACE_TIER. A slow weapon's big hit and a fast weapon's small one cast alike when their DPS is
+# the same. The weapon's own attack speed counts, not the Attack Speed sub effect, which stays a
+# bonus of the main attack (Proposed, to tune: weapons:combat/pace).
+PACE_TIER = DEFAULT_TIER  # Normal: a Normal weapon's abilities deal the % of their text of its hit
+
+
+def ability_pace(tier: int) -> int:
+    """Thousandths of one hit of the weapon that 100% of an ability deals, for a weapon of that
+    attack speed tier: PACE_TIER's ticks between attacks / the tier's (Super Slow 256, Normal
+    1000, Super Fast 2000)."""
+    return SPEED_TIERS[PACE_TIER][1] * 1000 // SPEED_TIERS[tier][1]
 
 
 def _title(word: str) -> str:
@@ -206,8 +226,10 @@ DUMMY_IDLE_TICKS = 100  # 5 s without hits: the next hit starts a new DPS measur
 # phase = 1: it goes through walls up to PHASE_THICKNESS blocks thick (weapons:combat/projectile/phase);
 # <element> = the part of the damage of each base element (for the element wheel)
 # deflect = 1: a blade of wind of Deflecting Wind (weapons:node/gladius/deflecting_wind)
+# main = 1: a hit of the main attack (weapons:combat/payload #main): what a node does after it,
+#   at the pace of the attack, is of the main attack too (one hit of the weapon, Sharpness)
 PROJECTILE_PARAMS = ["owner", "life", "damage", "crit", "critx", "burn", "knockback", "smite", "bane", "impaling", "interval", "gravity", "burst", "reach",
-                     "mend", "trail", "pierce", "home", "curve", "speed", "wide", "event", "arrow", "factor", "phase", "pet", "image", "clear", "deflect", *BASE_ELEMENTS]
+                     "mend", "trail", "pierce", "home", "curve", "speed", "wide", "event", "arrow", "factor", "phase", "pet", "image", "clear", "deflect", "main", *BASE_ELEMENTS]
 PHASE_THICKNESS = 2  # blocks
 # The sub effect Spell Homing (Proposed, to tune): a projectile of an ability turns every tick
 # to the enemy nearest to the point HOMING_AHEAD blocks in front of it (within HOMING_AHEAD of
@@ -245,7 +267,16 @@ def base_health(level: int) -> int:
     """weapons:player/passives: base health of a player level (clamped to 1..PLAYER_MAX_LEVEL)."""
     level = min(PLAYER_MAX_LEVEL, max(1, level))
     return BASE_HEALTH_FIRST + (level - 1) * (BASE_HEALTH_MAX - BASE_HEALTH_FIRST) // (PLAYER_MAX_LEVEL - 1)
-REDUCTION_CAP = 800  # Protection enchantments + Defence + element Defence: at most -80%
+# Damage taken (docs/armour "Damage taken"; weapons:health/hurt): three reductions that multiply,
+# each with a bound of its own, so each keeps counting when another is high (Proposed, to tune):
+# the Defence skill points (SKILL_PASSIVE, 20% at the cap), the protection enchantments (vanilla
+# points × EPF_THOUSANDTHS, at most PROTECTION_CAP) and the element Defence against the element
+# of the hit (its percent, between ELEMENT_DEFENCE_LEAST and ELEMENT_DEFENCE_CAP: a negative one
+# adds damage). Together never more than REDUCTION_CAP.
+PROTECTION_CAP = 800
+ELEMENT_DEFENCE_CAP = 800
+ELEMENT_DEFENCE_LEAST = -1000
+REDUCTION_CAP = 900
 DARKNESS_TAKEN = 40  # +4% damage taken per Darkness piece, after the reductions
 LIGHT_HEAL = 30  # +3% heals per Light piece
 # The sub effects of health (docs/sub-effects; Proposed, to tune):
@@ -306,10 +337,16 @@ HEALTH_OBJECTIVES = [
 ]
 
 
-def damage_taken(vanilla_tenths: int, reductions: int, wheel: int, darkness_pieces: int) -> int:
-    """weapons:health/hurt: virtual damage of a blocked vanilla hit. `reductions` and `wheel`
-    in thousandths (reductions capped at REDUCTION_CAP)."""
-    damage = vanilla_tenths * HEALTH_SCALE // 10
-    damage = damage * (1000 - min(REDUCTION_CAP, max(0, reductions))) // 1000
+def damage_taken(vanilla_tenths: int, defence_points: int = 0, protection_points: int = 0, element_defence: int = 0, wheel: int = 0,
+                 darkness_pieces: int = 0) -> int:
+    """weapons:health/hurt: virtual damage of a blocked vanilla hit. `defence_points`: the
+    Defence skill points; `protection_points`: the vanilla points of the protections that
+    count for the hit; `element_defence`: the percent of the Defence against its element;
+    `wheel` in thousandths."""
+    taken = 1000 - min(1000, max(0, SKILL_PASSIVE["defence"] * min(SKILL_CAP, defence_points)))
+    taken = taken * (1000 - min(PROTECTION_CAP, EPF_THOUSANDTHS * protection_points)) // 1000
+    taken = taken * (1000 - min(ELEMENT_DEFENCE_CAP, max(ELEMENT_DEFENCE_LEAST, 10 * element_defence))) // 1000
+    taken = max(1000 - REDUCTION_CAP, taken)
+    damage = vanilla_tenths * HEALTH_SCALE // 10 * taken // 1000
     damage = damage * (1000 + wheel) // 1000
     return damage * (1000 + DARKNESS_TAKEN * darkness_pieces) // 1000

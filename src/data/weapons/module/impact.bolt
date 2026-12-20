@@ -1,7 +1,7 @@
 # The weight of a blow (docs/combat; what it is made of and every number: landryl/impact.py; the
 # functions that heave the ground and shake the view: src/data/weapons/function/impact/).
 # The functions of the abilities ask for it where and when a blow lands with
-#   impact(kind, power=1, crater=None, trench=0, shake=None, hollow=0)
+#   impact(kind, power=1, crater=None, trench=0, shake=None, hollow=0, reach=False)
 # at the position of the command: the point that is struck (the ground under a weapon, where a
 # projectile stopped, the feet of who is hit), never where the player who struck stands unless
 # that is the same place. make_impact(), run by weapons:load once every function that asks for
@@ -19,7 +19,8 @@
 #                                       (weapons:impact/trench/<blocks>/<heap>/<ahead>)
 #   weapons:impact/rubble/<power>/<heap>           the pieces of the struck block thrown up
 # and the files of the cracks of a chipped block in the resource pack.
-from landryl.impact import CHIP_ITEM, CHIP_TEXTURES, HOLD, PUFFS, SHAKE_RINGS, SOUNDS, VARIANTS, crater_columns, heave_data, impact_of, piece_data, piece_start, rubble, trench_columns
+from landryl.abilities import SPELL_RANGE_LEAST, SPELL_RANGE_MOST
+from landryl.impact import CHIP_ITEM, CHIP_TEXTURES, HOLD, PUFFS, SHAKE_RINGS, SOUNDS, VARIANTS, crater_columns, heave_data, impact_of, piece_data, piece_start, reached_craters, rubble, trench_columns
 from landryl.vfx import DISPLAYS, OPTIONS
 from weapons:terrain import crawl
 from weapons:vfx import VFX_ASSETS
@@ -30,16 +31,36 @@ IMPACTS = []
 QUARTERS = (0, 90, 180, -90)
 
 
-def impact(kind, power=1, crater=None, trench=0, shake=None, hollow=0):
+def impact(kind, power=1, crater=None, trench=0, shake=None, hollow=0, reach=False):
     """The weight of a blow at the position of the command: sounds and particles of its
     `kind` (landryl/impact.py KINDS), more of them with its `power` (1: a blow that lands, 2: a
     heavy blow, 3: an ultimate), the ground heaved around it and the view of the players near
     it shaken, as the kind and the power say. `crater`: blocks across half the crater instead
     (0: the ground holds); `hollow`: blocks across half its middle that stays flat (something
     lies there); `trench`: blocks of ground thrown up along the line ahead of the command;
-    `shake`: hundredths of a degree instead (0: no shake). One blow, one impact: at the point
-    that is struck, not once for each enemy it hits."""
+    `shake`: hundredths of a degree instead (0: no shake). `reach`: the blow of an area of an
+    ability, whose crater (and its flat middle) is as wide as the Spell Range of who casts
+    makes it (weapons:ability/range/caster; landryl/impact.py reached_craters). One blow, one
+    impact: at the point that is struck, not once for each enemy it hits."""
     made = impact_of(kind, power, crater, trench, shake, hollow)
+    if reach and made.crater:
+        function weapons:ability/range/caster
+        for range_first, range_last, reached_crater, reached_hollow in reached_craters(made.crater, made.hollow, SPELL_RANGE_LEAST, SPELL_RANGE_MOST):
+            reached = impact_of(kind, power, reached_crater, trench, shake, reached_hollow)
+            if reached not in IMPACTS:
+                IMPACTS.append(reached)
+            REACHED_HIT = f"weapons:impact/hit/{IMPACTS.index(reached) + 1}"
+            RANGE_FIRST = range_first
+            RANGE_LAST = range_last
+            if range_first is None and range_last is None:
+                function REACHED_HIT
+            elif range_first is None:
+                execute if score #range weapons.calc matches ..(RANGE_LAST) run function REACHED_HIT
+            elif range_last is None:
+                execute if score #range weapons.calc matches (RANGE_FIRST).. run function REACHED_HIT
+            else:
+                execute if score #range weapons.calc matches (RANGE_FIRST)..(RANGE_LAST) run function REACHED_HIT
+        return
     if made not in IMPACTS:
         IMPACTS.append(made)
     NUMBER = IMPACTS.index(made) + 1

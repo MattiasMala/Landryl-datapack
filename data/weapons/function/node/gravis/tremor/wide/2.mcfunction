@@ -10,4 +10,4 @@ tag @e[tag=weapons.unseen] remove weapons.ranged
 tag @e[tag=weapons.unseen] remove weapons.unseen
 tag @e[tag=weapons.ranged] add weapons.target
 tag @e[tag=weapons.ranged] remove weapons.ranged
-execute positioned ~ ~0.08 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/217
+execute positioned ~ ~0.08 ~ run function weapons:node/gravis/tremor/wide/2/nested_execute_1

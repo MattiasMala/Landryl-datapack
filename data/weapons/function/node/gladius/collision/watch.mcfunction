@@ -21,6 +21,7 @@ tag @e[tag=weapons.bumped] add weapons.target
 tag @e[tag=weapons.bumped] remove weapons.bumped
 scoreboard players set @s weapons.a.collision_watch 1
 execute positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/131
-function weapons:impact/hit/24
+function weapons:impact/hit/40
+execute if score @s weapons.a.collision_main matches 1 run scoreboard players set #main weapons.calc 1
 execute as @a[tag=weapons.pusher, limit=1] run function weapons:node/gladius/collision/watch/nested_execute_0
 tag @a[tag=weapons.pusher] remove weapons.pusher

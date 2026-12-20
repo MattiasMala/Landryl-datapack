@@ -72,6 +72,22 @@ def fuel():
           (game.score("weapons.a.fuel_wider", crater) or 0, game.score("weapons.t.life", crater), amounts(game, "outer")),
           (0, a["CRATER_TICKS"], []))
 
+    # the flames of a Flame Wall: an enemy that dies in them feeds the wall; an enemy a block
+    # past its end is in the flames once it grew
+    for nodes in (["fuel"], []):
+        game = play("focus", "flame_wall", nodes=nodes)
+        game.mob(0, 3.4, health=1.0, name="victim")
+        edge = game.mob(a["WALL_HALF"] + 1, 3.4, name="edge")
+        game.cast("flame_wall")
+        game.tick(count=60)
+        wall, flames = things(game, "weapons.flame_wall"), things(game, "weapons.wall_flame")
+        left = [game.score("weapons.t.life", e) - game.score("weapons.t.age", e) for e in wall + flames]
+        fed = bool(nodes)
+        check(f"fuel: {'with' if fed else 'without'} the node, an enemy that died in a Flame Wall " + ("makes it a block wider at each end (a flame more there), sets on fire what stands there, and makes the wall and its flames last 2 s longer together" if fed else "changes nothing"),
+              (game.score("weapons.a.fuel_wider", wall[0]) or 0, len(flames), (game.score(BURNING, edge) or 0) > 0, max(left) - min(left) <= 1,
+               game.score("weapons.t.life", wall[0])),
+              (int(fed), 2 * a["WALL_HALF"] + 1 + 2 * fed, fed, True, a["WALL_TICKS"] + N["FUEL_LONGER"] * fed))
+
 
 def steamed(nodes):
     """A game with an enemy standing in a pool of water in the Fireball's path (projectiles

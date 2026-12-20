@@ -30,6 +30,7 @@
 #   nearest, enemy_near                     the enemy nearest to a place, whether one is near
 #   launch, shove, pull                     pushes
 #   heal_share, allies, eid                 heals, allies, the number of an enemy
+#   efficiency, lasting                     Spell Efficiency, Spell Duration of a player
 #   arc, dots, clear                        a line of dots, dots, the end of an effect that followed a player
 from beet import Enchantment, ErrorMessage, Predicate
 from landryl.abilities import ABILITIES, ABILITY_OBJECTIVES, CAST_BUFFER, CHANNEL_DEBOUNCE, CHANNEL_RELEASE, CHANNEL_REPEAT, MOTION_ENCHANTMENT, SELF_IS_ALLY, WET_PREDICATE, impulse_number, motion_enchantment
@@ -37,7 +38,7 @@ from landryl.nodes import MADE
 from landryl.abilities import SLOT_KEYS, SUPER_FULL, SUPER_PER_HIT, SUPER_PER_TICK, ULTIMATES, ability_cooldown, ability_number, panel_text, slot_objective
 from landryl.abilities import MANA, MANA_ABILITIES, MANA_MAX, MANA_REGEN, MANA_REGEN_TICKS, MANA_STEAL_TICKS, MANA_UNIT, RECAST, SPELL_COST_LEAST, ability_mana, mana_short_objective, recast_objective
 from landryl.abilities import CHARGE_CIRCLE, CHARGE_ORB, CHARGE_RING, CHARGE_RINGS, CHARGE_SOUNDS, CHARGE_SPARK, CHARGE_SPARK_TICKS, CHARGING, SPELL_COOLDOWN_LEAST, ULTIMATE_HOLD, charge_places
-from landryl.abilities import SPELL_DURATION_LEAST, SPELL_EFFICIENCY_LEAST, SPELL_EFFICIENCY_MOST, SPELL_RANGE_LEAST, SPELL_RANGE_MOST
+from landryl.abilities import SHIELD_LEAST, SPELL_DURATION_LEAST, SPELL_EFFICIENCY_LEAST, SPELL_EFFICIENCY_MOST, SPELL_RANGE_LEAST, SPELL_RANGE_MOST
 from landryl.palette import PALETTES, STYLE_PALETTES, dust_colour
 from landryl.combat import ATTACKS, RIGHT_CLICK_ITEM
 from landryl.combat import SKILL_PASSIVE, SPELL_HOMING_MOST
@@ -324,24 +325,40 @@ def hook(name, function_name, score=None):
     HOOKS[name].append((function_name, score))
 
 
-def hit(factor, push=0, away=False):
+def main_hit(main):
+    """The next roll is a hit of the main attack (#main, weapons:combat/payload): what a node
+    does after a swing, a stab, a shot of the attack, at its pace. `main` True: always; the
+    name of a scoreboard: when the entity running the command has it at 1 (it remembered
+    #p.main of the hit that set it off)."""
+    if main is True:
+        scoreboard players set #main weapons.calc 1
+    elif main:
+        execute if score @s main matches 1 run scoreboard players set #main weapons.calc 1
+
+
+def hit(factor, push=0, away=False, main=None):
     """As a player: the entities tagged weapons.target take the hit of the held weapon ×
     factor (thousandths), with `push` more levels of Knockback; `away`: pushed away from the
-    position of the command (weapons:combat/strike). #s.add (damage added) is set by the caller."""
+    position of the command (weapons:combat/strike); `main`: a hit of the main attack
+    (main_hit()). #s.add (damage added) is set by the caller."""
     scoreboard players set #s.factor weapons.calc factor
     scoreboard players set #s.push weapons.calc push
     if away:
         scoreboard players set #s.away weapons.calc 1
+    main_hit(main)
     function weapons:combat/strike
 
 
-def thing_hit(factor, push=0, away=True):
-    """As a thing: the hit() of its owner, around the thing."""
+def thing_hit(factor, push=0, away=True, main=None):
+    """As a thing: the hit() of its owner, around the thing (`main`: main_hit(), read on the
+    thing)."""
     scoreboard players set #s.factor weapons.calc factor
     scoreboard players set #s.push weapons.calc push
     if away:
         scoreboard players set #s.away weapons.calc 1
+    main_hit(main)
     execute as @a[tag=weapons.master, limit=1] run function weapons:combat/strike
+    scoreboard players set #main weapons.calc 0
 
 
 def around(blocks, label="weapons.target"):
@@ -418,6 +435,21 @@ def shove(speed, lift=0, efficient=False):
     function weapons:ability/shove
 
 
+def lasting(ticks):
+    """As a player: #t.life = `ticks` × (100 + their Spell Duration)%, how long something of
+    an ability of theirs that stays lasts (a timer, a mark that goes with a thing that stays)."""
+    scoreboard players set #t.life weapons.calc ticks
+    function weapons:ability/duration/life
+
+
+def boost(thousandths):
+    """As a player: #boost = a boost or a shield of an ability of theirs (`thousandths` of a
+    hit: 1250, 25% more; 850, 15% less) with what it adds or takes away × their Spell
+    Efficiency (weapons:ability/efficiency/boost)."""
+    scoreboard players set #boost weapons.calc thousandths
+    function weapons:ability/efficiency/boost
+
+
 def efficiency(of=None):
     """Loads #efficiency, 100 + the Spell Efficiency of the player whose ability heals, pushes
     or drags, for the heal_share(), shove() and pull() with `efficient` that follow in the same
@@ -447,8 +479,10 @@ def allies(blocks, spell=False):
     weapons.ally: the other players, the pets, summons and images of any player (tag
     weapons.companion: the wolf, the doubles of Shadow Double, the images of Blink), and the
     player too when SELF_IS_ALLY (landryl/abilities.py). `spell`: the area of an ability,
-    further with the Spell Range of the player (ranged()). The caller removes the tag. The
-    Spell Efficiency of the player is loaded for the heals that follow (efficiency())."""
+    further with the Spell Range of the player (ranged()). A line from the position reaches
+    each of them through a thin wall, not through a thick one (sight(), thin). The caller
+    removes the tag. The Spell Efficiency of the player is loaded for the heals that follow
+    (efficiency())."""
     function weapons:ability/efficiency
     tag @s add weapons.self
     if spell:
@@ -458,6 +492,7 @@ def allies(blocks, spell=False):
     else:
         tag @a[distance=..(blocks), gamemode=!spectator, tag=!weapons.self] add weapons.ally
         tag @e[distance=..(blocks), tag=weapons.companion] add weapons.ally
+    sight("weapons.ally", thin=True)
     if SELF_IS_ALLY:
         tag @s[distance=..(blocks)] add weapons.ally
     tag @s remove weapons.self
@@ -482,14 +517,16 @@ def own(label, found="weapons.own"):
     execute as @e[tag=weapons.thing, tag=label] if score @s weapons.t.owner = #owner weapons.calc run tag @s add found
 
 
-def cap(label, most):
+def cap(label, most, gone=None):
     """As a player about to leave a thing tagged `label`: when they already have `most` of
-    them, the oldest goes."""
+    them, the oldest goes (`gone`: a function run as it, at it, before)."""
     own(label, "weapons.counted")
     execute store result score #count weapons.calc if entity @e[tag=weapons.counted]
     scoreboard players set #most weapons.calc -1
     execute as @e[tag=weapons.counted] run scoreboard players operation #most weapons.calc > @s weapons.t.age
     execute if score #count weapons.calc matches (most).. as @e[tag=weapons.counted] if score @s weapons.t.age = #most weapons.calc run tag @s add weapons.oldest
+    if gone:
+        execute as @e[tag=weapons.oldest, limit=1] at @s run function gone
     execute as @e[tag=weapons.oldest, limit=1] run function weapons:ability/thing/remove
     tag @e[tag=weapons.oldest] remove weapons.oldest
     tag @e[tag=weapons.counted] remove weapons.counted
@@ -1238,13 +1275,18 @@ def make_abilities():
         scoreboard players operation #range weapons.calc += @s weapons.range_more
         execute if score #range weapons.calc matches ..(SPELL_RANGE_LEAST - 1) run scoreboard players set #range weapons.calc SPELL_RANGE_LEAST
         execute if score #range weapons.calc matches (SPELL_RANGE_MOST + 1).. run scoreboard players set #range weapons.calc SPELL_RANGE_MOST
-    # as who casts: a player, a thing (its owner is tagged weapons.master) or what a hit runs
-    # as (its owner is tagged weapons.owner): #range of that player, 100 without one
+    # as who casts: a player, a thing (its owner is tagged weapons.master in its tick; found by
+    # weapons.t.owner when it is made) or what a hit runs as (its owner is tagged
+    # weapons.owner): #range of that player, 100 without one
     function weapons:ability/range/caster:
         scoreboard players set #range weapons.calc 100
         execute if entity @s[type=minecraft:player] run return run function weapons:ability/range
         execute if entity @a[tag=weapons.master, limit=1] run return run execute as @a[tag=weapons.master, limit=1] run function weapons:ability/range
+        execute if score @s weapons.t.owner matches 1.. run return run function weapons:ability/range/owner
         execute as @a[tag=weapons.owner, limit=1] run function weapons:ability/range
+    function weapons:ability/range/owner:
+        scoreboard players operation #range.owner weapons.calc = @s weapons.t.owner
+        execute as @a if score @s weapons.pid = #range.owner weapons.calc run function weapons:ability/range
     # as a player about to shoot a projectile of an ability: its flight (#p.life, ticks) and
     # the reach of its burst (#p.reach, percent; weapons:combat/projectile/impact)
     function weapons:ability/range/flight:
@@ -1293,6 +1335,16 @@ def make_abilities():
         scoreboard players operation #efficiency weapons.calc += @s weapons.id.spellEfficiency
         execute if score #efficiency weapons.calc matches ..(SPELL_EFFICIENCY_LEAST - 1) run scoreboard players set #efficiency weapons.calc SPELL_EFFICIENCY_LEAST
         execute if score #efficiency weapons.calc matches (SPELL_EFFICIENCY_MOST + 1).. run scoreboard players set #efficiency weapons.calc SPELL_EFFICIENCY_MOST
+    # as that player: a boost or a shield of their ability (#boost, thousandths of a hit) with
+    # what it adds or takes away × their #efficiency percent; a shield leaves SHIELD_LEAST of
+    # the hit at least
+    function weapons:ability/efficiency/boost:
+        function weapons:ability/efficiency
+        scoreboard players remove #boost weapons.calc 1000
+        scoreboard players operation #boost weapons.calc *= #efficiency weapons.calc
+        scoreboard players operation #boost weapons.calc /= #hundred weapons.calc
+        scoreboard players add #boost weapons.calc 1000
+        execute if score #boost weapons.calc matches ..(SHIELD_LEAST - 1) run scoreboard players set #boost weapons.calc SHIELD_LEAST
     # a heal of a share of the max health (#delta) or of an amount of health (#heal), a push
     # (#shove, #lift) and a drag (#pull) × #efficiency percent
     function weapons:ability/efficiency/delta:

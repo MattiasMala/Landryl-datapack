@@ -1,6 +1,7 @@
 execute unless score @s weapons.barrage matches 1.. run return 0
 scoreboard players remove @s weapons.barrage 1
 function weapons:move/focus/charges
+scoreboard players set #main weapons.calc 1
 function weapons:combat/payload
 scoreboard players set #s.factor weapons.calc 600
 function weapons:move/scale

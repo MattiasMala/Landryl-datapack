@@ -12,4 +12,4 @@ execute unless score #displays weapons.option matches 0 summon minecraft:item_di
 execute at @e[tag=weapons.struck] run particle minecraft:soul ~ ~1 ~ 0.2 0.4 0.2 0.03 6
 playsound minecraft:entity.player.attack.sweep player @a ~ ~ ~ 0.9 0.6
 execute if score #s.count weapons.calc matches 1.. run playsound minecraft:particle.soul_escape player @a ~ ~ ~ 1 1
-execute at @e[tag=weapons.struck, sort=nearest, limit=1] run function weapons:impact/hit/22
+execute at @e[tag=weapons.struck, sort=nearest, limit=1] run function weapons:impact/hit/38

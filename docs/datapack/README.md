@@ -167,6 +167,10 @@ Design, numbers and status: [combat](../combat/README.md#attacks).
 - **Hits:** a melee move tags the entities of its area (`weapons:move/area/<name>`, from `AREAS`)
   and hits them with `weapons:move/strike`; a projectile is a marker
   (`weapons:combat/projectile/*`). Both carry one roll of the weapon, `weapons:combat/payload`.
+  The main attack sets `#main` to 1 just before its roll (`weapons:move/strike`, the shots of
+  the attack moves, the stabs of a Shadow Double): with Sharpness and Power, one hit of the
+  weapon. Every other roll is an ability's: without them, × the pace of the weapon's attack
+  speed (`weapons:combat/pace`).
 - **Damage:** `weapons:combat/damage`, the same formula as the tooltip DPS.
 - **The display** (`weapons:move/display/*`): one item display for each attacking player, at
   their eyes, showing a copy of the weapon as `head`. It is placed every tick; the pose of the
@@ -349,7 +353,8 @@ Design, the list and status: [spells](../spells/README.md#abilities).
   the attacks, `look()`, the ways of the teleports and everything below test it.
   `weapons:terrain/ground` puts a thing onto the ground under it (`#drop` blocks down at
   most), `weapons:terrain/top` onto the top of a block that is not whole; `sight(label)`
-  takes the tag `label` off the entities a line from the position does not reach;
+  takes the tag `label` off the entities a line from the position does not reach (`thin`:
+  through `THIN_WALL` blocks in a row, for `allies()`);
   `crawl(blocks)` returns the function that moves a thing on the ground (up `CLIMB`, down
   `DROP`; it fails at a higher wall or a deeper drop); `rise(most)` lifts a thing up to
   the first block over it (`#rise`: the half blocks it rose). `around()`, `nearest()` and
@@ -401,6 +406,9 @@ Design, the list and status: [spells](../spells/README.md#abilities).
   and call a function where it lands. Neither hits the things of the abilities.
 - **Damage type `weapons:taunt`:** a hit of no damage, no knockback and no cooldown, for the
   enemies made to turn on something.
+- **Damage type `weapons:exposed`:** what a sundered enemy loses more of the health it lost
+  outside the pack (`weapons:ability/gladius/sunder/watch`): nothing softens it (armour,
+  enchantments, effects, Resistance), no cooldown, no knockback, no anger.
 - **Wolves** are sent on a prey by anger (`angry_at`, `anger_end_time`:
   `weapons:ability/telum/call_wolf/send`), never by a hit: a wolf is not hurt to send it.
 - **3D models:** see [3D models](#3d-models).
@@ -489,8 +497,14 @@ Design: [combat](../combat/README.md#effects). Module `weapons:vfx`, numbers and
   `cracks(palette, ...)` is `vfx()` with one of them by chance, turned by a quarter turn or
   more by chance when it lies on the ground; `dress_cracks(palette, ...)` is `dress()` the
   same way.
+- **As wide as an area:** `vfx()`, `dress()`, `cracks()` and `dress_cracks()` with
+  `reach=True` scale the display by the Spell Range of who casts (`weapons:ability/range/caster`,
+  then `weapons:vfx/reach`; `weapons:vfx/times` scales by `#vfx.times` thousandths), its size
+  and the size it grows to; `impact(..., reach=True)` picks the crater that many percent as
+  wide (`reached_craters` in `landryl/impact.py`).
 - **What the build writes** for the effects in use: `weapons:vfx/new/<n>` and `set/<n>` (a
-  display becomes effect n), `weapons:vfx/run/<p>` (the animations; `weapons:vfx/tick` runs
+  display becomes effect n), `weapons:vfx/far/<n>` (the same, as wide as `#range` says),
+  `weapons:vfx/run/<p>` (the animations; `weapons:vfx/tick` runs
   the one of each display), and in the resource pack the coloured frames
   (`assets/weapons/textures/item/vfx/`), a flat model for each frame and the item definition
   that picks the frame from `custom_model_data` (`assets/weapons/models/vfx/`, `items/vfx/`).

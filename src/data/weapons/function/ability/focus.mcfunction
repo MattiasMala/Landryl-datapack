@@ -50,6 +50,7 @@ FLAME_SIZE = 1.4  # times its own size a flame of the wall is shown: about 2 blo
 BURN_TICKS = 60
 BURN_FACTOR = 600
 WALL_KINDLE = 1300  # thousandths of its damage a projectile deals after the wall
+FED_MOST = 4  # blocks Fuel (weapons:nodes/focus_pyromancer) widens the flames of a wall or a crater at most (the commands need a bound)
 INCINERATE_FACTOR = 500
 INCINERATE_MOST = 1000
 INCINERATE_GROW = 60  # ticks to the full damage
@@ -107,8 +108,8 @@ function weapons:ability/focus/fireball/cast:
 function weapons:ability/focus/fireball/lands:
     vfx("burst", "fire", size=6.0)
     execute positioned ~ ~-0.6 ~:
-        vfx("ring", "fire", kind="ground", size=6.0, ticks=1)
-    impact("blast", 2)
+        vfx("ring", "fire", kind="ground", size=6.0, ticks=1, reach=True)
+    impact("blast", 2, reach=True)
     function weapons:node/focus/steam/fireball
 
 # ------------------------------------------------------------------ Flame Wall
@@ -118,6 +119,7 @@ FLAME = kind("focus/flame", setup="weapons:ability/focus/flame_wall/flame", last
 FLAME_TURNED = kind("focus/flame_turned", setup="weapons:ability/focus/flame_wall/flame_turned", lasting=True)
 BURNING = mark("burning", each="weapons:ability/focus/flame_wall/burn", end="weapons:ability/focus/flame_wall/quench")
 BURNING_BY = f"{BURNING}.by"
+FED = counter("fuel_wider")  # on a wall or a crater: the blocks Fuel widened its flames
 
 function weapons:ability/focus/flame_wall/start:
     begin("focus_wall")
@@ -136,21 +138,35 @@ function weapons:ability/focus/flame_wall/raise:
     playsound minecraft:item.firecharge.use player @a ~ ~ ~ 1 0.7
 
 function weapons:ability/focus/flame_wall/setup:
+    tag @s add weapons.flame_wall
     settle()
 
+# a flame of the wall; one that Fuel adds to a wall (#wall.fed 1) lasts as long as the wall
+# (#wall.left: the ticks it has left, weapons:node/focus/fuel/wall)
 function weapons:ability/focus/flame_wall/flame:
-    settle()
+    function weapons:ability/focus/flame_wall/kindled
     dress("fire", "fire", kind="model", size=FLAME_SIZE, ticks=2, forever=True)
 
-function weapons:ability/focus/flame_wall/flame_turned:
+function weapons:ability/focus/flame_wall/kindled:
+    tag @s add weapons.wall_flame
+    execute if score #wall.fed weapons.calc matches 1 run scoreboard players operation @s weapons.t.life = #wall.left weapons.calc
     settle()
+
+function weapons:ability/focus/flame_wall/flame_turned:
+    function weapons:ability/focus/flame_wall/kindled
     dress("fire", "fire", kind="model", size=FLAME_SIZE, frames=(2, 3, 0, 1), ticks=2, forever=True, turn=(90.0, 0.0, 0.0))
 
-# every tick: the enemies that touch it catch fire, and so do the projectiles of its owner
+# every tick: the enemies that touch it catch fire, and so do the projectiles of its owner (at
+# the flames Fuel added too: FED blocks more at each end)
 function weapons:ability/focus/flame_wall/tick:
     for wall_offset in range(-WALL_HALF, WALL_HALF + 1):
         WALL_SIDE = wall_offset
         execute positioned ^WALL_SIDE ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.crossing
+    for fed_wider in range(1, FED_MOST + 1):
+        for fed_side in (-(WALL_HALF + fed_wider), WALL_HALF + fed_wider):
+            FED_WIDER = fed_wider
+            FED_SIDE = fed_side
+            execute if score @s FED matches (FED_WIDER).. positioned ^FED_SIDE ^0.5 ^ positioned ~-0.5 ~-0.5 ~-0.5 run tag @e[dx=0, dy=1, dz=0, type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.crossing
     execute as @e[tag=weapons.crossing] if score @s BURNING matches 1.. run tag @s remove weapons.crossing
     execute if entity @e[tag=weapons.crossing] as @a[tag=weapons.master, limit=1] run function weapons:ability/focus/flame_wall/scorch
     scoreboard players operation #owner weapons.calc = @s weapons.t.owner
@@ -159,6 +175,11 @@ function weapons:ability/focus/flame_wall/tick:
             KINDLE_SIDE = kindle_offset
             KINDLE_DEPTH = kindle_depth
             execute positioned ^KINDLE_SIDE ^1 ^KINDLE_DEPTH positioned ~-0.5 ~-1 ~-0.5 as @e[type=#weapons:projectile, tag=weapons.projectile, tag=!weapons.kindled, dx=0, dy=2, dz=0] if score @s weapons.p.owner = #owner weapons.calc run function weapons:ability/focus/flame_wall/kindle
+        for kindle_wider in range(1, FED_MOST + 1):
+            for kindle_fed in (-(WALL_HALF + kindle_wider), WALL_HALF + kindle_wider):
+                KINDLE_WIDER = kindle_wider
+                KINDLE_FED = kindle_fed
+                execute if score @s FED matches (KINDLE_WIDER).. positioned ^KINDLE_FED ^1 ^KINDLE_DEPTH positioned ~-0.5 ~-1 ~-0.5 as @e[type=#weapons:projectile, tag=weapons.projectile, tag=!weapons.kindled, dx=0, dy=2, dz=0] if score @s weapons.p.owner = #owner weapons.calc run function weapons:ability/focus/flame_wall/kindle
     particle minecraft:flame ~ ~0.6 ~ 1.6 0.5 1.6 0.01 3
 
 # as its owner: the enemies tagged weapons.crossing start to burn
@@ -503,9 +524,9 @@ function weapons:ability/focus/sanctuary/bless:
 # (gone with it)
 function weapons:ability/focus/sanctuary/setup:
     settle()
-    dress("circle", "gold", kind="ground", size=5.0, ticks=3, hold=True, forever=True, spin=1, offset=(0.0, 0.06, 0.0))
+    dress("circle", "gold", kind="ground", size=5.0, ticks=3, hold=True, forever=True, spin=1, offset=(0.0, 0.06, 0.0), reach=True)
     execute at @s:
-        vfx("dome", "gold", kind="model", size=DOME_SIZE, grow=DOME_GROW, ticks=6, forever=True, follow="ride", bright=True)
+        vfx("dome", "gold", kind="model", size=DOME_SIZE, grow=DOME_GROW, ticks=6, forever=True, follow="ride", bright=True, reach=True)
         sky_beam("gold", 1.6, 24.0)
         function weapons:node/focus/lantern/thing
 
@@ -661,7 +682,7 @@ function weapons:ability/focus/meteor/call:
     execute at @e[tag=weapons.point, limit=1]:
         spawn(METEOR, METEOR_FALL)
         execute positioned ~ ~0.08 ~:
-            vfx("circle", "fire", kind="ground", size=(METEOR_REACH * 2.0), frames=(0, 1, 2, 3), ticks=3, life=METEOR_FALL, hold=True)
+            vfx("circle", "fire", kind="ground", size=(METEOR_REACH * 2.0), frames=(0, 1, 2, 3), ticks=3, life=METEOR_FALL, hold=True, reach=True)
         impact("magic", 2)
     function weapons:ability/look/done
     playsound minecraft:entity.blaze.shoot player @a ~ ~ ~ 1 0.5
@@ -706,10 +727,10 @@ function weapons:ability/focus/meteor/crash:
     thing_hit(METEOR_FACTOR)
     vfx("burst", "fire", size=7.0)
     execute positioned ~ ~0.08 ~:
-        vfx("ring", "fire", kind="ground", size=12.0, ticks=1)
+        vfx("ring", "fire", kind="ground", size=12.0, ticks=1, reach=True)
     # the ground heaves twice as far as the meteor hits; the floor of the crater, which
     # burns on (weapons:ability/focus/meteor/crater), stays flat and seen
-    impact("blast", 3, crater=(METEOR_REACH * 2), hollow=(CRATER_REACH - 1))
+    impact("blast", 3, crater=(METEOR_REACH * 2), hollow=(CRATER_REACH - 1), reach=True)
     execute as @a[tag=weapons.master, limit=1] run function weapons:ability/focus/meteor/crater
     function weapons:node/focus/steam/meteor
 
@@ -721,7 +742,7 @@ function weapons:ability/focus/meteor/crater:
 # cracked ground, for its whole life
 function weapons:ability/focus/meteor/cracked:
     settle()
-    dress_cracks("fire", kind="ground", size=(CRATER_REACH * 2.0), frames=(0, 1, 2), ticks=3, hold=True, forever=True, offset=(0.0, 0.08, 0.0))
+    dress_cracks("fire", kind="ground", size=(CRATER_REACH * 2.0), frames=(0, 1, 2), ticks=3, hold=True, forever=True, offset=(0.0, 0.08, 0.0), reach=True)
 
 # every tick: flames; every CRATER_EVERY ticks the enemies on it burn
 function weapons:ability/focus/meteor/burn:
@@ -735,7 +756,7 @@ function weapons:ability/focus/meteor/burn:
     # the Spell Range of its owner, that it sees
     tag @e[distance=..(CRATER_REACH * REACH_MOST), type=!#weapons:not_target, type=!player, tag=!weapons.thing, tag=!weapons.companion] add weapons.in_reach
     scoreboard players set #reach weapons.calc (CRATER_REACH * 1000)
-    execute if score @s weapons.a.fuel_wider matches 1.. run function weapons:node/focus/fuel/wider
+    execute if score @s FED matches 1.. run function weapons:node/focus/fuel/wider
     function weapons:ability/range/caster
     function weapons:ability/ranged/far
     tag @e[tag=weapons.in_reach] remove weapons.in_reach
@@ -807,7 +828,7 @@ function weapons:ability/focus/divine_hymn/sing:
     around(HYMN_REACH)
     hit(HYMN_FACTOR)
     execute positioned ~ ~0.08 ~:
-        vfx("ring", "gold", kind="ground", size=(HYMN_REACH * 2.0), ticks=1)
+        vfx("ring", "gold", kind="ground", size=(HYMN_REACH * 2.0), ticks=1, reach=True)
     execute at @e[tag=weapons.struck]:
         sky_beam("gold", 1.0)
     execute at @e[tag=weapons.struck, sort=nearest, limit=1]:

@@ -104,7 +104,7 @@ def make_crusader():
     # the blow that hit, not of the bolt: it is not repeated)
     function weapons:node/gladius/daybreak/blow:
         tag @e[tag=weapons.struck] add weapons.target
-        hit(BLOW_FACTOR)
+        hit(BLOW_FACTOR, main=True)
         execute at @e[tag=weapons.struck]:
             sky_beam("gold", 1.0)
         execute at @e[tag=weapons.struck, sort=nearest, limit=1]:
@@ -167,7 +167,7 @@ def make_crusader():
         scoreboard players add @s weapons.t.life HALLOW_LONGER
         scoreboard players add @s WIDER HALLOW_WIDER
         execute at @s positioned ~ ~0.1 ~:
-            vfx("ring", "gold", kind="ground", size=10.0, ticks=1)
+            vfx("ring", "gold", kind="ground", size=10.0, ticks=1, reach=True)
         execute at @s run playsound minecraft:block.amethyst_block.resonate player @a ~ ~ ~ 0.7 0.9
 
     # as a grown ground, every tick (one new line in weapons:ability/gladius/consecration/tick,

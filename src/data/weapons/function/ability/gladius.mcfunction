@@ -3,7 +3,9 @@
 # What each ability does (as the player, at their position; moves and their ticks: landryl/moves.py):
 #   Mortal Strike   a cut from above: 220% to every enemy in the player's sweep
 #   Sweeping Edge   150% to every enemy within 4 blocks, pushed back EDGE_PUSH levels of Knockback
-#   Sunder          200% to the enemy in front; for 6 s it takes 25% more from every hit of the pack
+#   Sunder          200% to the enemy in front; for 6 s it takes 25% more damage from every source:
+#                   the hits of the pack at once, any other loss of health (the fire, a fall, a
+#                   mob, another mod) the next tick (a share more, the damage type weapons:exposed)
 #   Judgment        a hammer of light flies 15 blocks, tumbling (the model hammer): 150%, and
 #                   the enemy is judged for 8 s: the hits of who judged it heal them 3% of the
 #                   damage dealt
@@ -16,11 +18,14 @@
 #                   cooldown (REDASH), a third does
 #   Rising Cut      170% to every enemy in the sweep, thrown up; while they are in the air
 #                   (RISING_AIR ticks at most) the hits they take are critical hits
-# The numbers the texts do not give are choices to tune.
-from weapons:abilities import ability, allies, around, begin, brand, clear, dots, heal_share, hit, hook, icon, kind, landing, launch, make_crit, mark, panel, reach
+# The boosts and shields (Sunder's 25%, Consecration's 15%) grow with the Spell Efficiency of
+# who casts (module weapons:abilities boost). The numbers the texts do not give are choices
+# to tune.
+from weapons:abilities import ability, allies, around, begin, boost, brand, clear, counter, dots, heal_share, hit, hook, icon, kind, landing, launch, make_crit, mark, panel, reach
 from weapons:abilities import REACH_MOST, efficiency, ranged, scale_hit, settle, shot, shove, spawn, thing_hit, timer
 from weapons:vfx import cracks, dress, sky_beam, vfx
 from weapons:impact import impact
+from landryl.combat import HEALTH_SCALE
 
 MORTAL_FACTOR = 2200
 EDGE_FACTOR = 1500
@@ -85,7 +90,9 @@ function weapons:ability/gladius/sweeping_edge/hit:
 
 # ------------------------------------------------------------------ Sunder
 ability("gladius", "sunder")
-SUNDERED = mark("sundered")
+SUNDERED = mark("sundered", each="weapons:ability/gladius/sunder/watch")
+SUNDER_X = counter("sunder_taken")  # on a sundered enemy: thousandths of a hit it takes (by the Spell Efficiency of who sundered it)
+SUNDER_HP = counter("sunder_health")  # on a sundered enemy: its health when last seen (thousandths of a vanilla point)
 
 function weapons:ability/gladius/sunder/start:
     begin("gladius_sunder")
@@ -94,6 +101,9 @@ function weapons:ability/gladius/sunder/hit:
     reach("single_3")
     hit(SUNDER_FACTOR)
     brand(SUNDERED, SUNDER_TICKS)
+    boost(SUNDER_TAKEN)
+    scoreboard players operation @e[tag=weapons.struck] SUNDER_X = #boost weapons.calc
+    execute as @e[tag=weapons.struck] run function weapons:ability/gladius/sunder/seen
     execute as @e[tag=weapons.struck] at @s:
         icon("mark_sunder", "fire", SUNDER_TICKS, "sunder")
     execute at @e[tag=weapons.struck] positioned ~ ~1 ~:
@@ -103,11 +113,44 @@ function weapons:ability/gladius/sunder/hit:
     execute at @e[tag=weapons.struck, sort=nearest, limit=1]:
         impact("cut", 2)
 
-# as a sundered enemy about to take a hit
+# as a sundered enemy about to take a hit of the pack: more of it
 hook("mark_hit", "weapons:ability/gladius/sunder/weak", SUNDERED)
 
 function weapons:ability/gladius/sunder/weak:
-    scale_hit(SUNDER_TAKEN)
+    scoreboard players operation #hit_damage weapons.calc *= @s SUNDER_X
+    scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
+
+# after a hit of the pack: the health it has now is seen (the hit took its share more already)
+hook("mark_after", "weapons:ability/gladius/sunder/seen", SUNDERED)
+
+function weapons:ability/gladius/sunder/seen:
+    execute store result score @s SUNDER_HP run data get entity @s Health 1000
+
+# every tick it is sundered: the health it lost since it was last seen came from elsewhere
+# (the fire, a fall, a mob, another mod): it loses that share more
+function weapons:ability/gladius/sunder/watch:
+    execute store result score #now weapons.calc run data get entity @s Health 1000
+    execute if score #now weapons.calc < @s SUNDER_HP run function weapons:ability/gladius/sunder/worse
+    function weapons:ability/gladius/sunder/seen
+
+# (#amount: the virtual damage, as weapons:combat/deal has it: HEALTH_SCALE a vanilla point)
+EXPOSED_SCALE = 1 / HEALTH_SCALE
+function weapons:ability/gladius/sunder/worse:
+    scoreboard players operation #amount weapons.calc = @s SUNDER_HP
+    scoreboard players operation #amount weapons.calc -= #now weapons.calc
+    scoreboard players operation #t weapons.calc = @s SUNDER_X
+    scoreboard players remove #t weapons.calc 1000
+    scoreboard players operation #amount weapons.calc *= #t weapons.calc
+    scoreboard players operation #amount weapons.calc /= #thousand weapons.calc
+    scoreboard players set #t weapons.calc HEALTH_SCALE
+    scoreboard players operation #amount weapons.calc *= #t weapons.calc
+    scoreboard players operation #amount weapons.calc /= #thousand weapons.calc
+    execute if score #amount weapons.calc matches ..0 run return 0
+    execute store result storage weapons:tmp exposed.amount float EXPOSED_SCALE run scoreboard players get #amount weapons.calc
+    function weapons:ability/gladius/sunder/more with storage weapons:tmp exposed
+
+function weapons:ability/gladius/sunder/more:
+    $damage @s $(amount) weapons:exposed
 
 # ------------------------------------------------------------------ Judgment
 ability("gladius", "judgment")
@@ -174,7 +217,7 @@ function weapons:ability/gladius/consecration/bless:
 
 function weapons:ability/gladius/consecration/setup:
     settle()
-    dress("sigil", "gold", kind="ground", size=8.0, ticks=3, hold=True, forever=True, spin=1, offset=(0.0, 0.06, 0.0))
+    dress("sigil", "gold", kind="ground", size=8.0, ticks=3, hold=True, forever=True, spin=1, offset=(0.0, 0.06, 0.0), reach=True)
 
 # every tick: its owner is on it or not; every second the enemies on it take the hit
 function weapons:ability/gladius/consecration/tick:
@@ -197,8 +240,8 @@ function weapons:ability/gladius/consecration/tick:
 hook("hurt", "weapons:ability/gladius/consecration/shelter", HALLOWED)
 
 function weapons:ability/gladius/consecration/shelter:
-    scoreboard players set #t weapons.calc CONSECRATION_TAKEN
-    scoreboard players operation #damage weapons.calc *= #t weapons.calc
+    boost(CONSECRATION_TAKEN)
+    scoreboard players operation #damage weapons.calc *= #boost weapons.calc
     scoreboard players operation #damage weapons.calc /= #thousand weapons.calc
 
 # ------------------------------------------------------------------ Divine Storm
@@ -217,8 +260,8 @@ function weapons:ability/gladius/divine_storm/burst:
             vfx("heal", "gold", size=1.4)
     tag @e[tag=weapons.ally] remove weapons.ally
     execute positioned ~ ~0.1 ~:
-        vfx("ring", "gold", kind="ground", size=10.0, ticks=1)
-        vfx("sigil", "gold", kind="ground", size=6.0, ticks=2)
+        vfx("ring", "gold", kind="ground", size=10.0, ticks=1, reach=True)
+        vfx("sigil", "gold", kind="ground", size=6.0, ticks=2, reach=True)
     execute at @e[tag=weapons.struck]:
         sky_beam("gold", 1.4)
     playsound minecraft:entity.lightning_bolt.thunder player @a ~ ~ ~ 0.5 1.8

@@ -13,7 +13,7 @@
 #                                   SLAM_GROWTH half blocks of tagging per half block), 0 when
 #                                   the slam lands now
 #   weapons:node/gravis/slam        after the blow: what the other nodes add where it landed
-from weapons:abilities import around, cap, hit, hook, kind, mark, mark_here, node, own, settle, spawn, thing_hit
+from weapons:abilities import around, cap, counter, hit, hook, kind, mark, mark_here, node, own, settle, spawn, thing_hit
 from weapons:vfx import cracks, model, vfx
 from weapons:impact import impact
 from landryl.combat import ATTACKS
@@ -174,9 +174,9 @@ def make_earthshaker():
         function weapons:node/gravis/slam/around
         thing_hit(AFTERSHOCK_FACTOR)
         execute positioned ~ ~0.08 ~:
-            cracks("earth", kind="ground", size=5.0, ticks=3)
-            vfx("ring", "earth", kind="ground", size=5.0, ticks=1)
-        impact("slam", 1)
+            cracks("earth", kind="ground", size=5.0, ticks=3, reach=True)
+            vfx("ring", "earth", kind="ground", size=5.0, ticks=1, reach=True)
+        impact("slam", 1, reach=True)
 
     # ---------------------------------------------------------- Rubble (sub effect)
     # "Your slams throw up rocks that stay for 6 s. Enemies pushed into them take 100%
@@ -184,6 +184,7 @@ def make_earthshaker():
     ROCK_KIND = kind("nodes/gravis_rock", end="weapons:node/gravis/rubble/crumble", setup="weapons:node/gravis/rubble/set")
     RUBBLE_CRASH = mark("rubble_crash", end="weapons:node/gravis/rubble/crash")
     RUBBLE_CRASH_BY = f"{RUBBLE_CRASH}.by"
+    RUBBLE_MAIN = counter("rubble_main")  # on an enemy that may crash: 1 when a hit of the main attack pushed it
 
     # as the owner, at the place of the slam: a rock stands up there
     function weapons:node/gravis/rubble/throw:
@@ -212,6 +213,8 @@ def make_earthshaker():
         execute as @a[tag=weapons.owner, limit=1] run function weapons:node/gravis/rubble/pusher
         execute unless score #rubble.go weapons.calc matches 1 run return 0
         mark_here(RUBBLE_CRASH, 1)
+        # a push of the main attack makes a crash of the main attack (weapons:combat/payload #main)
+        scoreboard players operation @s RUBBLE_MAIN = #p.main weapons.calc
 
     # as the attacker of the pushing hit
     function weapons:node/gravis/rubble/pusher:
@@ -238,6 +241,7 @@ def make_earthshaker():
     function weapons:node/gravis/rubble/crash_hit:
         tag @e[tag=weapons.rubble_crashing] add weapons.target
         scoreboard players set #rubble.quiet weapons.calc 1
+        execute if score @e[tag=weapons.rubble_crashing, limit=1] RUBBLE_MAIN matches 1 run scoreboard players set #main weapons.calc 1
         hit(ROCK_FACTOR)
         scoreboard players set #rubble.quiet weapons.calc 0
         execute positioned ~ ~1 ~:
@@ -258,7 +262,7 @@ def make_earthshaker():
     function weapons:node/gravis/rubble/shatter:
         around(SHARD_REACH)
         scoreboard players set #rubble.quiet weapons.calc 1
-        hit(SHARD_FACTOR, away=True)
+        hit(SHARD_FACTOR, away=True, main=True)
         scoreboard players set #rubble.quiet weapons.calc 0
         execute positioned ~ ~0.5 ~:
             vfx("burst", "earth", size=1.8)
@@ -281,9 +285,9 @@ def make_earthshaker():
         scoreboard players set #s.away weapons.calc 1
         function weapons:combat/strike
         execute positioned ~ ~0.08 ~:
-            vfx("ring", "earth", kind="ground", size=8.0, ticks=1)
-            cracks("earth", kind="ground", size=4.0, ticks=2)
-        impact("slam", 1)
+            vfx("ring", "earth", kind="ground", size=8.0, ticks=1, reach=True)
+            cracks("earth", kind="ground", size=4.0, ticks=2, reach=True)
+        impact("slam", 1, reach=True)
 
     # ---------------------------------------------------------- Conductive (sub effect)
     # "Your lightning runs through water: it hits every enemy standing in the same water,

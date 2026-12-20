@@ -8,4 +8,4 @@ scoreboard players operation #vfx.owner weapons.calc = @s weapons.pid
 execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/207
 execute positioned ~ ~0.08 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/208
 playsound minecraft:block.anvil.land player @a ~ ~ ~ 0.6 0.6
-function weapons:impact/hit/34
+function weapons:impact/hit/58

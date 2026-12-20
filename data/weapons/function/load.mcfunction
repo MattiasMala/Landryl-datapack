@@ -161,6 +161,7 @@ scoreboard objectives add weapons.p.pet dummy
 scoreboard objectives add weapons.p.image dummy
 scoreboard objectives add weapons.p.clear dummy
 scoreboard objectives add weapons.p.deflect dummy
+scoreboard objectives add weapons.p.main dummy
 scoreboard objectives add weapons.p.earth dummy
 scoreboard objectives add weapons.p.thunder dummy
 scoreboard objectives add weapons.p.water dummy
@@ -600,6 +601,7 @@ scoreboard objectives add weapons.cd.focus.flame_wall dummy
 scoreboard objectives add weapons.rc.focus.flame_wall dummy
 scoreboard objectives add weapons.a.burning dummy
 scoreboard objectives add weapons.a.burning.by dummy
+scoreboard objectives add weapons.a.fuel_wider dummy
 scoreboard objectives add weapons.cd.focus.incinerate dummy
 scoreboard objectives add weapons.rc.focus.incinerate dummy
 scoreboard objectives add weapons.cd.focus.arcane_missiles dummy
@@ -616,7 +618,6 @@ scoreboard objectives add weapons.cd.focus.divine_ire dummy
 scoreboard objectives add weapons.rc.focus.divine_ire dummy
 scoreboard objectives add weapons.a.gathered dummy
 scoreboard objectives add weapons.a.surge dummy
-scoreboard objectives add weapons.a.fuel_wider dummy
 scoreboard objectives add weapons.a.pyre_t dummy
 scoreboard objectives add weapons.a.leyline_x dummy
 scoreboard objectives add weapons.a.leyline_y dummy
@@ -631,6 +632,8 @@ scoreboard objectives add weapons.cd.gladius.sweeping_edge dummy
 scoreboard objectives add weapons.cd.gladius.sunder dummy
 scoreboard objectives add weapons.a.sundered dummy
 scoreboard objectives add weapons.a.sundered.by dummy
+scoreboard objectives add weapons.a.sunder_taken dummy
+scoreboard objectives add weapons.a.sunder_health dummy
 scoreboard objectives add weapons.cd.gladius.judgment dummy
 scoreboard objectives add weapons.rc.gladius.judgment dummy
 scoreboard objectives add weapons.a.judged dummy
@@ -651,6 +654,7 @@ scoreboard objectives add weapons.a.wrath dummy
 scoreboard objectives add weapons.a.cuts dummy
 scoreboard objectives add weapons.a.collision_watch dummy
 scoreboard objectives add weapons.a.collision_watch.by dummy
+scoreboard objectives add weapons.a.collision_main dummy
 scoreboard objectives add weapons.a.hallowed_ground.wider dummy
 scoreboard objectives add weapons.a.wall_kick_y dummy
 scoreboard objectives add weapons.a.wall_kick_prev dummy
@@ -691,6 +695,7 @@ scoreboard objectives add weapons.a.collateral.flung.by dummy
 scoreboard objectives add weapons.a.battering_ram dummy
 scoreboard objectives add weapons.a.rubble_crash dummy
 scoreboard objectives add weapons.a.rubble_crash.by dummy
+scoreboard objectives add weapons.a.rubble_main dummy
 scoreboard objectives add weapons.cd.hasta.harpoon dummy
 scoreboard objectives add weapons.cd.hasta.wildfire_trap dummy
 scoreboard objectives add weapons.cd.hasta.spearfield dummy
@@ -735,6 +740,7 @@ scoreboard objectives add weapons.cd.telum.call_wolf dummy
 scoreboard objectives add weapons.cd.telum.hawk_strike dummy
 scoreboard objectives add weapons.a.harried dummy
 scoreboard objectives add weapons.a.harried.by dummy
+scoreboard objectives add weapons.a.harry_taken dummy
 scoreboard objectives add weapons.cd.telum.kill_command dummy
 scoreboard objectives add weapons.cd.telum.explosive_arrow dummy
 scoreboard objectives add weapons.cd.telum.ballista dummy
@@ -742,6 +748,7 @@ scoreboard objectives add weapons.cd.telum.blast_mine dummy
 scoreboard objectives add weapons.a.longshot_held dummy
 scoreboard objectives add weapons.a.herd_hit dummy
 scoreboard objectives add weapons.a.pin_hit dummy
+scoreboard objectives add weapons.a.pin_main dummy
 scoreboard objectives add weapons.a.tracked dummy
 scoreboard objectives add weapons.a.tracked.by dummy
 scoreboard objectives add weapons.a.tracked_first dummy

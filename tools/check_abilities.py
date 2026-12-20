@@ -17,8 +17,10 @@ Run it after a build. What is expected is worked out here from the texts of the 
 (src/data/weapons/function/ability/<category>.mcfunction) and of the attacks
 (.../move/<category>/attack.mcfunction), the ticks of the moves from landryl/moves.py, so tuning
 them does not break a case.
-The weapons deal 1000 per damage type with no critical hits (Game), so a hit is the plain hit
-of the weapon (PLAIN) times the factor of the ability; a critical hit is 1.5 times that.
+The weapons deal 1000 per damage type with no critical hits (Game), so a hit of an attack is
+the plain hit of the weapon (PLAIN) times the factor of its move, and a hit of an ability the
+plain hit times the pace of the weapon's attack speed (PACED, landryl/combat.py ability_pace)
+times the factor of the ability; a critical hit is 1.5 times that.
 
 The model has no physics and no minds: a push (weapons.impulse, the enchantment
 weapons:motion) is checked as a request, an enemy made to turn on something as the hit of no
@@ -46,8 +48,9 @@ from landryl.abilities import CHARGE_RINGS, CHARGE_SPARK_TICKS, CHARGING  # noqa
 from landryl.abilities import FLICKER_EVERY, FLICKER_LIFE  # noqa: E402
 from landryl.hud import BAR_BITS, BAR_LEFT, BAR_LENGTH, FILL_STEPS, FRAME_STARTS, HUD_WIDTH, LINE_BITS, LINE_X, READY, SUPER_STEPS, fill_level, fill_parts, health_level, mana_level, super_level  # noqa: E402
 from landryl.abilities import MANA, MANA_MAX, MANA_UNIT, mana_short_objective  # noqa: E402
-from landryl.combat import ATTACKS, HEALTH_REGEN_EVERY, LIFE_STEAL_EVERY, PROJECTILE_STEP, PROJECTILE_STEPS, SKILL_CAP, SKILL_PASSIVE, SPELL_HOMING_MOST, cooldown_ticks  # noqa: E402
-from landryl.combat import CHEST_DROP, PROJECTILE_MAX_STEPS  # noqa: E402
+from landryl.combat import ATTACKS, HEALTH_REGEN_EVERY, LIFE_STEAL_EVERY, PROJECTILE_STEP, PROJECTILE_STEPS, SKILL_CAP, SKILL_PASSIVE, SPELL_HOMING_MOST, ability_pace, cooldown_ticks  # noqa: E402
+from landryl.combat import CHEST_DROP, HEALTH_SCALE, HIT_ELEMENTS, PROJECTILE_MAX_STEPS, SHARPNESS_PER_LEVEL, damage_taken  # noqa: E402
+from landryl.abilities import boosted  # noqa: E402
 from landryl.impact import CHIP_ITEM, CHIP_SIZE, CHIP_STEP, GROUND, HOLD, HOLD_SPREAD, LEGACY_BROKEN, RISE_TICKS, RUBBLE, RUBBLE_DOWN, RUBBLE_UP, SINK_TICKS, SUNK, VARIANTS  # noqa: E402
 from landryl.impact import CRATER, HEAVE_UP, STAIRS_YAW, SUNK_SIZE  # noqa: E402
 from landryl.terrain import CLIMB, DROP  # noqa: E402
@@ -83,6 +86,15 @@ def plain_hit(weapon):
 
 
 PLAIN = {category: plain_hit(weapon) for category, weapon in WEAPON.items()}
+
+
+def paced_hit(category):
+    """100% of an ability with the test weapon of a category: its plain hit × the pace of its
+    attack speed (weapons:combat/pace)."""
+    return PLAIN[category] * ability_pace(Game(WEAPON[category]).score("weapons.speed_tier")) // 1000
+
+
+PACED = {category: paced_hit(category) for category in WEAPON}
 
 
 def play(category, key, nodes=None):
@@ -233,7 +245,7 @@ def pushes():
 
 # =============================================================== casting
 def casting():
-    b = PLAIN["acies"]
+    b = PACED["acies"]
     hit = EVENTS["acies_puncture"][0]
 
     game = Game("test_acies")
@@ -432,7 +444,7 @@ def calls(game, function):
 
 
 def cooldowns():
-    b = PLAIN["acies"]
+    b = PACED["acies"]
     cooling = "weapons.cd.acies.puncture"
 
     # --- the cooldown of an ability, by the cost of its node
@@ -1151,6 +1163,153 @@ def sub_effects():
     check("fire aspect 1: an enemy catches fire for 4 s; one that burns longer already is not shortened",
           (bool(named(game.hits())), str(fresh.nbt.get("Fire")), str(burning.nbt.get("Fire"))), (True, "80s", "300s"))
 
+    # --- Sharpness and Power on the main attack only; a hit of an ability is a share of the
+    # weapon's damage per second: the hit × the pace of the weapon's own attack speed
+    n = numbers("gladius")
+    sundered = PACED["gladius"] * n["SUNDER_FACTOR"] // 1000
+    struck = []
+    for sharpness in (0, 4):
+        game = play("gladius", "sunder")
+        game.world.set_score(game.player, "weapons.enchantment.sharpness", sharpness)
+        game.mob(0, 2, name="struck")
+        swing(game)
+        game.cast("sunder")
+        game.tick(count=1 + EVENTS["gladius_sunder"][0] + 2)
+        struck.append(amounts(game, "struck"))
+    check("sharpness 4: the main attack deals 20% more, an ability (Sunder) no more", struck,
+          [[PLAIN["gladius"], sundered], [PLAIN["gladius"] * (1000 + 4 * SHARPNESS_PER_LEVEL) // 1000, sundered]])
+    paced = []
+    for tier in (0, 3, 6):
+        game = play("gladius", "sunder")
+        game.world.set_score(game.player, "weapons.speed_tier", tier)
+        game.world.set_score(game.player, "weapons.id.rawAttackSpeed", 2)
+        game.mob(0, 2, name="struck")
+        game.cast("sunder")
+        game.tick(count=1 + EVENTS["gladius_sunder"][0] + 2)
+        paced.append(amounts(game, "struck"))
+    check("an ability is a share of the weapon's damage per second: Sunder's 200% of the hit × the pace of a Super Slow, a Normal and a Super Fast weapon (0.256, 1, 2); the Attack Speed sub effect changes nothing",
+          paced, [[PLAIN["gladius"] * ability_pace(tier) // 1000 * n["SUNDER_FACTOR"] // 1000] for tier in (0, 3, 6)])
+
+    # --- damage taken: the Defence skill points, the protections and the element Defence
+    # multiply, each within its bound (docs/armour)
+    fire = HIT_ELEMENTS.index("fire") + 1
+    cases = ((0, 0, 0), (0, 20, 0), (50, 20, 0), (50, 20, 30), (0, 20, 90), (0, 0, -50))
+    taken = []
+    for points, levels, defence in cases:
+        game = Game(WEAPON["gladius"])
+        attacker = game.mob(0, 2)
+        game.world.set_score(game.player, "weapons.hp", 1000)
+        game.world.set_score(game.player, "weapons.reduction", SKILL_PASSIVE["defence"] * points)
+        game.world.set_score(game.player, "weapons.protection.protection", levels)
+        game.world.set_score(game.player, "weapons.id.fireDefence", defence)
+        game.world.set_score(game.player, "weapons.hit_element", fire)
+        game.world.set_score(game.player, "weapons.wheel.fire", 0)  # the water of the weapon would take 2% off a fire hit
+        taken.append(game.hurt(attacker))
+    check("damage taken (a hit of 100 of a Fire enemy): Protection X on two pieces leaves 20%; 50 Defence points then 18%; 30% Fire Defence then 12.6%; a 90% Fire Defence counts 80% and the three leave 10% at least; -50% Fire Defence takes 50% more",
+          taken, [damage_taken(40, points, levels, defence) for points, levels, defence in cases])
+    check("damage taken: the numbers of those cases", taken, [100, 20, 18, 12, 10, 150])
+
+    # --- heals for allies go through a thin wall, not a thick one
+    n = numbers("gladius")
+    healed = []
+    for thick in (1, 2):
+        game = play("gladius", "divine_storm")
+        for x in range(-1, 2):
+            for y in range(64, 68):
+                for z in range(2, 2 + thick):
+                    game.world.blocks[(x, y, z)] = STONE
+        friend = game.ally(0, 4.5, max_hp=1000, hp=500)
+        game.cast("divine_storm")
+        game.tick(count=1 + EVENTS["gladius_storm"][0] + 2)
+        healed.append(game.score("weapons.hp", friend))
+    check("divine storm heals an ally behind a wall one block thick, not behind one two blocks thick", healed, [500 + 1000 * n["STORM_HEAL"] // 100, 500])
+
+    # --- what shows an area is drawn as far as the area reaches: the ring of Divine Storm,
+    # the ground the blow of Thunderclap heaves
+    rings, spread = [], []
+    for percent in (0, 100):
+        game = play("gladius", "divine_storm")
+        game.world.set_score(game.player, "weapons.id.spellRange", percent)
+        game.cast("divine_storm")
+        game.tick(count=1 + EVENTS["gladius_storm"][0])
+        rings.append([pose(e.nbt.getCompoundOrEmpty("transformation"))[2][0] for e, _ in effects_made(game) if model_of(e) == "weapons:vfx/ring_gold_ground"])
+        game = play("gravis", "thunderclap")
+        lay(game)
+        game.world.set_score(game.player, "weapons.id.spellRange", percent)
+        game.cast("thunderclap")
+        game.tick(count=1 + EVENTS["gravis_clap"][0] + 2)
+        spread.append(max(math.hypot(x, z) for x, _, z in raised(game)))
+    check("spell range +100%: the ring of Divine Storm is drawn twice as wide", rings, [[10.0], [20.0]])
+    check("spell range +100%: the ground the blow of Thunderclap heaves reaches further (a crater of 2 blocks, then of 4)", (spread[0] < 3, spread[1] >= 3), (True, True))
+
+    # --- Sunder: 25% more damage from every source, more with Spell Efficiency
+    for percent in (0, 50):
+        game = play("gladius", "sunder")
+        game.world.set_score(game.player, "weapons.id.spellEfficiency", percent)
+        prey = game.mob(0, 2, name="prey")
+        game.cast("sunder")
+        game.tick(count=1 + EVENTS["gladius_sunder"][0] + 2)
+        more = boosted(n["SUNDER_TAKEN"], 100 + percent)
+        prey.health -= 4.0  # health lost to something outside the pack: the fire, a fall, a mob
+        game.tick(count=2)
+        lost = amounts(game, "prey")[1:]
+        game.tick(count=40)
+        swing(game)
+        check(f"sunder, spell efficiency {percent:+d}%: 4 points of health lost to the game cost {(more - 1000) / 10:g}% of them more on the next tick; a hit of the pack {more / 10:g}% of itself, once",
+              (lost, amounts(game, "prey")[2:]), ([4000 * (more - 1000) // 1000 * HEALTH_SCALE // 1000], [PLAIN["gladius"] * more // 1000]))
+
+    # --- the boosts and shields of the abilities grow with Spell Efficiency
+    shelter = []
+    for percent in (0, 50):
+        game = play("gladius", "consecration")
+        game.world.set_score(game.player, "weapons.id.spellEfficiency", percent)
+        attacker = game.mob(0, 2)
+        game.cast("consecration")
+        game.tick(count=1 + EVENTS["gladius_consecrate"][0] + 3)
+        shelter.append(game.hurt(attacker))
+    check("spell efficiency +50%: Consecration's 15% less taken is 22.5% less", shelter, [100 * boosted(n["CONSECRATION_TAKEN"], 100 + percent) // 1000 for percent in (0, 50)])
+    ng = numbers("gravis")
+    unbroken = []
+    for percent in (0, 50, 100):
+        game = ultimate_game("gravis", "unbreakable")
+        game.world.set_score(game.player, "weapons.id.spellEfficiency", percent)
+        attacker = game.mob(0, 2)
+        game.cast("unbreakable")
+        game.tick(count=1 + EVENTS["gravis_unbreakable"][0] + 2)
+        unbroken.append(game.hurt(attacker))
+    check("spell efficiency: Unbreakable's 60% less taken is 90% less at +50%, and never more (a shield leaves 10% of a hit)", unbroken, [40, 10, 10])
+
+    # --- Spell Duration: the harrying of Hawk Strike, the rain of Blast Rain, the blades of
+    # Umbral Blades last longer too
+    na, nt = numbers("acies"), numbers("telum")
+    cuts = []
+    for percent in (0, 50):
+        game = play("acies", "umbral_blades")
+        game.world.set_score(game.player, "weapons.id.spellDuration", percent)
+        game.mob(1, 1, name="close")
+        game.cast("umbral_blades")
+        game.tick(count=1 + EVENTS["acies_umbral"][0] + na["UMBRAL_TICKS"] * 2)
+        cuts.append((len(amounts(game, "close")), [e for e in game.world.entities if "weapons.umbral" in e.tags]))
+    check("spell duration +50%: Umbral Blades cut 18 times instead of 12, and their blades go after the last", cuts,
+          [(na["UMBRAL_TICKS"] // na["UMBRAL_EVERY"], []), (na["UMBRAL_TICKS"] * 3 // 2 // na["UMBRAL_EVERY"], [])])
+    rains = []
+    for percent in (0, 50):
+        game = ultimate_game("telum", "blast_rain")
+        game.world.set_score(game.player, "weapons.id.spellDuration", percent)
+        game.cast("blast_rain")
+        game.tick(count=1 + EVENTS["telum_rain"][0] + nt["RAIN_COUNT"] * nt["RAIN_EVERY"] * 2)
+        rains.append(len([1 for e, _ in effects_made(game) if model_of(e) == "weapons:vfx/burst_fire_board"]))
+    check("spell duration +50%: Blast Rain falls 30 times instead of 20", rains, [nt["RAIN_COUNT"], nt["RAIN_COUNT"] * 3 // 2])
+    harried = []
+    for percent in (0, 50):
+        game = play("telum", "hawk_strike")
+        game.world.set_score(game.player, "weapons.id.spellDuration", percent)
+        prey = game.mob(0, 8, name="prey")
+        game.cast("hawk_strike")
+        game.tick(count=60)
+        harried.append(game.score("weapons.a.harried", prey))
+    check("spell duration +50%: Hawk Strike harries its prey half as long again", harried[1] - harried[0], nt["HARRY_TICKS"] // 2)
+
 
 # =============================================================== the palettes of the styles
 def palette_of(model):
@@ -1418,7 +1577,7 @@ def ultimates():
         return [(data[0], data[2]) for _, what, entity, data in game.world.log if what == "attribute" and entity is game.player]
 
     # --- Death Sentence: marked 8 s, then 40% of the damage dealt to it meanwhile at once
-    b, n = PLAIN["acies"], numbers("acies")
+    b, n = PACED["acies"], numbers("acies")
     game = ultimate_game("acies", "death_sentence")
     marked = game.mob(0, 2, name="marked")
     game.cast("death_sentence")
@@ -1476,12 +1635,12 @@ def ultimates():
     check("nightfall: the enemies in the dark that were after the player turn on the dark", sorted({(name, by) for _, name, by in taunts(game)}), [("hunter", "mannequin")])
     swing(game)
     swing(game)
-    check("nightfall: the first hit on an enemy in it is a critical hit, the next ones are not", amounts(game, "hunter"), [b * CRIT // 1000, b])
+    check("nightfall: the first hit on an enemy in it is a critical hit, the next ones are not", amounts(game, "hunter"), [PLAIN["acies"] * CRIT // 1000, PLAIN["acies"]])
     game.tick(count=at + n["NIGHT_TICKS"] + 2 - game.world.tick)
     check("nightfall: gone after 8 s", [e.type for e in things(game, "weapons.night")], [])
 
     # --- Bladestorm: 4 s, three times a second 60% within 4 blocks; nothing lets it go before
-    b, n = PLAIN["gladius"], numbers("gladius")
+    b, n = PACED["gladius"], numbers("gladius")
     cuts = len([t for t in range(1, n["BLADESTORM_LIMIT"]) if t % n["BLADESTORM_EVERY"] == 1])
     game = ultimate_game("gladius", "bladestorm")
     game.mob(0, 3, name="close"), game.mob(0, n["BLADESTORM_REACH"] + 1.5, name="out of reach")
@@ -1502,11 +1661,11 @@ def ultimates():
     game.cast("avenging_wrath")
     game.tick(count=begun("gladius_wrath"))
     swing(game)
-    check("avenging wrath: a sweep that hits calls a bolt of 60% on the enemy", amounts(game, "front"), [b, b * n["WRATH_FACTOR"] // 1000])
+    check("avenging wrath: a sweep that hits calls a bolt of 60% on the enemy", amounts(game, "front"), [PLAIN["gladius"], b * n["WRATH_FACTOR"] // 1000])
     near("avenging wrath: the bolt heals 2% of the max health", (game.score("weapons.hp") - top // 2,), (top * n["WRATH_HEAL"] / 100,), 1)
     game.tick(count=n["WRATH_TICKS"])
     swing(game)
-    check("avenging wrath: over after 10 s", amounts(game, "front")[2:], [b])
+    check("avenging wrath: over after 10 s", amounts(game, "front")[2:], [PLAIN["gladius"]])
 
     # --- Hundred Cuts: 2 s, 8 hits of 50% within 6 blocks, nothing hurts the player
     game = ultimate_game("gladius", "hundred_cuts")
@@ -1520,7 +1679,7 @@ def ultimates():
     check("hundred cuts: then the player is hurt again", game.hurt(attacker) > 0, True)
 
     # --- Berserk: 10 s, swings 40% more, 3% healed per enemy hit, 20% more taken
-    b, n = PLAIN["gravis"], numbers("gravis")
+    b, n = PACED["gravis"], numbers("gravis")
     game = ultimate_game("gravis", "berserk")
     top = game.score("weapons.max_hp")
     front = game.mob(0, 2, name="front")
@@ -1529,7 +1688,7 @@ def ultimates():
     game.cast("berserk")
     game.tick(count=begun("gravis_berserk"))
     swing(game)
-    check("berserk: a swing deals 40% more", amounts(game, "front"), [b * n["BERSERK_DEALT"] // 1000])
+    check("berserk: a swing deals 40% more", amounts(game, "front"), [PLAIN["gravis"] * n["BERSERK_DEALT"] // 1000])
     near("berserk: and heals 3% of the max health for the enemy it hit", (game.score("weapons.hp") - top // 2,), (top * n["BERSERK_HEAL"] / 100,), 1)
     check("berserk: the player takes 20% more", game.hurt(front), plain_hurt * n["BERSERK_TAKEN"] // 1000)
 
@@ -1559,7 +1718,7 @@ def ultimates():
     check("cataclysm: 2 s later 400% to every enemy on the ground within 8 blocks", named(game.hits()), [(at + n["CATACLYSM_DELAY"], "on the ground", b * n["CATACLYSM_FACTOR"] // 1000)])
 
     # --- Skewer: through every enemy for 300%, the last one nailed to the wall behind for 4 s
-    b, n = PLAIN["hasta"], numbers("hasta")
+    b, n = PACED["hasta"], numbers("hasta")
     game = ultimate_game("hasta", "skewer")
     game.mob(0, 4, name="first")
     last = game.mob(0, 8, name="last")
@@ -1650,7 +1809,7 @@ def ultimates():
     check("tidal wave: a sheet of sea in two parts, 20 blocks long, and the wave that rolls over it", (models(game).count("weapons:thing/sea_water"), "weapons:thing/wave_water" in models_seen(game)), (2, True))
 
     # --- Snipe: held up to 3 s, straight through walls up to 2 blocks thick, up to 600%
-    b, n = PLAIN["telum"], numbers("telum")
+    b, n = PACED["telum"], numbers("telum")
     for thickness in (2, 3):
         game = ultimate_game("telum", "snipe")
         game.mob(0, 30, name="behind the wall")
@@ -1719,7 +1878,7 @@ def ultimates():
     check("blast rain: the enemy at the point takes 60% from the ones near it", (len(taken) >= 1, set(taken)), (True, {b * n["RAIN_FACTOR"] // 1000}))
 
     # --- Meteor: where the player looks within 30 blocks; 1.5 s later 500% within 5, the crater burns 8 s
-    b, n = PLAIN["focus"], numbers("focus")
+    b, n = PACED["focus"], numbers("focus")
     game = ultimate_game("focus", "meteor")
     game.mob(0, 12, name="target")
     game.mob(0, 12 + n["METEOR_REACH"] + 1.5, name="outside")
@@ -1784,7 +1943,7 @@ def ultimates():
 
 # =============================================================== Acies
 def acies():
-    b, n = PLAIN["acies"], numbers("acies")
+    b, n = PACED["acies"], numbers("acies")
 
     # --- Puncture: 180% damage, always a critical hit
     game = play("acies", "puncture")
@@ -1802,7 +1961,7 @@ def acies():
     game.mob(0, 2, name="front")
     game.tick(hold=True)
     game.tick(count=10)
-    check("puncture that hit nobody: the next stab is not a critical hit", named(game.hits()), [(13 + EVENTS["acies_stab"][0], "front", b)])
+    check("puncture that hit nobody: the next stab is not a critical hit", named(game.hits()), [(13 + EVENTS["acies_stab"][0], "front", PLAIN["acies"])])
 
     # --- Whirling Blades: dash 6 blocks through the enemies, each one takes 120%
     game = play("acies", "whirling_blades")
@@ -1942,7 +2101,7 @@ def acies():
     game.tick(count=8)
     game.tick(hold=True, count=1)
     game.tick(count=8)
-    check("shadowstep: the next stab deals 150%, the one after is plain", [amount for _, _, amount in named(game.hits())], [b * 1500 // 1000, b])
+    check("shadowstep: the next stab deals 150%, the one after is plain", [amount for _, _, amount in named(game.hits())], [PLAIN["acies"] * 1500 // 1000, PLAIN["acies"]])
     game = play("acies", "shadowstep")
     game.mob(0, 12, name="too far")
     game.cast("shadowstep")
@@ -1958,7 +2117,7 @@ def acies():
     move_to(game, 0, 6, yaw=0)
     game.tick(hold=True, count=1)
     game.tick(count=8)
-    check("shadowstep: a stab that hits nobody does not use it up", [amount for _, _, amount in named(game.hits())], [b * 1500 // 1000])
+    check("shadowstep: a stab that hits nobody does not use it up", [amount for _, _, amount in named(game.hits())], [PLAIN["acies"] * 1500 // 1000])
 
     # the way of the step: a body two blocks tall must be able to go in a straight line from
     # the player to the spot behind the enemy (weapons:move/way); refused, the mana is back
@@ -2108,7 +2267,7 @@ def acies():
     game.tick(hold=True, count=1)
     game.tick(count=8)
     stab = [amount for _, name, amount in named(game.hits()) if name == "by the player"]
-    check("shadow double: the stab of the player lands plain", stab, [b])
+    check("shadow double: the stab of the player lands plain", stab, [PLAIN["acies"]])
     # the double stabs the enemy in its reach by itself at the rhythm of the main attack
     # (from its first tick, a stab restarts the wait), and the player's stab is copied on top
     interval = cooldown_ticks()[game.score("weapons.speed_tier")]
@@ -2124,7 +2283,7 @@ def acies():
             wait = interval
     check("shadow double: it stabs the enemy next to it by itself at the attack rhythm, and copies the player's stab, each at 40%",
           [(tick, amount) for tick, name, amount in named(game.hits()) if name == "by the double"],
-          [(own_tick, b * 400 // 1000) for own_tick in expected])
+          [(own_tick, PLAIN["acies"] * 400 // 1000) for own_tick in expected])
     game.tick(count=120)
     check("shadow double: gone after 6 s", (things(game, "weapons.double"), game.score("weapons.a.double")), ([], 0))
     removed = [tick for tick, what, entity, _ in game.world.log if what == "kill" and entity.type == "minecraft:mannequin"]
@@ -2163,7 +2322,7 @@ def acies():
 
 # =============================================================== Gladius
 def gladius():
-    b, n = PLAIN["gladius"], numbers("gladius")
+    b, n = PACED["gladius"], numbers("gladius")
 
     # --- Mortal Strike: 220% damage to every enemy in your sweep
     for nodes, wanted in (([], [0, 30]), (["wide_arc"], [0, 30, 65])):
@@ -2199,10 +2358,11 @@ def gladius():
     check("sunder: an icon over it", icons(game, front), ["sunder"])
     game.tick(count=60)
     swing(game)
-    check("sunder: within 6 s it takes 25% more, the enemy beside it does not", (amounts(game, "front")[-1], amounts(game, "side")[-1]), (b * 1250 // 1000, b))
+    plain = PLAIN["gladius"]
+    check("sunder: within 6 s it takes 25% more, the enemy beside it does not", (amounts(game, "front")[-1], amounts(game, "side")[-1]), (plain * 1250 // 1000, plain))
     game.tick(count=60)
     swing(game)
-    check("sunder: after 6 s it takes the plain hit again, and the icon is gone", (amounts(game, "front")[-1], icons(game, front)), (b, []))
+    check("sunder: after 6 s it takes the plain hit again, and the icon is gone", (amounts(game, "front")[-1], icons(game, front)), (plain, []))
 
     # --- Judgment: a hammer up to 15 blocks, 150%; judged for 8 s: your hits heal 3% of their damage
     game = play("gladius", "judgment")
@@ -2216,7 +2376,7 @@ def gladius():
     check("judgment: the enemy is judged, the hammer itself heals nothing", (icons(game, judged), game.score("weapons.hp")), (["judged"], health))
     move_to(game, 0, 8)
     swing(game)
-    check("judgment: a hit on the judged enemy heals 3% of its damage", game.score("weapons.hp") - health, b * 30 // 1000)
+    check("judgment: a hit on the judged enemy heals 3% of its damage", game.score("weapons.hp") - health, PLAIN["gladius"] * 30 // 1000)
     game.tick(count=160)
     health = game.score("weapons.hp")
     swing(game)
@@ -2300,16 +2460,16 @@ def gladius():
     near("rising cut: it is thrown up", Game.motion(front), (0.0, n["RISING_LIFT"], 0.0))
     front.on_ground = False
     swing(game)
-    check("rising cut: a hit on it in the air is a critical hit", amounts(game, "front")[-1], b * CRIT // 1000)
+    check("rising cut: a hit on it in the air is a critical hit", amounts(game, "front")[-1], PLAIN["gladius"] * CRIT // 1000)
     front.on_ground = True
     game.tick(count=3)
     swing(game)
-    check("rising cut: back on the ground, a plain hit", amounts(game, "front")[-1], b)
+    check("rising cut: back on the ground, a plain hit", amounts(game, "front")[-1], PLAIN["gladius"])
 
 
 # =============================================================== Gravis
 def gravis():
-    b, n = PLAIN["gravis"], numbers("gravis")
+    b, n = PACED["gravis"], numbers("gravis")
 
     # --- Leap Slam: leap up to 8 blocks and slam where you land: 150% within 3 blocks
     game = play("gravis", "leap_slam")
@@ -2369,7 +2529,7 @@ def gravis():
     check("intimidating cry: a sign at the feet while swings are doubled", len(things(game, "weapons.cry")), 1)
     for _ in range(3):
         swing(game)
-    check("intimidating cry: the next 2 swings deal double damage, the third does not", (amounts(game, "front"), len(things(game, "weapons.cry"))), ([2 * b, 2 * b, b], 0))
+    check("intimidating cry: the next 2 swings deal double damage, the third does not", (amounts(game, "front"), len(things(game, "weapons.cry"))), ([2 * PLAIN["gravis"], 2 * PLAIN["gravis"], PLAIN["gravis"]], 0))
 
     # --- Bull Rush: charge 8 blocks: enemies in the way take 130% and are carried along to the end
     game = play("gravis", "bull_rush")
@@ -2478,7 +2638,7 @@ def flying(game):
 
 
 def hasta():
-    b, n = PLAIN["hasta"], numbers("hasta")
+    b, n = PACED["hasta"], numbers("hasta")
 
     # --- Harpoon: a spear up to 15 blocks for 100%, then you are pulled to the enemy; sneaking, the enemy to you
     for distance, preset in ((4, "pull_5"), (7, "pull_8"), (10, "pull_12")):
@@ -2691,7 +2851,7 @@ def hit_names(game):
 
 
 def telum():
-    b, n = PLAIN["telum"], numbers("telum")
+    b, n = PACED["telum"], numbers("telum")
 
     # --- Piercing Shot: an arrow through every enemy in its path for 150%
     game = play("telum", "piercing_shot")
@@ -2952,7 +3112,7 @@ def telum():
 
 # =============================================================== Focus
 def focus():
-    b, n = PLAIN["focus"], numbers("focus")
+    b, n = PACED["focus"], numbers("focus")
     from game.world import Entity
 
     # --- Fireball: bursts where it hits: 140% within 3 blocks

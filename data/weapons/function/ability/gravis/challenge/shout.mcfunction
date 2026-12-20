@@ -20,6 +20,6 @@ execute as @e[tag=weapons.dared] at @s run function weapons:ability/gravis/chall
 tag @s remove weapons.daring
 tag @e[tag=weapons.dared] remove weapons.dared
 function weapons:ability/gravis/challenge/count
-execute positioned ~ ~0.08 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/190
+execute positioned ~ ~0.08 ~ run function weapons:ability/gravis/challenge/shout/nested_execute_2
 playsound minecraft:event.raid.horn player @a ~ ~ ~ 2 1.3
-function weapons:impact/hit/31
+function weapons:impact/hit/51

@@ -7,6 +7,7 @@
 #   #s.add     damage added after the factor
 #   #s.away    1: each target is pushed away from here, not along the rotation of the command
 #   #force_crit 1: the hit is a critical hit
+#   #main 1: a hit of the main attack (weapons:combat/payload)
 # Out: #s.count, how many it hit, and #s.dealt, the damage they took together; they keep the
 # tag weapons.struck until the next strike.
 tag @e[tag=weapons.struck] remove weapons.struck
@@ -32,6 +33,7 @@ function weapons:combat/strike/done
 
 function weapons:combat/strike/done:
     scoreboard players set #force_crit weapons.calc 0
+    scoreboard players set #main weapons.calc 0
     scoreboard players set #s.push weapons.calc 0
     scoreboard players set #s.add weapons.calc 0
     scoreboard players set #s.away weapons.calc 0

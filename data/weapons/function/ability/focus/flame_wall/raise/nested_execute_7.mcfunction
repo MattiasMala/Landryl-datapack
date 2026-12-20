@@ -10,4 +10,4 @@ execute positioned ^ ^ ^ run function weapons:ability/focus/flame_wall/raise/nes
 execute positioned ^1 ^ ^ run function weapons:ability/focus/flame_wall/raise/nested_execute_4
 execute positioned ^2 ^ ^ run function weapons:ability/focus/flame_wall/raise/nested_execute_5
 execute positioned ^3 ^ ^ run function weapons:ability/focus/flame_wall/raise/nested_execute_6
-function weapons:impact/hit/11
+function weapons:impact/hit/15

@@ -4,6 +4,7 @@ execute store result score #count weapons.calc if entity @e[tag=weapons.counted]
 scoreboard players set #most weapons.calc -1
 execute as @e[tag=weapons.counted] run scoreboard players operation #most weapons.calc > @s weapons.t.age
 execute if score #count weapons.calc matches 4.. as @e[tag=weapons.counted] if score @s weapons.t.age = #most weapons.calc run tag @s add weapons.oldest
+execute as @e[tag=weapons.oldest, limit=1] at @s run function weapons:node/telum/salvage/torn
 execute as @e[tag=weapons.oldest, limit=1] run function weapons:ability/thing/remove
 tag @e[tag=weapons.oldest] remove weapons.oldest
 tag @e[tag=weapons.counted] remove weapons.counted

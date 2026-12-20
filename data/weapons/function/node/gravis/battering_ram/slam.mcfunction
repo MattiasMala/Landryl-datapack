@@ -16,4 +16,4 @@ execute if score #vfx.pick weapons.calc matches 1 unless score #displays weapons
 execute if score #vfx.pick weapons.calc matches 2 unless score #displays weapons.option matches 0 rotated ~ ~ summon minecraft:item_display run function weapons:vfx/new/227
 execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/228
 playsound minecraft:block.anvil.land player @a ~ ~ ~ 0.8 0.5
-function weapons:impact/hit/36
+function weapons:impact/hit/68

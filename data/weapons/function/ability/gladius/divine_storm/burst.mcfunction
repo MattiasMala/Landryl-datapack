@@ -23,10 +23,15 @@ execute unless score #range weapons.calc matches 100 run function weapons:abilit
 tag @e[tag=weapons.in_reach] remove weapons.in_reach
 tag @e[tag=weapons.ranged] add weapons.ally
 tag @e[tag=weapons.ranged] remove weapons.ranged
+tag @e[tag=weapons.ally] add weapons.sighting
+execute positioned ~ ~1 ~ if predicate weapons:free as @e[tag=weapons.sighting] run function weapons:terrain/sight/thin/check
+execute as @e[tag=weapons.sighting] run function weapons:terrain/sight/thin/check
+tag @e[tag=weapons.unseen] remove weapons.ally
+tag @e[tag=weapons.unseen] remove weapons.unseen
 tag @s remove weapons.self
 execute as @e[tag=weapons.ally] at @s run function weapons:ability/gladius/divine_storm/burst/nested_execute_2
 tag @e[tag=weapons.ally] remove weapons.ally
 execute positioned ~ ~0.1 ~ run function weapons:ability/gladius/divine_storm/burst/nested_execute_3
 execute at @e[tag=weapons.struck] unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/138
 playsound minecraft:entity.lightning_bolt.thunder player @a ~ ~ ~ 0.5 1.8
-function weapons:impact/hit/14
+function weapons:impact/hit/18

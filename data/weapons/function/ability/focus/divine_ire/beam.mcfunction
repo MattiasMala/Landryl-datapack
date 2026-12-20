@@ -99,4 +99,4 @@ execute anchored eyes positioned ^ ^-0.25 ^0.6 anchored feet unless score #displ
 execute at @e[tag=weapons.struck] positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/97
 playsound minecraft:entity.warden.sonic_boom player @a ~ ~ ~ 0.6 1.6
 playsound minecraft:block.beacon.deactivate player @a ~ ~ ~ 1 1.6
-execute at @e[tag=weapons.struck, sort=nearest, limit=1] run function weapons:impact/hit/14
+execute at @e[tag=weapons.struck, sort=nearest, limit=1] run function weapons:impact/hit/18

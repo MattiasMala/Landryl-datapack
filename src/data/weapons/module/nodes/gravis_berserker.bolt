@@ -75,7 +75,7 @@ def make_berserker():
         function f"weapons:node/gravis/tremor/wide/{wide_level}":
             around(WIDE_REACH)
             execute positioned ~ ~0.08 ~:
-                vfx("ring", "blood", kind="ground", size=(WIDE_REACH * 2.0), ticks=1)
+                vfx("ring", "blood", kind="ground", size=(WIDE_REACH * 2.0), ticks=1, reach=True)
 
     # ---------------------------------------------------------- Ragdoll
     RAGDOLL = node("gravis", "ragdoll")
@@ -122,7 +122,7 @@ def make_berserker():
         sight()
         execute unless entity @e[tag=weapons.target] run return 0
         scoreboard players operation @e[tag=weapons.target] RAGGED = #body weapons.calc
-        thing_hit(RAGDOLL_FACTOR)
+        thing_hit(RAGDOLL_FACTOR, main=True)
         execute positioned ~ ~1 ~:
             vfx("burst", "blood", size=1.4)
         impact("cut", 1)

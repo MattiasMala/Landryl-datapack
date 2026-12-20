@@ -17,4 +17,4 @@ execute anchored eyes positioned ^ ^ ^0.3 rotated ~ ~ summon minecraft:item_disp
 execute anchored eyes positioned ^ ^ ^1.5 run function weapons:ability/telum/snipe/loose/nested_execute_0
 playsound minecraft:item.crossbow.shoot player @a ~ ~ ~ 1 0.5
 playsound minecraft:entity.firework_rocket.blast_far player @a ~ ~ ~ 0.8 0.8
-function weapons:impact/hit/40
+function weapons:impact/hit/72

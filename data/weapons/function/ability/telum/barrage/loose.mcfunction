@@ -11,4 +11,4 @@ execute anchored eyes positioned ^ ^ ^0.3 anchored feet facing entity @e[tag=wea
 tag @e[tag=weapons.aimed] remove weapons.aimed
 execute anchored eyes positioned ^ ^ ^1 anchored feet unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/303
 playsound minecraft:entity.arrow.shoot player @a ~ ~ ~ 0.8 1.4
-function weapons:impact/hit/42
+function weapons:impact/hit/74

@@ -5,4 +5,4 @@ execute rotated ~ 0 positioned ^ ^ ^-1 run function weapons:ability/telum/stampe
 execute rotated ~ 0 positioned ^2.4 ^ ^-1 run function weapons:ability/telum/stampede/charge/nested_execute_2
 playsound minecraft:entity.wolf.howl player @a ~ ~ ~ 1 0.8
 playsound minecraft:entity.ravager.step player @a ~ ~ ~ 1 0.6
-function weapons:impact/hit/23
+function weapons:impact/hit/39

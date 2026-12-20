@@ -18,6 +18,7 @@ tag @e[tag=weapons.node.refraction.to] remove weapons.node.refraction.to
 execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/85
 scoreboard players operation #s.factor weapons.calc = @s weapons.m.factor
 scoreboard players set #s.push weapons.calc 0
+scoreboard players set #main weapons.calc 1
 function weapons:combat/strike
 playsound minecraft:block.amethyst_block.chime player @a ~ ~ ~ 0.7 1.4
 return 1

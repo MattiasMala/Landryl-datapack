@@ -5,7 +5,7 @@ give are read from the constants of the module."""
 import re
 from pathlib import Path
 
-from check_abilities import CRIT, PLAIN, WEAPON, amounts, game_node_name, node_cost, numbers, swing
+from check_abilities import PACED, CRIT, PLAIN, WEAPON, amounts, game_node_name, node_cost, numbers, swing
 from game.player import Game
 from game.report import check
 
@@ -16,7 +16,7 @@ MODULE = (ROOT / "src/data/weapons/module/nodes/acies_assassin.bolt").read_text(
 N = {name: int(value) for name, value in re.findall(r"^([A-Z][A-Z0-9_]*) = (-?\d+)\s*(?:#.*)?$", MODULE, re.M)}
 BASE = PLAIN["acies"]
 # a Puncture from the test panel: always a critical hit, as the scoreboards compute it
-PUNCTURE = BASE * CRIT // 1000 * numbers("acies")["PUNCTURE_FACTOR"] // 1000
+PUNCTURE = PACED["acies"] * CRIT // 1000 * numbers("acies")["PUNCTURE_FACTOR"] // 1000
 
 
 def walled_game(nodes):

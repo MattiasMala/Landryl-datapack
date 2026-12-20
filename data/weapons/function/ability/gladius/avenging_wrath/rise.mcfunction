@@ -5,4 +5,4 @@ scoreboard players operation #vfx.owner weapons.calc = @s weapons.pid
 execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/147
 execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/148
 playsound minecraft:block.beacon.activate player @a ~ ~ ~ 1 1.4
-function weapons:impact/hit/18
+function weapons:impact/hit/33

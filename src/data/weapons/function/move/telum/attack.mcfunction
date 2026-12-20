@@ -98,6 +98,7 @@ function weapons:move/telum/fourth:
 
 # --- what the moves do (as the player, at their position)
 function weapons:move/telum/loose:
+    scoreboard players set #main weapons.calc 1
     function weapons:combat/payload
     scoreboard players set #p.arrow weapons.calc 1
     scoreboard players operation #s.factor weapons.calc = @s weapons.m.factor
@@ -123,6 +124,7 @@ function weapons:move/telum/fan:
     shoot("telum_shot", SCATTER_ANGLE)
 
 function weapons:move/telum/lob:
+    scoreboard players set #main weapons.calc 1
     function weapons:combat/payload
     scoreboard players set #p.arrow weapons.calc 1
     scoreboard players operation #s.factor weapons.calc = @s weapons.m.factor
@@ -160,6 +162,7 @@ function weapons:move/telum/volley_lands:
 
 # Whistling Arrow: an arrow of the bow that carries no damage
 function weapons:move/telum/whistle:
+    scoreboard players set #main weapons.calc 1
     function weapons:combat/payload
     scoreboard players set #p.damage weapons.calc 0
     scoreboard players set #p.gravity weapons.calc TELUM_GRAVITY

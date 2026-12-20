@@ -163,12 +163,12 @@ function weapons:ability/hasta/wildfire_trap/watch:
 function weapons:ability/hasta/wildfire_trap/fire:
     around(TRAP_REACH)
     thing_hit(TRAP_FACTOR)
-    impact("blast", 2)
+    impact("blast", 2, reach=True)
     execute as @a[tag=weapons.master, limit=1] run function weapons:ability/hasta/wildfire_trap/ignite
     execute positioned ~ ~1 ~:
         vfx("burst", "nature", size=6.0)
     execute positioned ~ ~0.08 ~:
-        vfx("ring", "nature", kind="ground", size=8.0, ticks=1)
+        vfx("ring", "nature", kind="ground", size=8.0, ticks=1, reach=True)
     particle minecraft:lava ~ ~0.5 ~ 1 0.3 1 0 12
     finish()
     function weapons:node/hasta/tripwire/sprung

@@ -8,4 +8,4 @@ execute as @e[distance=..32, type=!#weapons:not_target, type=!player] if score @
 scoreboard players operation #vfx.owner weapons.calc = @s weapons.pid
 execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/183
 playsound minecraft:entity.ravager.step player @a ~ ~ ~ 1 0.7
-function weapons:impact/hit/26
+function weapons:impact/hit/42

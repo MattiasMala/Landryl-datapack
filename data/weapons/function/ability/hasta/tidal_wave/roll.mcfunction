@@ -5,4 +5,4 @@ execute rotated ~ 0 positioned ^ ^ ^5 unless score #displays weapons.option matc
 execute rotated ~ 0 positioned ^ ^ ^15 unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/281
 playsound minecraft:entity.player.splash.high_speed player @a ~ ~ ~ 1 0.6
 playsound minecraft:ambient.underwater.enter player @a ~ ~ ~ 1 0.8
-function weapons:impact/hit/41
+function weapons:impact/hit/73

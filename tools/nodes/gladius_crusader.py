@@ -5,7 +5,7 @@ from the files of the abilities and of the attacks."""
 import re
 from pathlib import Path
 
-from check_abilities import EVENTS, PLAIN, WEAPON, amounts, lands, move_to, numbers, play, swing, things
+from check_abilities import PACED, EVENTS, PLAIN, WEAPON, amounts, lands, move_to, numbers, play, swing, things
 from game.player import Game
 from game.report import check
 
@@ -63,7 +63,7 @@ def beacon():
 def daybreak():
     n = numbers("gladius")
     mv = numbers("gladius", of="move")
-    bolt = B * n["WRATH_FACTOR"] // 1000
+    bolt = PACED["gladius"] * n["WRATH_FACTOR"] // 1000
     blow = B * mv["BLOW_FACTOR"] // 1000
     wrath_at = 1 + EVENTS["gladius_wrath"][0]
 
@@ -119,7 +119,7 @@ def daybreak():
 def hallowed_ground():
     n = numbers("gladius")
     at = 1 + EVENTS["gladius_consecrate"][0]
-    tick_hit = B * n["CONSECRATION_FACTOR"] // 1000
+    tick_hit = PACED["gladius"] * n["CONSECRATION_FACTOR"] // 1000
 
     game = play("gladius", "consecration", ["hallowed_ground"])
     game.mob(0, 2, health=1.0, name="victim")

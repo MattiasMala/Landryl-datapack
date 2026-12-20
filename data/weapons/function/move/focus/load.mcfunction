@@ -1,3 +1,4 @@
+scoreboard players set #main weapons.calc 1
 function weapons:combat/payload
 scoreboard players operation #s.factor weapons.calc = @s weapons.m.factor
 execute if score @s weapons.m.flag matches 1 run function weapons:move/focus/ring

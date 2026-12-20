@@ -28,7 +28,7 @@ __all__ = [
     "IMPACT_OBJECTIVES", "KINDS", "POWERS", "Sound", "Puff", "Impact", "SOUNDS", "PUFFS", "CRATER", "MAX_CRATER", "MAX_TRENCH", "SHAKE", "SHAKE_REACH",
     "SHAKE_KEPT", "SHAKE_END", "SHAKE_TURNS", "SHAKE_RINGS", "GROUND", "RISE_TICKS", "SINK_TICKS", "HOLD", "HOLD_SPREAD", "SUNK", "SUNK_SIZE", "VARIANTS", "CHIP_HIGH",
     "CHIP_STAGES", "CHIP_SIZE", "CHIP_STEP", "CHIP_TEXTURES", "CHIP_ITEM", "RUBBLE", "RUBBLE_UP", "RUBBLE_DOWN", "LEGACY_GROUND", "LEGACY_BROKEN", "Column",
-    "Piece", "crater_columns", "trench_columns", "rubble", "turned", "impact_of", "shake_path", "rest_data", "heave_data", "sink_data", "piece_start",
+    "Piece", "crater_columns", "trench_columns", "rubble", "turned", "impact_of", "reached_craters", "shake_path", "rest_data", "heave_data", "sink_data", "piece_start",
     "piece_data", "chip_data",
 ]
 
@@ -538,5 +538,25 @@ def impact_of(kind: str, power: int = 1, crater: int | None = None, trench: int 
     if trench:
         trench_columns(trench)
     return Impact(kind, power, crater, hollow, trench, shake, SHAKE_REACH[power])
+
+
+def reached_craters(crater: int, hollow: int, least: int, most: int) -> list[tuple[int | None, int | None, int, int]]:
+    """The craters of a blow of an ability whose crater is as wide as the Spell Range of who
+    casts makes it (module weapons:impact impact, reach): for each span of percents from
+    `least` to `most` (the bounds of Spell Range), (first percent, last percent, crater, flat
+    middle), each that many percent of `crater` and `hollow` rounded (a crater 1 to
+    MAX_CRATER blocks across half of it, its middle smaller). The first span has no first
+    percent and the last no last one (None): any range below or above is one of them."""
+    spans: list[tuple[int | None, int | None, int, int]] = []
+    for percent in range(least, most + 1):
+        wide = min(MAX_CRATER, max(1, math.floor(crater * percent / 100 + 0.5)))
+        flat = min(wide - 1, math.floor(hollow * percent / 100 + 0.5))
+        if spans and spans[-1][2:] == (wide, flat):
+            spans[-1] = (spans[-1][0], percent, wide, flat)
+        else:
+            spans.append((percent, percent, wide, flat))
+    spans[0] = (None, *spans[0][1:])
+    spans[-1] = (spans[-1][0], None, *spans[-1][2:])
+    return spans
 
 

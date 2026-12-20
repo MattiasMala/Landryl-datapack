@@ -11,6 +11,8 @@ scoreboard players operation @e[tag=weapons.target] weapons.a.ragdoll.hit = #bod
 scoreboard players set #s.factor weapons.calc 800
 scoreboard players set #s.push weapons.calc 0
 scoreboard players set #s.away weapons.calc 1
+scoreboard players set #main weapons.calc 1
 execute as @a[tag=weapons.master, limit=1] run function weapons:combat/strike
+scoreboard players set #main weapons.calc 0
 execute positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/222
-function weapons:impact/hit/22
+function weapons:impact/hit/38

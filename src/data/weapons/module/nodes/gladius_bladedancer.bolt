@@ -213,7 +213,7 @@ def make_bladedancer():
             shove(GUST_SPEED, GUST_LIFT)
         tag @e[tag=weapons.gusted] remove weapons.gusted
         execute positioned ~ ~0.1 ~:
-            vfx("ring", "wind", kind="ground", size=10.0, ticks=1)
+            vfx("ring", "wind", kind="ground", size=10.0, ticks=1, reach=True)
         playsound minecraft:entity.breeze.slide player @a ~ ~ ~ 0.7 0.9
         impact("roar", 1)
 

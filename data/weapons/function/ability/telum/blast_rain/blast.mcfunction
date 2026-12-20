@@ -15,7 +15,13 @@ scoreboard players set #s.factor weapons.calc 600
 scoreboard players set #s.push weapons.calc 0
 scoreboard players set #s.away weapons.calc 1
 execute as @a[tag=weapons.master, limit=1] run function weapons:combat/strike
+scoreboard players set #main weapons.calc 0
 function weapons:ability/telum/blast_rain/beam
 execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/111
-function weapons:impact/hit/45
+function weapons:ability/range/caster
+execute if score #range weapons.calc matches ..83 run function weapons:impact/hit/77
+execute if score #range weapons.calc matches 84..116 run function weapons:impact/hit/78
+execute if score #range weapons.calc matches 117..149 run function weapons:impact/hit/79
+execute if score #range weapons.calc matches 150..183 run function weapons:impact/hit/80
+execute if score #range weapons.calc matches 184.. run function weapons:impact/hit/81
 execute as @a[tag=weapons.master, limit=1] run function weapons:node/telum/blasts/done

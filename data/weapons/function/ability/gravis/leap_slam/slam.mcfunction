@@ -21,5 +21,10 @@ scoreboard players set #s.away weapons.calc 1
 function weapons:combat/strike
 execute positioned ~ ~0.08 ~ run function weapons:ability/gravis/leap_slam/slam/nested_execute_3
 execute at @e[tag=weapons.struck] positioned ~ ~1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/7
-function weapons:impact/hit/27
+function weapons:ability/range/caster
+execute if score #range weapons.calc matches ..83 run function weapons:impact/hit/43
+execute if score #range weapons.calc matches 84..116 run function weapons:impact/hit/44
+execute if score #range weapons.calc matches 117..149 run function weapons:impact/hit/45
+execute if score #range weapons.calc matches 150..183 run function weapons:impact/hit/46
+execute if score #range weapons.calc matches 184.. run function weapons:impact/hit/47
 function weapons:node/gravis/slam

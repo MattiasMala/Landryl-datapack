@@ -10,7 +10,7 @@ of sight, a ray, a projectile, a thing that crawls on the ground, a thing that f
 between two fences, or an open gate, is a space: things go through it.
 """
 
-__all__ = ["OPENABLE", "SURFACES", "SNOW_LAYERS", "CLIMB", "DROP", "SIGHT_MOST", "SETTLE_DEPTH", "FALL_DEPTH"]
+__all__ = ["OPENABLE", "SURFACES", "SNOW_LAYERS", "CLIMB", "DROP", "SIGHT_MOST", "THIN_WALL", "SETTLE_DEPTH", "FALL_DEPTH"]
 
 # the blocks that are a space when they stand open (#weapons:openable, state open=true)
 OPENABLE = ("#minecraft:fence_gates", "#minecraft:doors", "#minecraft:trapdoors")
@@ -53,5 +53,9 @@ CLIMB = 2
 DROP = 3
 
 SIGHT_MOST = 64  # half blocks a line of sight reaches at most: 32 blocks, more than any area
+# A heal or another help for allies goes through a thin wall, not a thick one (the designer):
+# its line may cross this many blocks of what is not a space in a row (a wall one block thick,
+# met aslant; Proposed, to tune)
+THIN_WALL = 1.5
 SETTLE_DEPTH = 6  # blocks down a thing an ability leaves looks for the ground under it
 FALL_DEPTH = 32  # blocks down from the point aimed at that what falls from the sky looks for the ground

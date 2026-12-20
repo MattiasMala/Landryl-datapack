@@ -31,6 +31,7 @@ __all__ = [
     "FLICKER_EVERY", "FLICKER_LIFE", "FLICKER_PLACES", "FLICKER_TURN", "FLICKER_SHARES", "FLICKER_GROW", "FLICKER_RISE",
     "FLICKER_HALVES", "FLICKER_OUT", "FLICKER_SIZES", "FLICKER_HEIGHTS", "FLICKER_TALL",
     "SPELL_COOLDOWN_LEAST", "SPELL_RANGE_LEAST", "SPELL_RANGE_MOST", "SPELL_DURATION_LEAST", "SPELL_EFFICIENCY_LEAST", "SPELL_EFFICIENCY_MOST",
+    "SHIELD_LEAST", "boosted",
 ]
 
 # the abilities that are made, by the key of their node (definitions/tree_<category>.bolt):
@@ -156,15 +157,24 @@ SPELL_COOLDOWN_LEAST = 30
 SPELL_RANGE_LEAST = 50
 SPELL_RANGE_MOST = 200
 # The sub effect Spell Duration (%) changes how long the things an ability leaves stay (module
-# weapons:abilities kind, lasting). This many percent of what is written at least (Proposed).
+# weapons:abilities kind, lasting), and the time of Hawk Strike's harrying, of Blast Rain and of
+# Umbral Blades (lasting()). This many percent of what is written at least, no most (Proposed).
 SPELL_DURATION_LEAST = 50
 # The sub effect Spell Efficiency (%) changes what is not damage in an ability (Proposed, to
-# tune): the heals it gives, to its player or to allies, and how hard it pushes or drags the
+# tune): the heals it gives, to its player or to allies, how hard it pushes or drags the
 # enemies (module weapons:abilities efficiency; the `efficient` heals, pushes and drags of the
-# files of the abilities). Between these percents of what is written. The boosts and the
-# shields of the abilities (damage dealt or taken for a while) are as written.
+# files of the abilities), and its boosts and shields (damage dealt or taken for a while:
+# boost()): what a boost adds or a shield takes away × the efficiency, a shield leaving
+# SHIELD_LEAST thousandths of a hit at least. Between these percents of what is written.
 SPELL_EFFICIENCY_LEAST = 50
 SPELL_EFFICIENCY_MOST = 200
+SHIELD_LEAST = 100
+
+
+def boosted(thousandths: int, efficiency: int) -> int:
+    """weapons:ability/efficiency/boost: a boost or a shield (thousandths of a hit) of a player
+    of that efficiency (percent, already within its bounds)."""
+    return max(SHIELD_LEAST, 1000 + (thousandths - 1000) * efficiency // 100)
 
 
 # The super (Proposed, to tune): the ultimate in use is cast when the super is full, and empties

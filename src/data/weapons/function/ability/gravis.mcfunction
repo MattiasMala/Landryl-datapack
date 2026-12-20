@@ -18,8 +18,10 @@
 #   Ancestral Totem   a totem for 12 s, in front of the player: every 2 s, 80% within 4 blocks
 #   Thunderclap       180% within 6 blocks; from each enemy hit the lightning jumps once, to
 #                     the nearest enemy within 4 blocks that it has not touched, for 180%
-# The numbers the texts do not give are choices to tune.
-from weapons:abilities import ability, advance, arc, around, begin, brand, channel, clear, counter, hit, hold, hook, icon, kind, launch, mark, nearest, panel, shove
+# The boosts and shields (the Cry's double damage, Challenge, Berserk's 40% more, Unbreakable)
+# grow with the Spell Efficiency of who casts (module weapons:abilities boost). The numbers the
+# texts do not give are choices to tune.
+from weapons:abilities import ability, advance, arc, around, begin, boost, brand, channel, clear, counter, hit, hold, hook, icon, kind, launch, mark, nearest, panel, shove
 from weapons:abilities import REACH_MOST, efficiency, look, ranged, spawn, thing_hit, timer
 from weapons:vfx import cracks, dress, model, vfx
 from weapons:impact import impact
@@ -109,11 +111,11 @@ function weapons:ability/gravis/leap_slam/slam:
     function weapons:node/gravis/tremor/widen
     hit(LEAP_FACTOR, away=True)
     execute positioned ~ ~0.08 ~:
-        cracks("blood", kind="ground", size=6.0, ticks=3)
-        vfx("ring", "blood", kind="ground", size=6.0, ticks=1)
+        cracks("blood", kind="ground", size=6.0, ticks=3, reach=True)
+        vfx("ring", "blood", kind="ground", size=6.0, ticks=1, reach=True)
     execute at @e[tag=weapons.struck] positioned ~ ~1 ~:
         vfx("burst", "blood", size=1.8)
-    impact("slam", 2)
+    impact("slam", 2, reach=True)
     function weapons:node/gravis/slam
 
 # ------------------------------------------------------------------ Bloodthirst
@@ -164,7 +166,7 @@ function weapons:ability/gravis/intimidating_cry/roar:
     function weapons:node/gravis/collateral/thrown
     tag @e[tag=weapons.cowed] remove weapons.cowed
     execute positioned ~ ~0.08 ~:
-        vfx("ring", "blood", kind="ground", size=16.0, ticks=1)
+        vfx("ring", "blood", kind="ground", size=16.0, ticks=1, reach=True)
     clear("weapons.cry")
     vfx("sigil", "blood", kind="ground", size=1.8, frames=(3,), forever=True, spin=10, follow="owner", offset=(0.0, 0.06, 0.0), label="weapons.cry")
     playsound minecraft:entity.ravager.roar player @a ~ ~ ~ 1 0.9
@@ -175,7 +177,10 @@ hook("empower", "weapons:ability/gravis/intimidating_cry/swing", CRY)
 
 function weapons:ability/gravis/intimidating_cry/swing:
     execute unless entity @e[tag=weapons.target] run return 0
-    scoreboard players operation #s.factor weapons.calc += #s.factor weapons.calc
+    # twice the damage; what it adds grows with Spell Efficiency (module weapons:abilities boost)
+    boost(2000)
+    scoreboard players operation #s.factor weapons.calc *= #boost weapons.calc
+    scoreboard players operation #s.factor weapons.calc /= #thousand weapons.calc
     scoreboard players remove @s CRY 1
     execute at @e[tag=weapons.target, limit=1] positioned ~ ~1 ~:
         vfx("burst", "blood", size=2.2)
@@ -315,7 +320,7 @@ function weapons:ability/gravis/challenge/shout:
     tag @e[tag=weapons.dared] remove weapons.dared
     function weapons:ability/gravis/challenge/count
     execute positioned ~ ~0.08 ~:
-        vfx("ring", "frost", kind="ground", size=20.0, ticks=1)
+        vfx("ring", "frost", kind="ground", size=20.0, ticks=1, reach=True)
     playsound minecraft:event.raid.horn player @a ~ ~ ~ 2 1.3
     impact("roar", 2, shake=60)
 
@@ -341,9 +346,10 @@ hook("hurt", "weapons:ability/gravis/challenge/defy", DEFIED)
 function weapons:ability/gravis/challenge/defy:
     scoreboard players set #t weapons.calc CHALLENGE_EACH
     scoreboard players operation #t weapons.calc *= @s DEFIED
-    scoreboard players set #n weapons.calc 1000
-    scoreboard players operation #n weapons.calc -= #t weapons.calc
-    scoreboard players operation #damage weapons.calc *= #n weapons.calc
+    scoreboard players set #boost weapons.calc 1000
+    scoreboard players operation #boost weapons.calc -= #t weapons.calc
+    function weapons:ability/efficiency/boost
+    scoreboard players operation #damage weapons.calc *= #boost weapons.calc
     scoreboard players operation #damage weapons.calc /= #thousand weapons.calc
 
 hook("cancel", "weapons:ability/gravis/challenge/drop")
@@ -439,12 +445,12 @@ function weapons:ability/gravis/ancestral_totem/tick:
         around(TOTEM_REACH * 1.5)
     thing_hit(TOTEM_FACTOR)
     execute positioned ~ ~0.08 ~:
-        vfx("ring", "earth", kind="ground", size=8.0, ticks=1)
-        cracks("earth", kind="ground", size=4.0, ticks=2)
+        vfx("ring", "earth", kind="ground", size=8.0, ticks=1, reach=True)
+        cracks("earth", kind="ground", size=4.0, ticks=2, reach=True)
     execute at @e[tag=weapons.struck] positioned ~ ~1 ~:
         vfx("burst", "earth", size=1.6)
     playsound minecraft:entity.iron_golem.attack player @a ~ ~ ~ 0.9 0.6
-    impact("slam", 1)
+    impact("slam", 1, reach=True)
     function weapons:node/gravis/slam
 
 function weapons:ability/gravis/ancestral_totem/gone:
@@ -480,7 +486,7 @@ function weapons:ability/gravis/thunderclap/clap:
         SPOKE = spoke
         execute rotated SPOKE 0 positioned ~ ~0.08 ~:
             vfx("bolt", "earth", kind="beam", size=1.2, length=6.0, ticks=1)
-    impact("thunder", 2)
+    impact("thunder", 2, reach=True)
 
 # as an enemy the clap hit, at its position: the lightning jumps to the nearest enemy within
 # CLAP_JUMP blocks that it has not touched (weapons.clapped: by the clap or by another jump)
@@ -526,8 +532,8 @@ function weapons:ability/gravis/berserk/roar:
 hook("empower", "weapons:ability/gravis/berserk/fury", BERSERK)
 
 function weapons:ability/gravis/berserk/fury:
-    scoreboard players set #t weapons.calc BERSERK_DEALT
-    scoreboard players operation #s.factor weapons.calc *= #t weapons.calc
+    boost(BERSERK_DEALT)
+    scoreboard players operation #s.factor weapons.calc *= #boost weapons.calc
     scoreboard players operation #s.factor weapons.calc /= #thousand weapons.calc
 
 hook("swing", "weapons:ability/gravis/berserk/feed", BERSERK)
@@ -576,7 +582,9 @@ hook("hurt", "weapons:ability/gravis/unbreakable/endure", UNBREAKABLE)
 
 function weapons:ability/gravis/unbreakable/endure:
     scoreboard players operation #spared weapons.calc = #damage weapons.calc
-    scoreboard players set #t weapons.calc (1000 - UNBREAKABLE_TAKEN)
+    boost(UNBREAKABLE_TAKEN)
+    scoreboard players set #t weapons.calc 1000
+    scoreboard players operation #t weapons.calc -= #boost weapons.calc
     scoreboard players operation #spared weapons.calc *= #t weapons.calc
     scoreboard players operation #spared weapons.calc /= #thousand weapons.calc
     scoreboard players operation #damage weapons.calc -= #spared weapons.calc
@@ -587,7 +595,7 @@ function weapons:ability/gravis/unbreakable/burst:
     attribute @s minecraft:knockback_resistance modifier remove weapons:unbreakable
     clear("weapons.unbreakable")
     execute positioned ~ ~0.08 ~:
-        vfx("ring", "frost", kind="ground", size=10.0, ticks=1)
+        vfx("ring", "frost", kind="ground", size=10.0, ticks=1, reach=True)
     vfx("burst", "frost", size=3.0)
     playsound minecraft:block.glass.break player @a ~ ~ ~ 1 0.6
     impact("roar", 3)
@@ -620,8 +628,8 @@ function weapons:ability/gravis/cataclysm/start:
 function weapons:ability/gravis/cataclysm/strike:
     spawn(QUAKE, CATACLYSM_DELAY)
     execute positioned ~ ~0.08 ~:
-        cracks("earth", kind="ground", size=16.0, frames=(0, 1, 2), ticks=4, life=CATACLYSM_DELAY, hold=True)
-        vfx("ring", "earth", kind="ground", size=16.0, ticks=1)
+        cracks("earth", kind="ground", size=16.0, frames=(0, 1, 2), ticks=4, life=CATACLYSM_DELAY, hold=True, reach=True)
+        vfx("ring", "earth", kind="ground", size=16.0, ticks=1, reach=True)
     playsound minecraft:entity.warden.dig player @a ~ ~ ~ 1 0.6
     impact("slam", 2, crater=3)
 
@@ -643,9 +651,9 @@ function weapons:ability/gravis/cataclysm/erupt:
         execute rotated ERUPT_ANGLE 0 positioned ^ ^ ^5:
             vfx("spikes", "earth", kind="stand", size=1.8, ticks=2)
     execute positioned ~ ~0.08 ~:
-        vfx("ring", "earth", kind="ground", size=16.0, ticks=1)
+        vfx("ring", "earth", kind="ground", size=16.0, ticks=1, reach=True)
     vfx("burst", "earth", size=4.0)
-    impact("slam", 3, crater=CATACLYSM_REACH)
+    impact("slam", 3, crater=CATACLYSM_REACH, reach=True)
     function weapons:node/gravis/slam
 
 # ================================================================== sub effects, keystones, passives

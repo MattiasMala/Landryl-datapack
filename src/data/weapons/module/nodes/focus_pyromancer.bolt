@@ -5,8 +5,9 @@
 # What each node does:
 #   Wildfire   an enemy burning (the mark of the Flame Wall) sets fire to the enemies within
 #              2 blocks of it: they burn as it does, BURN_TICKS at a time
-#   Fuel       an enemy that dies in the flames of a Meteor crater feeds them: the crater
-#              burns 1 block wider (FUEL_WIDER_MOST more at most) and lasts 2 s longer
+#   Fuel       an enemy that dies in the flames of a Meteor crater or of a Flame Wall feeds
+#              them: they burn 1 block wider (the crater around, the wall at each end; FED_MOST
+#              more at most) and last 2 s longer
 #   Steam      a Fireball that bursts on water, or a Meteor that strikes it, raises a cloud
 #              of steam 4 blocks wide for 5 s: the enemies in it take 60% each second
 #   Backdraft  an enemy that dies while burning explodes: 100% within 3 blocks, a hit of who
@@ -16,15 +17,16 @@
 # The numbers the texts do not give are choices to tune.
 from beet import ErrorMessage
 from weapons:abilities import KINDS, REACH_MOST, around, counter, hook, icon, kind, mark_here, node, settle, spawn, thing_hit
-from weapons:ability/focus import BURNING, BURNING_BY, BURN_TICKS, CRATER_REACH
+from weapons:ability/focus import BURNING, BURNING_BY, BURN_TICKS, CRATER_REACH, FED_MOST, FLAME, FLAME_TURNED, WALL_HALF, WALL_TICKS
 from weapons:vfx import dress, vfx
 from weapons:impact import impact
 from weapons:terrain import sight
 from landryl.combat import ATTACKS
 
 WILDFIRE_REACH = 2  # blocks the fire spreads (the text)
-FUEL_WIDER_MOST = 4  # blocks a crater can grow at most (the selectors need a bound)
-FUEL_LONGER = 40  # ticks a fed crater lasts longer (the text: 2 s)
+FUEL_WIDER_MOST = FED_MOST  # blocks flames can grow at most (the selectors need a bound)
+FUEL_LONGER = 40  # ticks fed flames last longer (the text: 2 s)
+FUEL_FLAME = 1.2  # blocks from a flame of a Flame Wall within which an enemy dies in it
 STEAM_WIDE = 4  # blocks across the cloud of steam (the text)
 STEAM_TICKS = 100  # ticks the cloud stays (the text: 5 s)
 STEAM_FACTOR = 600  # the hit of the steam each second (the text: 60%)
@@ -80,34 +82,107 @@ def make_pyromancer():
         playsound minecraft:item.firecharge.use player @a ~ ~ ~ 0.4 1.4
 
     # -------------------------------------------------------------- Fuel
-    # An enemy that dies within the flames of a Meteor crater feeds them (hook slain): the
-    # crater remembers how much wider it burns (FUEL_WIDER, on the crater) and lives longer;
-    # its burn tick reads the width back (weapons:ability/focus/meteor/burn calls fuel/wider).
+    # An enemy that dies within the flames of a Meteor crater or of a Flame Wall of the player
+    # feeds them (hook slain): the crater or the wall remembers how much wider it burns
+    # (FUEL_WIDER, on it) and lives longer. The crater's burn tick reads the width back
+    # (weapons:ability/focus/meteor/burn calls fuel/wider) and its cracked ground is drawn that
+    # much wider; the wall's tick reads it too (weapons:ability/focus/flame_wall/tick), and a
+    # new flame stands at each end of it.
     FUEL = node("focus", "fuel")
-    FUEL_WIDER = counter("fuel_wider")  # on a crater: blocks its flames grew
+    FUEL_WIDER = counter("fuel_wider")  # on a crater or a wall: blocks its flames grew
 
     hook("slain", "weapons:node/focus/fuel/slain")
 
-    # as an enemy that just died, at its position: the craters whose flames it died in feed
+    # as an enemy that just died, at its position: the craters whose flames it died in feed,
+    # and the wall of the flame it died in
     function weapons:node/focus/fuel/slain:
-        execute as @e[tag=weapons.thing, distance=..(CRATER_REACH + FUEL_WIDER_MOST)] if score @s weapons.t.kind matches (CRATER_NUMBER) run function weapons:node/focus/fuel/feed
+        execute as @e[tag=weapons.thing, distance=..((CRATER_REACH + FUEL_WIDER_MOST) * REACH_MOST)] if score @s weapons.t.kind matches (CRATER_NUMBER) run function weapons:node/focus/fuel/feed
+        execute as @e[tag=weapons.wall_flame, distance=..(FUEL_FLAME), sort=nearest, limit=1] at @s run function weapons:node/focus/fuel/flame
+
+    # as the owner of what may feed: 1 when they hold a focus weapon with the node; their
+    # Spell Range (#range), how far a crater of theirs burns
+    function weapons:node/focus/fuel/owner:
+        scoreboard players set #fuel weapons.calc 0
+        execute if score @s FUEL matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #fuel weapons.calc 1
+        function weapons:ability/range
 
     # as a crater near the dead enemy (the position is still the enemy's): when the enemy died
-    # in its flames and its owner holds a focus weapon with the node, the crater grows
+    # in its flames ((CRATER_REACH + how much they grew) × the Spell Range of its owner) and its
+    # owner holds a focus weapon with the node, the crater grows, drawn as wide
     function weapons:node/focus/fuel/feed:
         execute unless score @s FUEL_WIDER matches 0.. run scoreboard players set @s FUEL_WIDER 0
-        scoreboard players set #fuel weapons.calc 0
-        for fed_extra in range(FUEL_WIDER_MOST + 1):
-            FED_EXTRA = fed_extra
-            execute if score @s FUEL_WIDER matches (FED_EXTRA).. if entity @s[distance=..(CRATER_REACH + FED_EXTRA)] run scoreboard players set #fuel weapons.calc 1
-        execute unless score #fuel weapons.calc matches 1 run return 0
         scoreboard players operation #fuel.owner weapons.calc = @s weapons.t.owner
         scoreboard players set #fuel weapons.calc 0
-        execute as @a if score @s weapons.pid = #fuel.owner weapons.calc if score @s FUEL matches 1.. if score @s weapons.attack matches (ATTACK) run scoreboard players set #fuel weapons.calc 1
+        execute as @a if score @s weapons.pid = #fuel.owner weapons.calc run function weapons:node/focus/fuel/owner
         execute unless score #fuel weapons.calc matches 1 run return 0
-        execute if score @s FUEL_WIDER matches ..(FUEL_WIDER_MOST - 1) run scoreboard players add @s FUEL_WIDER 1
+        scoreboard players operation #reach weapons.calc = @s FUEL_WIDER
+        scoreboard players add #reach weapons.calc CRATER_REACH
+        scoreboard players operation #reach weapons.calc *= #range weapons.calc
+        scoreboard players operation #reach weapons.calc *= #ten weapons.calc
+        execute store result storage weapons:tmp fuel.far double 0.001 run scoreboard players get #reach weapons.calc
+        scoreboard players set #fuel.in weapons.calc 0
+        function weapons:node/focus/fuel/within with storage weapons:tmp fuel
+        execute unless score #fuel.in weapons.calc matches 1 run return 0
         scoreboard players add @s weapons.t.life FUEL_LONGER
-        execute at @s positioned ~ ~0.3 ~:
+        execute if score @s FUEL_WIDER matches ..(FUEL_WIDER_MOST - 1) run function weapons:node/focus/fuel/crater_wider
+        execute at @s run function weapons:node/focus/fuel/fed
+
+    function weapons:node/focus/fuel/within:
+        $execute if entity @s[distance=..$(far)] run scoreboard players set #fuel.in weapons.calc 1
+
+    # as a fed crater: 1 block wider; its cracked ground is drawn (CRATER_REACH + wider) /
+    # (CRATER_REACH + wider - 1) times as wide (weapons:vfx/times)
+    function weapons:node/focus/fuel/crater_wider:
+        scoreboard players add @s FUEL_WIDER 1
+        scoreboard players operation #t weapons.calc = @s FUEL_WIDER
+        scoreboard players add #t weapons.calc CRATER_REACH
+        scoreboard players operation #vfx.times weapons.calc = #t weapons.calc
+        scoreboard players operation #vfx.times weapons.calc *= #thousand weapons.calc
+        scoreboard players remove #t weapons.calc 1
+        scoreboard players operation #vfx.times weapons.calc /= #t weapons.calc
+        function weapons:vfx/times
+
+    # as the flame of a Flame Wall the enemy died in, at it: its wall (the nearest of the same
+    # owner) feeds
+    function weapons:node/focus/fuel/flame:
+        scoreboard players operation #fuel.owner weapons.calc = @s weapons.t.owner
+        execute as @e[tag=weapons.flame_wall, distance=..(WALL_HALF + FUEL_WIDER_MOST + 1), sort=nearest] if score @s weapons.t.owner = #fuel.owner weapons.calc at @s run return run function weapons:node/focus/fuel/wall
+
+    # as that wall, at it: when its owner holds a focus weapon with the node, it and each of its
+    # flames last FUEL_LONGER more, and it grows: a new flame at each end, which lasts as long
+    # as the wall (#wall.fed, #wall.left: weapons:ability/focus/flame_wall/kindled)
+    function weapons:node/focus/fuel/wall:
+        execute unless score @s FUEL_WIDER matches 0.. run scoreboard players set @s FUEL_WIDER 0
+        scoreboard players set #fuel weapons.calc 0
+        execute as @a if score @s weapons.pid = #fuel.owner weapons.calc run function weapons:node/focus/fuel/owner
+        execute unless score #fuel weapons.calc matches 1 run return 0
+        scoreboard players add @s weapons.t.life FUEL_LONGER
+        execute as @e[tag=weapons.wall_flame, distance=..(WALL_HALF + FUEL_WIDER_MOST + 1)] if score @s weapons.t.owner = #fuel.owner weapons.calc run scoreboard players add @s weapons.t.life FUEL_LONGER
+        execute if score @s FUEL_WIDER matches ..(FUEL_WIDER_MOST - 1) run function weapons:node/focus/fuel/wall_wider
+        function weapons:node/focus/fuel/fed
+
+    function weapons:node/focus/fuel/wall_wider:
+        scoreboard players add @s FUEL_WIDER 1
+        scoreboard players operation #wall.left weapons.calc = @s weapons.t.life
+        scoreboard players operation #wall.left weapons.calc -= @s weapons.t.age
+        scoreboard players set #wall.fed weapons.calc 1
+        for wall_wider in range(1, FUEL_WIDER_MOST + 1):
+            WALL_WIDER = wall_wider
+            execute if score @s FUEL_WIDER matches (WALL_WIDER) rotated as @s as @a if score @s weapons.pid = #fuel.owner weapons.calc run function f"weapons:node/focus/fuel/wall/{wall_wider}"
+        scoreboard players set #wall.fed weapons.calc 0
+
+    # as the owner, at the wall, turned as it: the new flames at its ends
+    for wall_end in range(1, FUEL_WIDER_MOST + 1):
+        function f"weapons:node/focus/fuel/wall/{wall_end}":
+            for end_side in (-(WALL_HALF + wall_end), WALL_HALF + wall_end):
+                END_SIDE = end_side
+                END_KIND = (FLAME, FLAME_TURNED)[end_side % 2]
+                execute positioned ^END_SIDE ^0.5 ^:
+                    spawn(END_KIND, WALL_TICKS)
+
+    # as what was fed, at it: a burst of fire
+    function weapons:node/focus/fuel/fed:
+        execute positioned ~ ~0.3 ~:
             vfx("burst", "fire", size=3.0)
         playsound minecraft:block.fire.ambient player @a ~ ~ ~ 1 0.7
 
@@ -193,7 +268,7 @@ def make_pyromancer():
         around(BACKDRAFT_REACH)
         execute positioned ~ ~1 ~:
             vfx("burst", "fire", size=6.0)
-        impact("blast", 1)
+        impact("blast", 1, reach=True)
         execute unless entity @e[tag=weapons.target] run return 0
         thing_hit(BACKDRAFT_FACTOR)
 

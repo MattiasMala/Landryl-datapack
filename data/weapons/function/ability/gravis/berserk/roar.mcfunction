@@ -4,4 +4,4 @@ execute as @e[type=minecraft:item_display, tag=weapons.berserk] if score @s weap
 scoreboard players operation #vfx.owner weapons.calc = @s weapons.pid
 execute unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/204
 execute positioned ~ ~0.08 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/205
-function weapons:impact/hit/23
+function weapons:impact/hit/39

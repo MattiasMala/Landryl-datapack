@@ -36,4 +36,8 @@ execute rotated 180 0 positioned ~ ~0.08 ~ unless score #displays weapons.option
 execute rotated 225 0 positioned ~ ~0.08 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/203
 execute rotated 270 0 positioned ~ ~0.08 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/203
 execute rotated 315 0 positioned ~ ~0.08 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/203
-function weapons:impact/hit/33
+function weapons:ability/range/caster
+execute if score #range weapons.calc matches ..74 run function weapons:impact/hit/54
+execute if score #range weapons.calc matches 75..124 run function weapons:impact/hit/55
+execute if score #range weapons.calc matches 125..174 run function weapons:impact/hit/56
+execute if score #range weapons.calc matches 175.. run function weapons:impact/hit/57

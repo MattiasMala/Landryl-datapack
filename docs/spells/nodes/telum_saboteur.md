@@ -17,7 +17,7 @@ the top of the module, to tune.
 | Blast Wave | effect | The enemies a blast struck are thrown away from its centre (WAVE_SHOVE 0.9 blocks a tick, lifted WAVE_LIFT). One with a wall within WAVE_WALL (2) blocks behind it, along the throw, is thrown into it and takes WAVE_MORE (the text's 60%) of that blast's damage as a second hit at once. | The throw; a burst and a slam on who crashes. |
 | Demolitionist | keystone | Every blast reaches DEMO_MORE (the text's 40%) further, multiplied on top of the owner's Spell Range (through weapons.range_more, added before the blast picks its targets and taken back right after). The Lob's burst goes from 2 to LOB_BIG (3) blocks instead, since burst reaches are whole blocks. An owner standing inside their own blast loses a quarter (DEMO_SHARE) of the blast's rolled damage, taken straight off their virtual health with no reductions. | A burst on the owner when their own blast catches them. |
 | Chain Reaction | effect | A blast sets off, within its own (possibly enlarged) reach: the owner's other bombs of Explosive Arrow (their fuse ends this tick, they blow on the next) and the owner's other mines (they blow at once, armed or not, and chain further). Any primed TNT there has its fuse cut to CHAIN_FUSE (10) ticks, never lengthened; TNT blocks within CHAIN_BLOCKS (3) blocks of the centre become primed TNT with the same short fuse. | The cascade of blasts; the TNT priming sound. |
-| Salvage | effect | A ballista or a mine whose time runs out without having blown up leaves its parts where it stood for the text's 10 s (SALVAGE_TICKS). The owner walking within SALVAGE_PICKUP (1.2) blocks picks them up: the next Ballista or Blast Mine they cast starts with its cooldown already over, once (free = no cooldown and no mana; Ballista and Blast Mine cost no mana, so the cooldown is all there is to waive). | A little ballista kit on the ground with a glint; a spark and a chime at the pickup and at the free cast. |
+| Salvage | effect | A ballista or a mine whose time runs out without having blown up, or that is destroyed, leaves its parts where it stood for the text's 10 s (SALVAGE_TICKS). Destroyed: torn down when its owner builds one more than the most at a time (2 ballistas, 4 mines: the oldest goes). The owner walking within SALVAGE_PICKUP (1.2) blocks picks them up: the next Ballista or Blast Mine they cast starts with its cooldown already over, once (free = no cooldown and no mana; Ballista and Blast Mine cost no mana, so the cooldown is all there is to waive). | A little ballista kit on the ground with a glint; a spark and a chime at the pickup and at the free cast. |
 
 To confirm
 
@@ -31,10 +31,11 @@ To confirm
   and it can kill.
 - Chain Reaction sets off even an unarmed mine ("sets off your other mines", read literally);
   "any TNT" covers primed TNT and TNT blocks near the centre, whoever placed them.
-- Salvage reads "destroyed": nothing in the pack can destroy a ballista or a mine today (they
-  are displays), and one replaced by the cap, or removed because the weapon was put away, is
-  dismantled, not destroyed — only a thing whose time expires unspent leaves parts. A mine
-  that blew up is consumed and leaves nothing.
+- Salvage reads "destroyed" (the designer: as the text) as the oldest ballista or mine torn
+  down when one more than the most at a time is built: the texts of Ballista and Blast Mine
+  ("stands for 15 s", "up to 2 at a time") leave enemies no way to break one. One removed
+  because the weapon was put away goes with everything the abilities left, parts and all. A
+  mine that blew up is consumed and leaves nothing.
 - With both Pack Volley and the Lob, every fourth Lob is the volley's arrow and keeps the
   volley's landing: that shot calls the pets and is not a blast of the funnel.
 

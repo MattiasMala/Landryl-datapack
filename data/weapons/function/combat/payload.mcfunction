@@ -1,7 +1,12 @@
 function weapons:combat/inputs/player
+execute unless score #main weapons.calc matches 1 run scoreboard players set #in.sharp weapons.calc 0
 scoreboard players set #mode weapons.calc 0
 function weapons:combat/damage
 scoreboard players set #force_crit weapons.calc 0
+execute unless score #main weapons.calc matches 1 run function weapons:combat/pace
+scoreboard players set #p.main weapons.calc 0
+execute if score #main weapons.calc matches 1 run scoreboard players set #p.main weapons.calc 1
+scoreboard players set #main weapons.calc 0
 scoreboard players operation #p.owner weapons.calc = @s weapons.pid
 scoreboard players operation #p.interval weapons.calc = @s weapons.m.interval
 scoreboard players set #p.life weapons.calc 15

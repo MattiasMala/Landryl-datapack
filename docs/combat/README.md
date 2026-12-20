@@ -9,7 +9,8 @@ $$\text{hit} = (\text{base} + \sum \text{raw}) \times (1 + \sum \%) \times \text
 
 - **Base:** rolled between the copy's min and max.
 - **Raw and %:** the Damage substats of the type (Elemental: of all five base elements together).
-  Raw goes before the %, so the % and crit boost it too. Sharpness/Power are in the %.
+  Raw goes before the %, so the % and crit boost it too. Sharpness/Power are in the %, on the
+  main attack only.
 - **Crit:** chance from Critical Rate (at most 85%); on a crit, x1.5 plus Critical Damage Bonus.
 - **Type multiplier:** final, after crit, per piece of that type worn, weapon included (see
   [elements](../elements/README.md#split-per-piece)): Elemental +2%, Light +3%, Darkness +4% per
@@ -17,6 +18,24 @@ $$\text{hit} = (\text{base} + \sum \text{raw}) \times (1 + \sum \%) \times \text
 - **Element wheel:** at the hit, each base element part gets +2% per piece holding that element
   against an enemy of the element it beats. An enemy's element is the entity tag
   `weapons.element.<earth|thunder|water|fire|air|light|darkness>`; untagged enemies are neutral.
+- **A hit of anything but the main attack** (an ability, an ultimate, what they leave in the
+  world, a hit of a node) is a share of the weapon's damage per second, not of one hit
+  (**Decided** by the designer; the numbers **Proposed**: `weapons:combat/pace`,
+  `ability_pace` in `landryl/combat.py`): the hit × the weapon's hits per second / those of a
+  Normal weapon. So 100% of an ability is the same for a slow weapon's big hit and a fast
+  weapon's small one of the same DPS; a Normal weapon's abilities are as before. The weapon's
+  own attack speed counts, not the Attack Speed sub effect, which stays a bonus of the main
+  attack. The main attack's own hits stay one hit of the weapon, with Sharpness and Power: its
+  moves, its projectiles, the stabs of a Shadow Double (they keep its pace), and what a node
+  does at the pace of the attack, after a swing, a stab, a shot or a kill of it (the second
+  blow of Daybreak, Choke Point, the crash of Collision or of Rubble after a push of the attack,
+  the shards of Rubble, Ragdoll, Vault, the bounce of Refraction, Pin after an arrow of the
+  attack). Otherwise a fast weapon's many hits would each set off a larger extra.
+
+  | Attack speed | Super Slow | Very Slow | Slow | Normal | Fast | Very Fast | Super Fast |
+  |---|---|---|---|---|---|---|---|
+  | 100% of an ability, in hits of the weapon | 0.256 | 0.416 | 0.769 | 1 | 1.25 | 1.666 | 2 |
+
 - **Skill points** are not in the formula (see
   [sub-effects](../sub-effects/README.md#skill-points)).
 
@@ -642,7 +661,7 @@ do not take substat slots away from the element substats.
 
 | Enchantment | Effect |
 |---|---|
-| Sharpness, Power | +5% per level (they replace Main Attack Damage); one bonus: on one weapon the higher level counts |
+| Sharpness, Power | +5% per level on the main attack (they replace Main Attack Damage); one bonus: on one weapon the higher level counts |
 | Smite, Bane of Arthropods, Impaling | +10% per level against their mobs |
 | Fire Aspect | 4 s of fire per level; a fire that burns longer already is not shortened |
 | Flame | 5 s of fire, the same |
@@ -655,7 +674,6 @@ not offer it. An armour piece takes the protections the pack reads
 (Thorns, Respiration on a helmet, Depth Strider on boots...), not Unbreaking and Mending: the
 pieces never break (**Proposed**).
 
-**Leaning** (optional refinement): Sharpness and Power apply to the main attack only, not to
-spells, as the Main Attack Damage they replace did. Not built: today every enchantment of the
-weapon acts on every hit, the abilities' too, since a hit of an ability is a hit of the weapon
-([spells](../spells/README.md#casting-an-ability)). **To decide.**
+**Decided** by the designer, *Implemented* (`#main` in `weapons:combat/payload`): Sharpness and
+Power apply to the main attack only, not to the abilities, as the Main Attack Damage they
+replace did. The other enchantments of the weapon act on every hit, the abilities' too.

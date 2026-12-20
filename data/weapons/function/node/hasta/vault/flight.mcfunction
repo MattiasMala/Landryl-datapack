@@ -18,6 +18,7 @@ tag @e[tag=weapons.ranged] remove weapons.ranged
 execute unless entity @e[tag=weapons.target] run return 0
 scoreboard players set #s.factor weapons.calc 1200
 scoreboard players set #s.push weapons.calc 0
+scoreboard players set #main weapons.calc 1
 function weapons:combat/strike
 function weapons:impact/hit/9
 execute positioned ~ ~0.5 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/286

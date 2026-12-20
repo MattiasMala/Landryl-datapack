@@ -69,20 +69,27 @@ a buff of the wrong element can roll and does nothing.
 **Decided**, *Implemented* (`weapons:health/hurt`):
 
 ```
-damage × (1 − reductions, at most 80%) × (1 + wheel) × (1 + 4% per Darkness piece)
+damage × (1 − Defence skill) × (1 − protections) × (1 − element Defence) × (1 + wheel) × (1 + 4% per Darkness piece)
 ```
 
-Reductions:
+Three reductions that multiply (**Decided** by the designer: Protection is one part of the
+formula, so the defences keep counting when it is high; the bounds **Proposed**). Each has a
+bound of its own, and the three together leave at least 10% of the hit (`REDUCTION_CAP`,
+`landryl/combat.py`):
 
-| Source | Value |
-|---|---|
-| Defence skill points | 0.2% per point |
-| Protection | 4% per level, every hit |
-| Fire Protection | 8% per level, fire and lava |
-| Blast Protection | 8% per level, explosions |
-| Projectile Protection | 8% per level, projectiles |
-| Feather Falling | 12% per level, falls |
-| Element Defence substat (Earth ... Darkness Defence) | its value, against hits of that element |
+| Reduction | Value | Bound |
+|---|---|---|
+| Defence skill points | 0.2% per point | 20% (100 points) |
+| Protections: Protection | 4% per level, every hit | together at most 80% (`PROTECTION_CAP`), as the 20 points of vanilla |
+| Fire Protection | 8% per level, fire and lava | (with the other protections) |
+| Blast Protection | 8% per level, explosions | |
+| Projectile Protection | 8% per level, projectiles | |
+| Feather Falling | 12% per level, falls | |
+| Element Defence substat (Earth ... Darkness Defence) | its value, against hits of that element | 80% (`ELEMENT_DEFENCE_CAP`); a negative one adds damage, up to +100% |
+
+Example: Protection X on two pieces (80%), 50 Defence points (10%) and 30% Fire Defence
+against the hit of a Fire enemy leave 0.2 × 0.9 × 0.7 = 12.6% of the hit; the same without
+the Fire Defence 18%.
 
 - An enemy hit has the element of the tag `weapons.element.<element>` of the attacker or of its
   projectile. Environmental damage (fall, lava, drowning) is neutral. Defence, the protections

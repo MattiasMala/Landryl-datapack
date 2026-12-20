@@ -250,6 +250,7 @@ def make_arcanist(blink_image, blink_ticks, blink_reach):
         vfx("spark", "arcane", size=1.2)
         scoreboard players operation #s.factor weapons.calc = @s weapons.m.factor
         scoreboard players set #s.push weapons.calc 0
+        scoreboard players set #main weapons.calc 1
         function weapons:combat/strike
         playsound minecraft:block.amethyst_block.chime player @a ~ ~ ~ 0.7 1.4
         execute run return 1

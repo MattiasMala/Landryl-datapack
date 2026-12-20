@@ -3,6 +3,7 @@ execute as @a if score @s weapons.a.riposte matches 1.. run scoreboard players r
 execute as @a if score @s weapons.a.shadowstep matches 1.. run scoreboard players remove @s weapons.a.shadowstep 1
 execute as @a if score @s weapons.a.double matches 1.. run scoreboard players remove @s weapons.a.double 1
 execute as @a if score @s weapons.a.umbral matches 1.. at @s run function weapons:ability/acies/umbral_blades/turn
+execute as @a if score @s weapons.a.umbral matches 1 at @s run function weapons:ability/acies/umbral_blades/over
 execute as @a if score @s weapons.a.umbral matches 1.. run scoreboard players remove @s weapons.a.umbral 1
 execute as @a if score @s weapons.a.spree matches 1.. at @s run function weapons:ability/acies/killing_spree/each
 execute as @a if score @s weapons.a.spree matches 1.. run scoreboard players remove @s weapons.a.spree 1

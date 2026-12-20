@@ -12,7 +12,8 @@
 #                    gets: no hit, so it is never seen hurt); when it is on its prey it deals 50%
 #                    every WOLF_EVERY ticks. One at a time
 #   Hawk Strike      a hawk dives on the enemy looked at within 30 blocks: 180%; then it
-#                    circles over it for 8 s, and the arrows of the archer deal 20% more to it
+#                    circles over it for 8 s (longer with Spell Duration), and the arrows of
+#                    the archer deal 20% more to it (more with Spell Efficiency)
 #   Kill Command     every pet of the archer (entities tagged weapons.pet: the wolf, the hawk,
 #                    the pets to come) is at once on the enemy looked at and deals
 #                    COMMAND_FACTOR of its damage (the wolf's 50%; the hawk's is taken as
@@ -26,12 +27,12 @@
 #                    the nearest enemy within 20 blocks and every BALLISTA_EVERY ticks shoots a
 #                    bolt of the archer's weapon at it (the model ballista_bolt); its string is
 #                    seen sprung, wound back and loaded again. 2 at most: one more takes the
-#                    place of the oldest
+#                    place of the oldest (torn down: Salvage, weapons:nodes/telum_saboteur)
 #   Blast Mine       a mine is thrown and stays where it lands; when the archer sneaks, every
 #                    mine of theirs (armed after MINE_ARM ticks) deals 200% within 4 blocks.
-#                    4 at most
+#                    4 at most, as the ballista
 # The numbers the texts do not give are choices to tune.
-from weapons:abilities import ability, advance, arc, around, begin, brand, cap, eid, finish, hook, icon, kind, landing, look, mark, nearest, own, panel, scale_hit
+from weapons:abilities import ability, advance, arc, around, begin, boost, brand, cap, counter, eid, finish, hook, icon, kind, landing, lasting, look, mark, nearest, own, panel, scale_hit, unicon
 from weapons:abilities import efficiency, seek, settle, shot, shot_function, spawn, thing_hit
 from weapons:vfx import dress, frame, model, sky_beam, vfx, wake
 from weapons:nodes/telum_beastmaster import second_wolf
@@ -273,7 +274,8 @@ function weapons:ability/telum/call_wolf/send:
 
 # ------------------------------------------------------------------ Hawk Strike
 ability("telum", "hawk_strike")
-HARRIED = mark("harried")
+HARRIED = mark("harried", end="weapons:ability/telum/hawk_strike/unharried")
+HARRY_X = counter("harry_taken")  # on a harried enemy: thousandths of an arrow of the archer it takes (by their Spell Efficiency)
 HARRIED_BY = f"{HARRIED}.by"
 HAWK = kind("telum/hawk", tick="weapons:ability/telum/hawk_strike/tick", setup="weapons:ability/telum/hawk_strike/setup")
 
@@ -340,20 +342,33 @@ function weapons:ability/telum/hawk_strike/strike:
     scoreboard players set @s weapons.t.a 1
     # it beats its wings from now on, turned along its circle and banked into it
     dress("hawk", None, kind="model", size=HAWK_SIZE, centred=True, frames=(0, 1, 2, 1), ticks=2, glide=True, forever=True, turn=(90.0, 0.0, -18.0))
-    scoreboard players operation @s weapons.t.life = @s weapons.t.age
-    scoreboard players add @s weapons.t.life HARRY_TICKS
     tag @e[tag=weapons.sought] add weapons.target
     function weapons:node/telum/pets
     thing_hit(HAWK_FACTOR, away=False)
+    # it harries its prey HARRY_TICKS × the Spell Duration of the archer (#t.life), and their
+    # arrows deal HARRY_TAKEN grown by their Spell Efficiency (#boost) to it
+    execute as @a[tag=weapons.master, limit=1] run function weapons:ability/telum/hawk_strike/harry_for
+    scoreboard players operation @s weapons.t.life = @s weapons.t.age
+    scoreboard players operation @s weapons.t.life += #t.life weapons.calc
     execute as @a[tag=weapons.master, limit=1]:
         brand(HARRIED, HARRY_TICKS)
+    scoreboard players operation @e[tag=weapons.struck] HARRIED = #t.life weapons.calc
+    scoreboard players operation @e[tag=weapons.struck] HARRY_X = #boost weapons.calc
     execute as @e[tag=weapons.struck] at @s:
-        icon("mark_harried", "nature", HARRY_TICKS, "harried")
+        icon("mark_harried", "nature", 0, "harried")
     execute at @e[tag=weapons.struck] positioned ~ ~1 ~:
         vfx("claw", "nature", size=2.2)
     playsound minecraft:entity.phantom.bite player @a ~ ~ ~ 0.9 1.4
     execute at @e[tag=weapons.struck, sort=nearest, limit=1]:
         impact("cut", 1)
+
+function weapons:ability/telum/hawk_strike/harry_for:
+    lasting(HARRY_TICKS)
+    boost(HARRY_TAKEN)
+
+# as a harried enemy on the last tick of the harrying: its sign goes
+function weapons:ability/telum/hawk_strike/unharried:
+    unicon("harried")
 
 function weapons:ability/telum/hawk_strike/circle:
     execute at @s run tp @s ~ ~ ~ ~HAWK_TURN 0
@@ -365,7 +380,8 @@ hook("mark_hit", "weapons:ability/telum/hawk_strike/harry", HARRIED)
 function weapons:ability/telum/hawk_strike/harry:
     execute unless score #p.arrow weapons.calc matches 1 run return 0
     execute unless score @s HARRIED_BY = #p.owner weapons.calc run return 0
-    scale_hit(HARRY_TAKEN)
+    scoreboard players operation #hit_damage weapons.calc *= @s HARRY_X
+    scoreboard players operation #hit_damage weapons.calc /= #thousand weapons.calc
 
 # ------------------------------------------------------------------ Kill Command
 ability("telum", "kill_command")
@@ -511,8 +527,8 @@ function weapons:ability/telum/explosive_arrow/blow:
     execute as @a[tag=weapons.master, limit=1] run function weapons:combat/strike
     vfx("burst", "fire", size=6.0)
     execute positioned ~ ~-0.8 ~:
-        vfx("ring", "fire", kind="ground", size=6.0, ticks=1)
-    impact("blast", 2)
+        vfx("ring", "fire", kind="ground", size=6.0, ticks=1, reach=True)
+    impact("blast", 2, reach=True)
     execute as @a[tag=weapons.master, limit=1] run function weapons:node/telum/blasts/done
 
 # ------------------------------------------------------------------ Ballista
@@ -524,7 +540,7 @@ function weapons:ability/telum/ballista/start:
 
 # as the archer, on the tick the move starts (the bow brought down in front): the ballista stands
 function weapons:ability/telum/ballista/build:
-    cap("weapons.ballista", BALLISTA_MOST)
+    cap("weapons.ballista", BALLISTA_MOST, "weapons:node/telum/salvage/torn")
     spawn(BALLISTA, BALLISTA_TICKS)
     playsound minecraft:block.wood.place player @a ~ ~ ~ 1 0.8
     playsound minecraft:item.crossbow.loading_end player @a ~ ~ ~ 1 0.7
@@ -596,7 +612,7 @@ function weapons:ability/telum/blast_mine/lands:
     execute as @a[tag=weapons.owner, limit=1] run function weapons:ability/telum/blast_mine/lay
 
 function weapons:ability/telum/blast_mine/lay:
-    cap("weapons.blast_mine", MINE_MOST)
+    cap("weapons.blast_mine", MINE_MOST, "weapons:node/telum/salvage/torn")
     spawn(MINE, MINE_TICKS)
     playsound minecraft:block.metal.place player @a ~ ~ ~ 0.9 1.2
 
@@ -619,8 +635,8 @@ function weapons:ability/telum/blast_mine/blow:
     thing_hit(MINE_FACTOR)
     vfx("burst", "fire", size=8.0)
     execute positioned ~ ~0.08 ~:
-        vfx("ring", "fire", kind="ground", size=8.0, ticks=1)
-    impact("blast", 2)
+        vfx("ring", "fire", kind="ground", size=8.0, ticks=1, reach=True)
+    impact("blast", 2, reach=True)
     tag @s add weapons.node.blown
     finish()
     execute as @a[tag=weapons.master, limit=1] run function weapons:node/telum/blasts/done
@@ -775,7 +791,10 @@ RAIN_GROUND = 8  # blocks up or down from the middle that a blast looks for the 
 # fire is: the first pair whose fall fits under what is over the ground there (the sky, a roof)
 RAIN_SKIES = ((RAIN_HEIGHT, 32.0), (12.0, 12.0), (6.0, 6.0), (3.0, 3.0))
 RAIN_POINTS = scatter(RAIN_COUNT, RAIN_SPREAD)
-RAIN = kind("telum/rain", tick="weapons:ability/telum/blast_rain/fall", entity="minecraft:marker")
+# the rain is a thing on the ground of the point aimed at, shown as the circle of the volley;
+# it lasts longer with the Spell Duration of the archer: the blasts go on, the points of the
+# scatter coming round again
+RAIN = kind("telum/rain", tick="weapons:ability/telum/blast_rain/fall", setup="weapons:ability/telum/blast_rain/setup", lasting=True)
 
 function weapons:ability/telum/blast_rain/start:
     begin("telum_rain")
@@ -786,15 +805,20 @@ function weapons:ability/telum/blast_rain/mark:
     scoreboard players set #drop weapons.calc FALL_DEPTH
     execute as @e[tag=weapons.point, limit=1] at @s run function weapons:terrain/ground
     execute at @e[tag=weapons.point, limit=1]:
-        spawn(RAIN, (RAIN_COUNT * RAIN_EVERY + 2))
-        execute positioned ~ ~0.08 ~:
-            vfx("circle", "fire", kind="ground", size=(RAIN_SPREAD * 2.0 + RAIN_RADIUS), frames=(0, 1, 2, 3), ticks=3, life=(RAIN_COUNT * RAIN_EVERY), hold=True)
+        spawn(RAIN, (RAIN_COUNT * RAIN_EVERY))
         playsound minecraft:entity.firework_rocket.launch player @a ~ ~ ~ 1 0.6
     function weapons:ability/look/done
     # the volley leaves the bow; each blast breaks the ground where it falls
     impact("shot", 3)
 
-# every RAIN_EVERY ticks: the next blast, at its point of the scatter, on the ground there
+# as the new rain: level, the circle of the volley on the ground, for as long as it lasts
+function weapons:ability/telum/blast_rain/setup:
+    tp @s ~ ~ ~ ~ 0
+    dress("circle", "fire", kind="ground", size=(RAIN_SPREAD * 2.0 + RAIN_RADIUS), frames=(0, 1, 2, 3), ticks=3, hold=True, forever=True, offset=(0.0, 0.08, 0.0))
+
+# every RAIN_EVERY ticks: the next blast, at its point of the scatter, on the ground there;
+# the arrow of a blast is seen falling RAIN_AHEAD blasts before it (the first ones are not),
+# when the rain still lasts then
 function weapons:ability/telum/blast_rain/fall:
     scoreboard players operation #t weapons.calc = @s weapons.t.age
     scoreboard players set #n weapons.calc RAIN_EVERY
@@ -802,14 +826,20 @@ function weapons:ability/telum/blast_rain/fall:
     execute unless score #t weapons.calc matches 1 run return 0
     scoreboard players operation #blast weapons.calc = @s weapons.t.age
     scoreboard players operation #blast weapons.calc /= #n weapons.calc
+    scoreboard players operation #coming weapons.calc = #blast weapons.calc
+    scoreboard players add #coming weapons.calc RAIN_AHEAD
+    scoreboard players set #n weapons.calc RAIN_COUNT
+    scoreboard players operation #blast weapons.calc %= #n weapons.calc
+    scoreboard players operation #coming weapons.calc %= #n weapons.calc
+    scoreboard players operation #t weapons.calc = @s weapons.t.age
+    scoreboard players add #t weapons.calc (RAIN_AHEAD * RAIN_EVERY)
+    execute if score #t weapons.calc > @s weapons.t.life run scoreboard players set #coming weapons.calc -1
     for rain_index in range(RAIN_COUNT):
         RAIN_INDEX = rain_index
         RAIN_X = RAIN_POINTS[rain_index][0]
         RAIN_Z = RAIN_POINTS[rain_index][1]
         execute if score #blast weapons.calc matches (RAIN_INDEX) positioned ~RAIN_X ~ ~RAIN_Z run function weapons:ability/telum/blast_rain/landed
-        # the arrow of a blast is seen falling RAIN_AHEAD blasts before it (the first ones are not)
-        if rain_index >= RAIN_AHEAD:
-            execute if score #blast weapons.calc matches (RAIN_INDEX - RAIN_AHEAD) positioned ~RAIN_X ~ ~RAIN_Z run function weapons:ability/telum/blast_rain/falling
+        execute if score #coming weapons.calc matches (RAIN_INDEX) positioned ~RAIN_X ~ ~RAIN_Z run function weapons:ability/telum/blast_rain/falling
 
 # at the point of a blast in its column, level with the middle: the ground there
 # (RAIN_GROUND blocks up or down at most), and what is over it (#rise: free half blocks, the
@@ -856,7 +886,7 @@ function weapons:ability/telum/blast_rain/blast:
     thing_hit(RAIN_FACTOR)
     function weapons:ability/telum/blast_rain/beam
     vfx("burst", "fire", size=3.0)
-    impact("blast", 2, shake=30)
+    impact("blast", 2, shake=30, reach=True)
     execute as @a[tag=weapons.master, limit=1] run function weapons:node/telum/blasts/done
 
 # the beam of fire over a blast, as tall as fits over its ground (#rise)

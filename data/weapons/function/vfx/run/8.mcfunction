@@ -9,4 +9,3 @@ scoreboard players operation #frame_tick weapons.calc %= #t weapons.calc
 execute if score #frame_tick weapons.calc matches 3 run item modify entity @s contents weapons:vfx/frame_1
 execute if score #frame_tick weapons.calc matches 0 run item modify entity @s contents weapons:vfx/frame_0
 execute at @s run tp @s ~ ~ ~ ~24 ~
-execute if score @s weapons.vfx.age matches 120.. run kill @s

@@ -8,4 +8,4 @@ function weapons:move/defaults
 scoreboard players set #cool weapons.calc 0
 function weapons:move/start/focus_pour
 playsound minecraft:item.firecharge.use player @a ~ ~ ~ 0.8 1.2
-function weapons:impact/hit/11
+function weapons:impact/hit/15

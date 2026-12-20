@@ -136,6 +136,7 @@ def make_marksman():
     #  in its way take 80% damage."
     PIN = node("telum", "pin")
     PIN_HIT = counter("pin_hit")
+    PIN_MAIN = counter("pin_main")  # on a carry: 1 when an arrow of the main attack made the kill
     PIN_KIND = kind("telum/pin", tick="weapons:node/telum/pin/fly", setup="weapons:node/telum/pin/setup", entity="minecraft:marker")
 
     # as an enemy an arrow of the archer just killed, at the arrow's stop, facing its line:
@@ -160,6 +161,7 @@ def make_marksman():
     function weapons:node/telum/pin/setup:
         tag @s add weapons.pin
         scoreboard players operation @s PIN_HIT = #pin.serial weapons.calc
+        scoreboard players operation @s PIN_MAIN = #p.main weapons.calc
 
     # as the carry, at it, every tick: on along the arrow's line; gone when its archer put
     # the bow away or lost the node
@@ -192,7 +194,7 @@ def make_marksman():
         scoreboard players operation @e[tag=weapons.pin_near] PIN_HIT = #pin.s weapons.calc
         tag @e[tag=weapons.pin_near] add weapons.target
         tag @e[tag=weapons.pin_near] remove weapons.pin_near
-        thing_hit(PIN_FACTOR, away=False)
+        thing_hit(PIN_FACTOR, away=False, main=PIN_MAIN)
         execute at @e[tag=weapons.struck] positioned ~ ~0.8 ~:
             vfx("spark", "gold", size=1.1)
 

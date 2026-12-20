@@ -1,3 +1,4 @@
+scoreboard players set #main weapons.calc 1
 function weapons:combat/payload
 scoreboard players set #p.damage weapons.calc 0
 scoreboard players set #p.gravity weapons.calc 3

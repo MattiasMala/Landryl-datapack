@@ -16,6 +16,6 @@ tag @e[tag=weapons.ranged] remove weapons.ranged
 tag @e[type=minecraft:armor_stand, tag=weapons.gusted, tag=!weapons.dummy] remove weapons.gusted
 execute as @e[tag=weapons.gusted] facing entity @s feet rotated ~ 0 positioned as @s run function weapons:node/gladius/cushion_of_air/landed/nested_execute_1
 tag @e[tag=weapons.gusted] remove weapons.gusted
-execute positioned ~ ~0.1 ~ unless score #displays weapons.option matches 0 summon minecraft:item_display run function weapons:vfx/new/170
+execute positioned ~ ~0.1 ~ run function weapons:node/gladius/cushion_of_air/landed/nested_execute_2
 playsound minecraft:entity.breeze.slide player @a ~ ~ ~ 0.7 0.9
-function weapons:impact/hit/26
+function weapons:impact/hit/42
