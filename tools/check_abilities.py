@@ -56,7 +56,9 @@ from landryl.impact import CRATER, HEAVE_UP, STAIRS_YAW, SUNK_SIZE  # noqa: E402
 from landryl.terrain import CLIMB, DROP  # noqa: E402
 from landryl.impact import SHAKE, SHAKE_REACH, SHAKE_RINGS, crater_columns, rubble, shake_path, trench_columns, turned  # noqa: E402
 from landryl.moves import ANIMATIONS, GATHER_RAISE, LINGER_TICKS, LOWER_TICKS, MOVES  # noqa: E402
-from landryl.vfx import DISPLAYS, OPTIONS  # noqa: E402
+from landryl.vfx import DISPLAY_LIMIT, DISPLAY_LIMIT_FIRST, DISPLAYS, OPTIONS, SHOWN  # noqa: E402
+from landryl.identifications import IDENTIFICATIONS  # noqa: E402
+from landryl.weapon import RAW_DAMAGE_SHARE, RAW_TIER_SHARE, SOLIS_RANGES, category_damage  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 EVENTS = {move.name: [tick for tick, _ in move.events if tick is not None] for move in MOVES}  # ticks of a move's events
@@ -4039,8 +4041,19 @@ def terrain():
     over = {round(y - (66.0 if up else 64.0), 3) for (_, y, _), up in zip(bursts, on)}
     check("blast rain aimed at the air 30 blocks ahead: every blast falls on the ground of its column, on a platform of 2 blocks or at its foot",
           (len(bursts), sum(on) > 0, len(on) - sum(on) > 0, len(over)), (n["RAIN_COUNT"], True, True, 1))
+    # under a roof 4 blocks up with the sky open over it, the arrows fall from the sky onto the roof
+    game = ultimate_game("telum", "blast_rain")
+    for x in range(-12, 13):
+        for z in range(18, 44):
+            game.world.blocks[(x, 68, z)] = STONE
+    game.cast("blast_rain")
+    game.tick(count=1 + EVENTS["telum_rain"][0] + n["RAIN_COUNT"] * n["RAIN_EVERY"] + 4)
+    roofed = [where for e, where in effects_made(game) if model_of(e).startswith("weapons:vfx/burst_fire")]
+    check("blast rain under a roof 4 blocks up, the sky open over it: every blast falls on the roof, as high over it as over open ground",
+          (len(roofed), {round(y - 69.0, 3) for _, y, _ in roofed} == over), (n["RAIN_COUNT"], True))
 
-    # --- Meteor falls on the ground under the point, from under a roof, and on an enemy on its way
+    # --- Meteor falls on the ground under the point, from the sky onto what stands over it, from
+    # under a cliff that reaches its height, and on an enemy on its way
     n = numbers("focus")
     meteor = 1 + EVENTS["focus_meteor"][0]
     game = ultimate_game("focus", "meteor")
@@ -4051,17 +4064,24 @@ def terrain():
     game.cast("meteor")
     game.tick(count=meteor + n["METEOR_FALL"] + 3)
     check("meteor aimed at the air over a pit 14 blocks deep: it falls to the bottom, and the crater burns there", [round(e.pos[1], 3) for e in things(game, "weapons.thing")], [50.0])
-    game = ultimate_game("focus", "meteor")
-    for x in range(-3, 4):
-        for z in range(27, 35):
-            game.world.blocks[(x, 70, z)] = STONE
-    game.cast("meteor")
-    heights = []
-    for _ in range(meteor + n["METEOR_FALL"] + 3):
-        game.tick()
-        heights += [e.pos[1] for e in game.world.entities if e.type == "minecraft:item_display" and model_of(e) == "weapons:thing/meteor"]
-    check("meteor under a roof 6 blocks over the ground: it falls from under the roof down to the ground, where the crater burns",
-          (bool(heights) and max(heights) < 70, [round(e.pos[1], 3) for e in things(game, "weapons.thing")]), (True, [64.0]))
+    for label, top in (("over a roof 6 blocks over the ground, the sky open over it: it falls from the sky and crashes on the roof, where the crater burns", 70),
+                       ("under a cliff from 6 blocks over the ground up past its height: it falls from under the cliff down to the ground, where the crater burns",
+                        64 + n["METEOR_HEIGHT"] + 2)):
+        game = ultimate_game("focus", "meteor")
+        for x in range(-3, 4):
+            for z in range(27, 35):
+                for y in range(70, top + 1):
+                    game.world.blocks[(x, y, z)] = STONE
+        game.cast("meteor")
+        heights = []
+        for _ in range(meteor + n["METEOR_FALL"] + 3):
+            game.tick()
+            heights += [e.pos[1] for e in game.world.entities if e.type == "minecraft:item_display" and model_of(e) == "weapons:thing/meteor"]
+        crater = [round(e.pos[1], 3) for e in things(game, "weapons.thing")]
+        if top == 70:
+            check(f"meteor {label}", (bool(heights) and max(heights) > 71, crater), (True, [71.0]))
+        else:
+            check(f"meteor {label}", (bool(heights) and max(heights) < 70, crater), (True, [64.0]))
     first = {}
     for label, right in (("under it", 0), ("beside it", 3)):
         game = ultimate_game("focus", "meteor")
@@ -4251,7 +4271,105 @@ def displays():
     print(f"     display entities made only to be seen by one use of each attack, ability and ultimate with the option on: {seen[0]} effects, {seen[1]} of heaved ground")
 
 
+def display_limit():
+    """The most display entities made only to be seen that stay at once (landryl/vfx.py
+    DISPLAY_LIMIT, a score): the effects made as new displays and the heaved ground. At the end
+    of a tick that made some, the oldest go: the ground first among those of one age, by chance
+    among them."""
+    game = Game("test_gladius")
+    check("most displays: after the first /reload it is 300", game.world.score(DISPLAY_LIMIT, OPTIONS), DISPLAY_LIMIT_FIRST)
+    game.world.set_score(DISPLAY_LIMIT, OPTIONS, 40)
+    game.world.run("weapons:load", ORIGIN)
+    check("most displays: /reload keeps the value somebody gave it", game.world.score(DISPLAY_LIMIT, OPTIONS), 40)
+
+    def lay_display(tag, objective, age, name):
+        shown = Entity("item_display", (0.5, 64.0, 2.5))
+        shown.tags |= {tag, name}
+        game.world.set_score(shown, objective, age)
+        game.world.entities.append(shown)
+
+    game = Game("test_gladius")
+    # effects of ages 9, 7, 7, 3 and 1; ground made 7, 7 and 1 ticks ago (weapons.heave counts
+    # the tick it was made in: 8, 8 and 2)
+    for index, age in enumerate((9, 7, 7, 3, 1)):
+        lay_display(SHOWN, "weapons.vfx.age", age, f"effect{index}_{age}")
+    for index, heave in enumerate((8, 8, 2)):
+        lay_display("weapons.heave", "weapons.heave", heave, f"ground{index}_{heave - 1}")
+
+    def left():
+        return sorted(name for e in game.world.entities for name in e.tags if name.startswith(("effect", "ground")))
+
+    game.world.set_score(DISPLAY_LIMIT, OPTIONS, 5)
+    game.world.set_score("#shown.made", "weapons.calc", 1)
+    game.world.run("weapons:vfx/limit", ORIGIN)
+    check("most displays: 8 for 5 at most: the oldest effect goes, then the ground as old as the next effects, before them",
+          left(), sorted(["effect1_7", "effect2_7", "effect3_3", "effect4_1", "ground2_1"]))
+    game.world.set_score(DISPLAY_LIMIT, OPTIONS, 4)
+    game.world.set_score("#shown.made", "weapons.calc", 1)
+    game.world.run("weapons:vfx/limit", ORIGIN)
+    check("most displays: one too many, two as old: one of them goes, by chance",
+          (len(left()), len([name for name in left() if name.endswith("_7")])), (4, 1))
+
+    # a Meteor that heaves more ground than the most: the oldest go, as many as the most stay
+    n = numbers("focus")
+    seen = {}
+    for most in (100, 100000):
+        game = ultimate_game("focus", "meteor")
+        lay(game, reach=24)
+        game.mob(0, 12)
+        game.world.set_score(DISPLAY_LIMIT, OPTIONS, most)
+        game.cast("meteor")
+        game.tick(count=1 + EVENTS["focus_meteor"][0] + n["METEOR_FALL"] + 2)
+        seen[most] = len([e for e in game.world.entities if e.type == "minecraft:item_display" and {SHOWN, "weapons.heave"} & e.tags])
+    check("most displays: a Meteor makes more than 100 of them; with the most at 100, 100 at most stay", (seen[100000] > 100, seen[100] <= 100), (True, True))
+
+
+def admin():
+    """The substats an item can have (landryl/weapon.py): every one of the catalog, those its
+    definition names in their ranges, the others in their starting ranges (a raw value of a lower
+    tier: the Solis range times its share). The picker of the admin panel lists them; the Damage
+    substats only of the elements of the copy (Elemental: the five base ones)."""
+    game = Game("test_telum")
+    models = game.world.storage["weapons:db"].getCompoundOrEmpty("models")
+    stats = models.getCompoundOrEmpty("test_telum").getCompoundOrEmpty("stats")
+
+    def bounds(model_stats, key):
+        found = model_stats.getCompoundOrEmpty(key)
+        return int(found.getIntOr("min", 0)), int(found.getIntOr("max", 0))
+
+    check("admin: every substat of the catalog can be placed on Test Telum", stats.size(), len(IDENTIFICATIONS))
+    check("admin: its own Light Damage keeps the range of its definition", bounds(stats, "light_damage"), (10, 45))
+    check("admin: a substat it does not name takes its starting range", bounds(stats, "spell_range"), SOLIS_RANGES["spellRange"])
+    base = sum(category_damage("telum", "solis", "Normal")) / 2
+    check("admin: the raw Damage of another element: 8-12% of the base damage of a Solis telum",
+          bounds(stats, "earth_damage_raw"), tuple(math.floor(base * share / 100 + 0.5) for share in RAW_DAMAGE_SHARE))
+    low, high = SOLIS_RANGES["rawHealth"]
+    check("admin: Cinis Test Telum: a raw substat is the Solis range times its share",
+          bounds(models.getCompoundOrEmpty("test_telum__cinis").getCompoundOrEmpty("stats"), "health"),
+          (math.floor(low * RAW_TIER_SHARE["cinis"] + 0.5), math.floor(high * RAW_TIER_SHARE["cinis"] + 0.5)))
+
+    def picked(damage):
+        """What the picker of slot 1 lists for the held copy with that base damage."""
+        weapon = game.player.items[game.player.slot("weapon.mainhand")]["components"]["minecraft:custom_data"].getCompoundOrEmpty("weapon")
+        weapon.put("damage", snbt(damage))
+        game.world.log.clear()
+        game.world.run("weapons:admin/pick/stat/1", game.context())
+        return " ".join(text for _, what, _, text in game.world.log if what == "tellraw")
+
+    earth = picked('{earth: {min: 200, max: 280}}')
+    check("admin: an Earth copy lists Earth Damage, % and raw, and no other element's Damage",
+          (earth.count("[Earth Damage]"), " 5..30%" in earth, any(f"[{name} Damage]" in earth for name in ("Light", "Air", "Fire", "Water", "Thunder", "Darkness"))),
+          (2, True, False))
+    check("admin: it lists the rest of the catalog too, the Defence of every element among them",
+          all(f"[{name}]" in earth for name in ("Spell Range", "Critical Rate", "Max Mana", "Air Defence", "Health Regen Raw")), True)
+    elemental = picked('{elemental: {min: 200, max: 280}}')
+    check("admin: an Elemental copy lists the Damage of the five base elements, not Light or Darkness",
+          ([elemental.count(f"[{name} Damage]") for name in ("Earth", "Thunder", "Water", "Fire", "Air")], "[Light Damage]" in elemental, "[Darkness Damage]" in elemental),
+          ([2] * 5, False, False))
+
+
 if __name__ == "__main__":
     wanted = sys.argv[1:]
-    cases = [pushes, casting, cooldowns, sub_effects, loadout, palettes, models_3d, hud, ultimates, acies, gladius, gravis, hasta, telum, focus, movesets, hit_effects, blows, terrain, charge, displays]
+    cases = [pushes, casting, cooldowns, sub_effects, loadout, palettes, models_3d, hud, ultimates, acies, gladius, gravis, hasta, telum, focus, movesets, hit_effects, blows, terrain, charge, displays,
+             display_limit, admin]
     run(*[case for case in cases if not wanted or case.__name__ in wanted])

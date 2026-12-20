@@ -3,8 +3,10 @@
 What the data pack accepts today (`landryl/identifications.py`), on weapons and armour; the design
 behind it is in [README.md](README.md). Keys marked * are this pack's own additions.
 
-Use: a row of `stats=[...]` in `definitions/*.bolt` is `(label, min, max)`; on Apex items
-`(label, value)`. The unit comes from the values ("+5%", "+3/3s", "+1 tier", none = raw).
+Use: a row of `stats=[...]` in `definitions/*.bolt` is `(label, min, max)`, the range of that
+substat on the item; on Apex items `(label, value)`, its fixed substats. Every substat of this
+catalog can be placed on any item that is not Apex: one the definition does not name takes its
+starting range ([README.md](README.md#ranges)). The unit comes from the values ("+5%", "+3/3s", "+1 tier", none = raw).
 Colour: positive green, negative red; the opposite for Spell Cost and Spell Cooldown.
 The same label can exist as % and as raw: "Fire Damage +20%" and "Fire Damage +30" are two
 different sub effects (pool keys `fire_damage` and `fire_damage_raw`).

@@ -842,8 +842,10 @@ function weapons:ability/telum/blast_rain/fall:
         execute if score #coming weapons.calc matches (RAIN_INDEX) positioned ~RAIN_X ~ ~RAIN_Z run function weapons:ability/telum/blast_rain/falling
 
 # at the point of a blast in its column, level with the middle: the ground there
-# (RAIN_GROUND blocks up or down at most), and what is over it (#rise: free half blocks, the
-# fall of RAIN_HEIGHT at most); a marker tagged weapons.rain_point is left on that ground
+# (RAIN_GROUND blocks up or down at most); then, when the place RAIN_HEIGHT blocks over that
+# ground is free, from there down onto the first block the arrow meets (a roof, a tree, or that
+# ground); and what is over it (#rise: free half blocks, the fall of RAIN_HEIGHT at most). A
+# marker tagged weapons.rain_point is left where the blast falls.
 function weapons:ability/telum/blast_rain/ground:
     scoreboard players set #drop weapons.calc RAIN_GROUND
     execute summon minecraft:marker run function weapons:ability/telum/blast_rain/point
@@ -851,7 +853,14 @@ function weapons:ability/telum/blast_rain/ground:
 function weapons:ability/telum/blast_rain/point:
     tag @s add weapons.rain_point
     function weapons:terrain/ground
+    execute at @s positioned ~ ~RAIN_HEIGHT ~ if predicate weapons:free run function weapons:ability/telum/blast_rain/from_sky
     execute at @s summon minecraft:marker run function weapons:ability/telum/blast_rain/sky
+
+# as the marker of a blast, RAIN_HEIGHT blocks over its ground: down onto the first block there
+function weapons:ability/telum/blast_rain/from_sky:
+    tp @s ~ ~ ~
+    scoreboard players set #drop weapons.calc (round(RAIN_HEIGHT) + 1)
+    execute at @s run function weapons:terrain/ground
 
 function weapons:ability/telum/blast_rain/sky:
     rise(RAIN_HEIGHT)

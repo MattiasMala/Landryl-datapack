@@ -88,7 +88,9 @@ icon, reference speed, base damage).
 - **Attack:** see [combat](../combat/README.md#attacks).
 - **Base damage and attack speed** per copy (the admin panel can change them).
 - **Slots:** 5 enchantment slots and the tier's substat slots, rolled when the substat is
-  placed (Apex: fixed).
+  placed (Apex: fixed). Any substat of the catalog can be placed: the definition gives the
+  ranges of those it names, the others take their starting ranges
+  ([sub-effects](../sub-effects/README.md#ranges)).
 
 ## Rules of every item
 

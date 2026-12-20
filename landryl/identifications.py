@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 __all__ = [
     "BASE_ELEMENTS", "ELEMENTS", "DAMAGE_TYPES", "SOLE_TYPES", "WHEEL", "SKILLS", "IDENTIFICATIONS", "WAITING",
-    "Identification", "identification_key", "damage_rule_error", "roll_limit",
+    "Identification", "identification_key", "damage_rule_error", "roll_limit", "damage_element",
 ]
 
 BASE_ELEMENTS = ["earth", "thunder", "water", "fire", "air"]
@@ -75,6 +75,17 @@ def _catalog() -> list[Identification]:
 
 
 IDENTIFICATIONS = _catalog()
+
+
+def damage_element(key: str) -> str | None:
+    """The element of an element Damage sub effect, % or raw (`fireDamage`, `rawFireDamage`);
+    None for every other sub effect."""
+    for element in ELEMENTS:
+        if key in (f"{element}Damage", f"raw{_title(element)}Damage"):
+            return element
+    return None
+
+
 _BY_LABEL: dict[tuple[str, str], str] = {(i.label.lower(), i.unit): i.key for i in IDENTIFICATIONS}
 # Sub effects nothing in the pack reads yet. Take a key out when something starts reading it.
 # Empty since mana: Spell Cost (weapons:ability/mana/cost), Max Mana (weapons:player/passives),

@@ -417,6 +417,8 @@ class World:
             pool = [e for e in pool if touches(e)]
         if order == "nearest":
             pool = sorted(pool, key=lambda e: math.dist(e.pos, context.pos))
+        elif order == "random":
+            pool = self.random.sample(pool, len(pool))
         elif order not in (None, "arbitrary"):
             raise SimError(f"sort={order}")
         return pool[:limit] if limit is not None else pool
@@ -675,6 +677,9 @@ class World:
         if name in NO_EFFECT:
             if name == "particle" and index + 2 < len(tokens):
                 self.log.append((self.tick, "particle", None, self.position(tokens[index + 2][2], context)))
+            if name == "tellraw" and index + 2 < len(tokens):
+                # the text, as written, for the cases that read what a chat panel shows
+                self.log.append((self.tick, "tellraw", context.executor, tokens[index + 2][2]))
             return 1
         handler = getattr(self, f"_{name}", None)
         if handler is None:

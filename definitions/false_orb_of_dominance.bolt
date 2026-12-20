@@ -36,7 +36,9 @@ weapon(
     # all five base elements together become elemental
     damage="fire",
 
-    # Substats the player can place in the substat slots. Each one is rolled in its range
+    # The ranges of substats on this weapon. Every substat of the catalog can be placed in the
+    # substat slots: one not named here takes its starting range (docs/sub-effects, Ranges;
+    # landryl/weapon.py SOLIS_RANGES). Each one is rolled in its range
     # when placed and shows up green if positive, red if negative (the opposite for Spell
     # Cost and Spell Cooldown); min and max must have the same sign.
     # To force the color: ("Max Mana", "+14", "+60", "red")

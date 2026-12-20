@@ -7,8 +7,10 @@ ends with it and the drop info.
 
 A weapon is given empty: the player fills its slots later.
 - 5 enchantment slots (diamond frames): enchantment and level
-- substat slots, as many as the tier gives (TIERS): a stat of the weapon's pool, rolled when
-  it is placed. Apex weapons are given with every substat of their pool, at a fixed value.
+- substat slots, as many as the tier gives (TIERS): any substat of the catalog, rolled when it
+  is placed. The definition gives the ranges of the substats it names; the others take their
+  starting ranges (SOLIS_RANGES). Apex weapons are given with their substats, at a fixed value,
+  and have no other.
 
 Three data levels:
 - model     (storage weapons:db models.<id>)  same for every copy, changes only on build + /reload
@@ -27,13 +29,14 @@ from .abilities import MOTION_ENCHANTMENT
 from .font import FontMetrics, MissingGlyph
 from .glyphs import ELEMENT_CHARS, EMPTY_LABEL, F_ELEMENT, F_ENCHANT_ICON, F_ENCHANT_LABEL, Vanilla
 from .combat import RIGHT_CLICK_ITEM, SKILL_CAP, SPEED_TIERS, dps, hits_label, speed_tier
-from .identifications import BASE_ELEMENTS, DAMAGE_TYPES, SKILLS, damage_rule_error, identification_key, roll_limit
+from .identifications import BASE_ELEMENTS, DAMAGE_TYPES, ELEMENTS, IDENTIFICATIONS, SKILLS, Identification, damage_element, damage_rule_error, identification_key, roll_limit
 from .item_icon import EMBLEM_ICON, emblem_font, item_model
 
 __all__ = [
     "Weapon", "Armour", "Layout", "Tooltip", "ENCHANT_SLOTS", "MAX_LEVEL", "STORAGE", "SAVE_MODIFIER", "UID_MODIFIER", "UID_BASE", "TIERS",
     "ENCHANTMENTS_MODIFIER", "enchantments_modifier", "skill_points", "style_components",
     "ARCHETYPES", "ARMOUR_SLOTS", "CATEGORIES", "BASE_MODEL", "category_damage", "create_weapon", "create_armour", "model_data", "new_instance", "sample_instance", "instance_texts", "value_characters",
+    "RAW_TIER_SHARE", "SOLIS_RANGES", "RAW_DAMAGE_SHARE", "picker_stats",
     "save_modifier", "uid_modifier", "lore_modifier", "lore_modifier_name", "loot_table",
 ]
 
@@ -113,6 +116,42 @@ def category_damage(category: str, tier: str, speed: str) -> tuple[int, int]:
     low = (data["cinis"][0] + (data["solis"][0] - data["cinis"][0]) * step / 4) * ticks
     high = (data["cinis"][1] + (data["solis"][1] - data["cinis"][1]) * step / 4) * ticks
     return math.floor(low + 0.5), math.floor(high + 0.5)
+
+
+# Every item can have every substat of the catalog (landryl/identifications.py; the admin panel
+# lists them): the ones its definition names, with the ranges it gives, and the others with the
+# starting ranges of docs/sub-effects ("Ranges", Decided for Solis). A raw value of a lower tier
+# is the Solis range times RAW_TIER_SHARE; a percent and the Attack Speed tier stay as they are.
+# An Apex item has its fixed substats and no other.
+RAW_TIER_SHARE = {"cinis": 0.2, "viridis": 0.4, "aether": 0.6, "arcanum": 0.8, "solis": 1.0}
+SOLIS_RANGES: dict[str, tuple[int, int]] = {
+    **{f"{element}Damage": (5, 30) for element in BASE_ELEMENTS},
+    "lightDamage": (10, 45),
+    "darknessDamage": (10, 45),
+    "rawAttackSpeed": (1, 1),
+    "criticalRate": (2, 5),
+    "criticalDamageBonus": (5, 15),
+    "spellCost": (-3, -10),
+    "spellCooldown": (-3, -10),
+    "spellDuration": (5, 20),
+    "spellRange": (5, 20),
+    "spellEfficiency": (5, 20),
+    "spellHoming": (5, 20),
+    "rawMaxMana": (15, 35),
+    "manaSteal": (5, 12),
+    "manaRegen": (5, 15),
+    **{f"{element}Defence": (5, 20) for element in ELEMENTS},
+    "rawHealth": (150, 350),
+    "healthRegen": (5, 20),
+    "healthRegenRaw": (20, 50),
+    "lifeSteal": (30, 80),
+    "healingEfficiency": (5, 20),
+}
+# the raw damage of an element: these percents of the base damage per hit of a Solis weapon (a
+# weapon: its own category and attack speed; armour: a Solis weapon at Normal speed, the mean of
+# the categories)
+RAW_DAMAGE_SHARE = (8, 12)
+ARMOUR_RAW_BASE = sum(sum(category_damage(name, "solis", "Normal")) / 2 for name in CATEGORIES) / len(CATEGORIES)
 # icon of each damage type: character and font (the base elements are the tooltip GUI's,
 # Light, Darkness and Elemental ours, drawn by tools/build_resource_pack.py in the same style)
 ELEMENT_GLYPHS = {
@@ -251,7 +290,9 @@ class _Item(BaseModel):
     model: str | None = None  # item model (e.g. minecraft:item/cit/false_orb_of_dominance): hotbar + emblem icon
     shiny: bool = False
     emblem_shape: int = Field(0, ge=0, le=5)  # emblem frame shape; its level is the tier
-    stats: list[Stat] = []  # pool of substats the player can place (Apex: the fixed substats)
+    # the substats a copy can have: the definition names some, with their ranges (Apex: its
+    # fixed substats, the only ones); create_weapon and create_armour add the rest of the catalog
+    stats: list[Stat] = []
     major_id: MajorId | None = None
     lore: str | None = None  # optional description, shown at the bottom of the tooltip
     drop: Drop | None = None
@@ -313,14 +354,7 @@ class _Item(BaseModel):
             if len(row) == 2:
                 row = (row[0], row[1], row[1])
             name, low, high = str(row[0]), _signed(row[1]), _signed(row[2])
-            if len(row) == 4:
-                color = row[3]
-            else:
-                # positive = good; the opposite for Spell Cost and Spell Cooldown
-                good = not low.startswith("-")
-                if name.lower().endswith(("cost", "cooldown")):
-                    good = not good
-                color = "green" if good else "red"
+            color = row[3] if len(row) == 4 else _colour(name, low)
             result.append({"name": name, "min": low, "max": high, "color": color})
         return result
 
@@ -489,11 +523,59 @@ def _validate(cls: type[_Item], data: dict[str, Any]) -> _Item:
 
 
 def create_weapon(data: dict[str, Any]) -> Weapon:
-    return _validate(Weapon, data)
+    weapon = _validate(Weapon, data)
+    low, high = category_damage(weapon.category, "solis", weapon.speed)
+    return _with_catalog(weapon, (low + high) / 2)
 
 
 def create_armour(data: dict[str, Any]) -> Armour:
-    return _validate(Armour, data)
+    return _with_catalog(_validate(Armour, data), ARMOUR_RAW_BASE)
+
+
+def _colour(name: str, low: str) -> str:
+    """Green for a benefit (a positive value), red otherwise; the opposite for Spell Cost and
+    Spell Cooldown, where less is better."""
+    good = not low.startswith("-")
+    if name.lower().endswith(("cost", "cooldown")):
+        good = not good
+    return "green" if good else "red"
+
+
+def _whole(value: float) -> int:
+    """Rounded half away from zero, 1 at least (with its sign)."""
+    whole = max(1, math.floor(abs(value) + 0.5))
+    return whole if value > 0 else -whole
+
+
+def _starting_stat(identification: Identification, tier: str, base_damage: float) -> Stat:
+    """A substat of the catalog at its starting range for the tier (SOLIS_RANGES; the raw
+    damage of an element from `base_damage`, a Solis weapon's base damage per hit)."""
+    share = RAW_TIER_SHARE[tier]
+    if identification.key.startswith("raw") and damage_element(identification.key):
+        ends = [base_damage * percent / 100 * share for percent in RAW_DAMAGE_SHARE]
+    else:
+        ends = list(SOLIS_RANGES[identification.key])
+        if identification.unit not in ("%", " tier"):
+            ends = [end * share for end in ends]
+    low, high = (f"{_whole(end):+d}{identification.unit}" for end in ends)
+    return Stat(name=identification.label, min=low, max=high, color=_colour(identification.label, low))
+
+
+def _with_catalog(item: _Item, base_damage: float) -> _Item:
+    """The item with every substat of the catalog: its own first, as its definition gives
+    them, then the others at their starting ranges. An Apex item keeps its fixed ones only."""
+    if item.fixed:
+        return item
+    own = {identification_key(stat.name, stat.unit) for stat in item.stats}
+    item.stats = [*item.stats, *(_starting_stat(found, item.tier, base_damage) for found in IDENTIFICATIONS if found.key not in own)]
+    return item
+
+
+def picker_stats(item: _Item) -> list[tuple[Stat, str | None]]:
+    """The substats of an item in the order of the catalog, each with its element when it is an
+    element Damage substat (the admin panel shows those only for the elements of the copy)."""
+    by_key = {identification_key(stat.name, stat.unit): stat for stat in item.stats}
+    return [(by_key[found.key], damage_element(found.key)) for found in IDENTIFICATIONS if found.key in by_key]
 
 
 # ------------------------------------------------------------------ Layout

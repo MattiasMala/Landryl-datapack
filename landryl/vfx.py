@@ -33,7 +33,8 @@ from PIL import Image, ImageDraw
 from .palette import PALETTES, colourize, dust_colour, is_ramp
 
 __all__ = [
-    "Effect", "Program", "Sprite", "VfxAssets", "KINDS", "VFX_OBJECTIVES", "OPTIONS", "DISPLAYS", "MAX_FRAMES", "TUMBLE_TICKS", "load_sprites", "thing_model",
+    "Effect", "Program", "Sprite", "VfxAssets", "KINDS", "VFX_OBJECTIVES", "OPTIONS", "DISPLAYS", "DISPLAY_LIMIT", "DISPLAY_LIMIT_FIRST", "SHOWN",
+    "MAX_FRAMES", "TUMBLE_TICKS", "load_sprites", "thing_model",
     "vfx_preview",
 ]
 
@@ -61,6 +62,14 @@ OPTIONS = "weapons.option"
 # totem, a trap. So do the sounds, the particles, the shake of the view, and the weapon an
 # attack shows. Any other value (1 at first): everything is made.
 DISPLAYS = "#displays"
+# DISPLAY_LIMIT: the most display entities made only to be seen that stay at once (the
+# designer): the effects made as new displays (tag SHOWN) and the heaved ground (tag
+# weapons.heave: the copies of the blocks, their cracks, the flying pieces). When a tick makes
+# more, the oldest go (weapons:vfx/limit): the ground first among those of one age, and by
+# chance among them. DISPLAY_LIMIT_FIRST at first.
+DISPLAY_LIMIT = "#display_limit"
+DISPLAY_LIMIT_FIRST = 300
+SHOWN = "weapons.shown"  # an effect made as a new display (weapons:vfx/new/<n>), only to be seen
 
 # How the flat model of an effect lies. The display of an effect made by a player looks where
 # the player looks: its x is the player's left, y up, z ahead.

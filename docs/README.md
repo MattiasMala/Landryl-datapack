@@ -37,5 +37,5 @@ Decided in the design, missing from the data pack:
 | Hasta reach through `entity_interaction_range` | Later | [combat](combat/README.md#attacks) |
 | How the player level rises; max level | No level system yet: `weapons.player_level` is set by hand. Base health and base mana already follow it | [progression](progression/README.md#player-level) |
 | Custom armour models | First version with leather pieces | [armour](armour/README.md#open) |
-| Light/Darkness substats rolling only on Light/Darkness pieces; raw ranges per tier | No drops yet: pools are written by hand | [sub-effects](sub-effects/README.md#ranges) |
+| Light/Darkness substats rolling only on Light/Darkness pieces; the ranges a definition writes scaled at its other tiers | No drops yet. The admin panel lists the Damage substats of the copy's elements only, and the starting ranges follow the tier | [sub-effects](sub-effects/README.md#ranges) |
 | Drop tiers; how the mastery level rises | Not started | [progression](progression/README.md) |

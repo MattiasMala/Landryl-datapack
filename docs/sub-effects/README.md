@@ -132,6 +132,14 @@ passives of all five stats act (Intelligence: `weapons:ability/mana/regen`).
 
 - **Decided.** Raw ranges of lower tiers: the Solis range times Cinis x0.2, Viridis x0.4, Aether
   x0.6, Arcanum x0.8.
+- **Decided** by the designer: every item can have every substat; the admin panel lists them
+  all, the Damage substats (% and raw) only of the elements of the copy (its base damage, or
+  the elements of an armour piece; Elemental: the five base elements). The Defence of every
+  element is listed. *Implemented* (`landryl/weapon.py`): a definition writes the ranges of the
+  substats it names; the others take the ranges of this table (`SOLIS_RANGES`; raw element
+  damage `RAW_DAMAGE_SHARE` of the base damage per hit of a Solis weapon of the definition's
+  category and speed, for armour of a Solis weapon at Normal speed), their raw values times the
+  share of the tier. The ranges a definition writes are not scaled at its other tiers.
 - **Decided.** Raw substats that are not damage, Solis range, Cinis = Solis × 0.2:
 
 | Substat | Cinis | Solis |

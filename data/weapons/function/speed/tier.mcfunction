@@ -4,4 +4,4 @@ $scoreboard players set #tier weapons.calc $(tier)
 execute unless score #tier weapons.calc matches 0..6 run return run tellraw @s {text: "The tier goes from 0 (Super Slow) to 6 (Super Fast).", color: "red"}
 execute store result storage weapons:tmp instance.speed_tier int 1 run scoreboard players get #tier weapons.calc
 function weapons:instance/to_hand
-$tellraw @s [{text: "Attack speed: ", color: "green"}, {nbt: "speed_names[$(tier)]", storage: "weapons:db"}]
+$tellraw @s [{text: "Attack speed: ", color: "green"}, {nbt: "speed_names[$(tier)]", storage: "weapons:db", interpret: true}]

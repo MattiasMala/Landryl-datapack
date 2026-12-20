@@ -14,7 +14,7 @@ from landryl.combat import ATTACKS, COMBAT_OBJECTIVES, HEALTH_OBJECTIVES, RIGHT_
 from landryl.impact import IMPACT_OBJECTIVES
 from landryl.moves import MOVE_OBJECTIVES
 from landryl.tree import TRIGGER
-from landryl.vfx import DISPLAYS, OPTIONS, VFX_OBJECTIVES
+from landryl.vfx import DISPLAY_LIMIT, DISPLAY_LIMIT_FIRST, DISPLAYS, OPTIONS, VFX_OBJECTIVES
 append function_tag minecraft:load {"values": [__name__]}
 
 # The skill tree says which moveset nodes act in game (landryl/moves.py IMPLEMENTED): each of them
@@ -53,6 +53,7 @@ scoreboard objectives add OPTIONS dummy {text: "Landryl Weapons options"}
 # an objective that is already there keeps the name it was made with, so the name is set again
 scoreboard objectives modify OPTIONS displayname {text: "Landryl Weapons options"}
 execute unless score DISPLAYS OPTIONS matches -2147483648.. run scoreboard players set DISPLAYS OPTIONS 1
+execute unless score DISPLAY_LIMIT OPTIONS matches -2147483648.. run scoreboard players set DISPLAY_LIMIT OPTIONS DISPLAY_LIMIT_FIRST
 # clicks in the skill tree dialogs (weapons:tree/trigger); the chat line of each click shows this name
 scoreboard objectives add TRIGGER trigger {text: "Skill Tree"}
 # clicks in the loadout dialogs (G, weapons:loadout/trigger)

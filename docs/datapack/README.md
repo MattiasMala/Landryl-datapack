@@ -6,7 +6,7 @@ What is built and working, for Minecraft 26.2 with beet, bolt and mecha.
 
 | Path | Content |
 |---|---|
-| `definitions/*.bolt` | One `weapon(...)` or `armour(...)` call per item: name, tier, category or slot, model, speed and damage or element and archetype, level, substat pool. `tree_<category>.bolt`: the `skill_tree(...)` call of a weapon category |
+| `definitions/*.bolt` | One `weapon(...)` or `armour(...)` call per item: name, tier, category or slot, model, speed and damage or element and archetype, level, the ranges of its substats. `tree_<category>.bolt`: the `skill_tree(...)` call of a weapon category |
 | `src/data/weapons/` | Bolt functions (`function/`) and the modules that turn definitions into data: `forge.bolt` (items), `tree.bolt` (skill trees), `moves.bolt` (attacks), `abilities.bolt` (abilities, ultimates, cooldowns, super, the charge of the ultimate), `loadout.bolt` (the loadout dialogs, G), `hud.bolt` (the HUD), `vfx.bolt` (effects, the 3D models of the things), `impact.bolt` (the weight of the blows) |
 | `landryl/` | Python: tooltip layout (`weapon.py`, `font.py`, `glyphs.py`), sub effect catalog (`identifications.py`), combat numbers (`combat.py`), skill trees (`tree.py`), attacks and their animations (`moves.py`), the body of the player during an attack (`body.py`), abilities and the pushes of the player (`abilities.py`), effects and their colours (`vfx.py`, `palette.py`), the weight of the blows (`impact.py`), the HUD (`hud.py`), how a weapon model is held (`hold.py`), per-weapon resource pack files (`assets.py`), previews, install step |
 | `art/vfx/` | The sprites of the effects and how they are drawn (`art/vfx/README.md`); `landryl/sprites.py`, `landryl/pixel_art.py`, `tools/build_vfx.py` and `tools/build_vfx_icons.py` make them, `tools/texture_sheet.py` shows them enlarged |
@@ -60,6 +60,7 @@ What is built and working, for Minecraft 26.2 with beet, bolt and mecha.
 | G, or `/trigger weapons.loadout set 1` | The loadout: which abilities the slots hold, which ultimate is in use |
 | `/function weapons:ability/ready` | Every cooldown and recast guard over, the super and the mana full |
 | `/scoreboard players set #displays weapons.option 0` | No display entity is made only to be seen: no effect, no heaved ground ([Effects](#effects)). `1`: they are made again (so at first) |
+| `/scoreboard players set #display_limit weapons.option 300` | The most display entities only to be seen at once, effects and heaved ground together; the oldest go first ([Effects](#effects)). 300 at first |
 
 ## Data
 
@@ -111,7 +112,8 @@ What is built and working, for Minecraft 26.2 with beet, bolt and mecha.
 - **Options** (`weapons.option`, kept; `OPTIONS` in `landryl/vfx.py`): a score for each, on a
   name of its own, set by who runs the world. `weapons:load` gives an option its value only
   when it has none. `#displays`: 1 at first; 0, and no display entity is made only to be
-  seen ([Effects](#effects)).
+  seen ([Effects](#effects)). `#display_limit`: 300 at first (`DISPLAY_LIMIT_FIRST`); the most
+  of them at once.
 - **Ability scores** (kept): the ability waiting to start and the one being held
   (`weapons.cast`, `weapons.channel`), the push of this tick and the one asked for the next
   (`weapons.impulse`, `weapons.launch`), the cooldown of each ability that waits for one
@@ -514,6 +516,14 @@ Design: [combat](../combat/README.md#effects). Module `weapons:vfx`, numbers and
   `dress()` and `model()` are not touched: they give a look to an entity that is there for
   another reason. Nothing reads an effect display to decide anything, so the abilities do
   the same with the option on and off (`tools/check_abilities.py displays`).
+- **The most at once** (`#display_limit weapons.option`; `DISPLAY_LIMIT` in `landryl/vfx.py`):
+  `weapons:vfx/new/<n>` tags each effect it makes `weapons.shown`, and it and
+  `weapons:impact/ground/<g>` set `#shown.made`. At the end of such a tick
+  `weapons:combat/tick` runs `weapons:vfx/limit`: it counts the displays tagged
+  `weapons.shown` or `weapons.heave`, and while they are more than the most it removes the
+  oldest (`weapons.vfx.age`, `weapons.heave` less one), the ground first, by chance among
+  those of one age (`kill ... sort=random, limit=...`, a macro). A tick that makes none
+  counts nothing (`tools/check_abilities.py display_limit`).
 - **A sprite that is not drawn yet** is shown as a loud square, and the build names it.
 - **Adding a sprite:** `art/vfx/README.md` has the sizes, the greys and the directions.
 

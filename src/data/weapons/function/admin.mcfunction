@@ -17,10 +17,10 @@ tag @s add weapons.admin
 function weapons:instance/prepare with storage weapons:tmp instance
 
 tellraw @s ""
-tellraw @s [{text: "━━ ", color: "dark_gray"}, {nbt: "model.name", storage: "weapons:tmp", color: "gold", bold: true}, {text: " ━━  ", color: "dark_gray"}, {text: "[close]", color: "gray", click_event: {action: "run_command", command: "/function weapons:admin/close"}, hover_event: {action: "show_text", value: "Stop printing the panel after each change"}}]
+tellraw @s [{text: "━━ ", color: "dark_gray"}, {nbt: "model.name", storage: "weapons:tmp", interpret: true, color: "gold", bold: true}, {text: " ━━  ", color: "dark_gray"}, {text: "[close]", color: "gray", click_event: {action: "run_command", command: "/function weapons:admin/close"}, hover_event: {action: "show_text", value: "Stop printing the panel after each change"}}]
 
 # tier: the same definition at another tier (weapons:tier/set); Apex keeps its tier
-TIER_BUTTONS = [{"text": "Tier ", "color": "gold"}, {"nbt": "model.tier", "storage": "weapons:tmp", "color": "white"}, "  "]
+TIER_BUTTONS = [{"text": "Tier ", "color": "gold"}, {"nbt": "model.tier", "storage": "weapons:tmp", "interpret": True, "color": "white"}, "  "]
 for tier_name, tier_data in TIERS.items():
     if tier_data["slots"] is not None:
         TIER_BUTTONS.append({"text": f"[{tier_name.capitalize()}]", "color": tier_data["main"], "click_event": {"action": "run_command", "command": f'/function weapons:tier/set {{tier:"{tier_name}"}}'}, "hover_event": {"action": "show_text", "value": f"Make it {tier_name.capitalize()} ({tier_data['slots']} substat slots)"}})

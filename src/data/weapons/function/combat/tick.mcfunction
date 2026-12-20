@@ -60,6 +60,9 @@ execute as @e[type=#weapons:projectile, tag=weapons.projectile] at @s run functi
 # The weight of the blows of this tick (weapons:impact/*): the views they shake, and the
 # broken ground whose time is over
 function weapons:impact/tick
+# The most display entities made only to be seen (the option #display_limit), after a tick
+# that made some: the oldest go (weapons:vfx/limit)
+execute if score #shown.made weapons.calc matches 1 run function weapons:vfx/limit
 
 # the numbers of a training dummy, for a player who looks at one
 execute as @a at @s if entity @e[type=armor_stand,tag=weapons.dummy,distance=..32] run function weapons:combat/dummy/look

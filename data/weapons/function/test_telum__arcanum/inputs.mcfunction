@@ -1,2 +1,17 @@
 execute if data storage weapons:tmp effective.light_damage store result score #in.lightDamage weapons.calc run data get storage weapons:tmp effective.light_damage
 execute if data storage weapons:tmp effective.light_damage_raw store result score #in.rawLightDamage weapons.calc run data get storage weapons:tmp effective.light_damage_raw
+execute if data storage weapons:tmp effective.earth_damage store result score #in.earthDamage weapons.calc run data get storage weapons:tmp effective.earth_damage
+execute if data storage weapons:tmp effective.earth_damage_raw store result score #in.rawEarthDamage weapons.calc run data get storage weapons:tmp effective.earth_damage_raw
+execute if data storage weapons:tmp effective.thunder_damage store result score #in.thunderDamage weapons.calc run data get storage weapons:tmp effective.thunder_damage
+execute if data storage weapons:tmp effective.thunder_damage_raw store result score #in.rawThunderDamage weapons.calc run data get storage weapons:tmp effective.thunder_damage_raw
+execute if data storage weapons:tmp effective.water_damage store result score #in.waterDamage weapons.calc run data get storage weapons:tmp effective.water_damage
+execute if data storage weapons:tmp effective.water_damage_raw store result score #in.rawWaterDamage weapons.calc run data get storage weapons:tmp effective.water_damage_raw
+execute if data storage weapons:tmp effective.fire_damage store result score #in.fireDamage weapons.calc run data get storage weapons:tmp effective.fire_damage
+execute if data storage weapons:tmp effective.fire_damage_raw store result score #in.rawFireDamage weapons.calc run data get storage weapons:tmp effective.fire_damage_raw
+execute if data storage weapons:tmp effective.air_damage store result score #in.airDamage weapons.calc run data get storage weapons:tmp effective.air_damage
+execute if data storage weapons:tmp effective.air_damage_raw store result score #in.rawAirDamage weapons.calc run data get storage weapons:tmp effective.air_damage_raw
+execute if data storage weapons:tmp effective.darkness_damage store result score #in.darknessDamage weapons.calc run data get storage weapons:tmp effective.darkness_damage
+execute if data storage weapons:tmp effective.darkness_damage_raw store result score #in.rawDarknessDamage weapons.calc run data get storage weapons:tmp effective.darkness_damage_raw
+execute if data storage weapons:tmp effective.attack_speed store result score #in.rawAttackSpeed weapons.calc run data get storage weapons:tmp effective.attack_speed
+execute if data storage weapons:tmp effective.critical_rate store result score #in.criticalRate weapons.calc run data get storage weapons:tmp effective.critical_rate
+execute if data storage weapons:tmp effective.critical_damage_bonus store result score #in.criticalDamageBonus weapons.calc run data get storage weapons:tmp effective.critical_damage_bonus

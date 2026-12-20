@@ -36,7 +36,7 @@ from landryl.glyphs import Vanilla
 from landryl.preview import draw_tooltip, grid
 from landryl.combat import DAMAGE_INPUTS, HIT_CATEGORIES, PROTECTIONS
 from landryl.identifications import BASE_ELEMENTS, DAMAGE_TYPES, IDENTIFICATIONS, SKILLS, roll_limit
-from landryl.weapon import C_GREEN, ENCHANT_SLOTS, ENCHANTMENTS_MODIFIER, F_EMBLEM_FRAME, F_TEXT, SAVE_MODIFIER, TIERS, UID_MODIFIER, Armour, Layout, create_armour, create_weapon, dps_template, enchantments_modifier, instance_texts, loot_table, lore_modifier, lore_modifier_name, model_data, new_instance, sample_instance, save_modifier, style_components, uid_modifier, value_characters
+from landryl.weapon import C_GREEN, ENCHANT_SLOTS, ENCHANTMENTS_MODIFIER, F_EMBLEM_FRAME, F_TEXT, SAVE_MODIFIER, TIERS, UID_MODIFIER, Armour, Layout, create_armour, create_weapon, dps_template, enchantments_modifier, instance_texts, loot_table, lore_modifier, lore_modifier_name, model_data, new_instance, picker_stats, sample_instance, save_modifier, style_components, uid_modifier, value_characters
 
 CONFIG = ctx.meta["weapons"]
 VANILLA = Vanilla(CONFIG["game_jar"])
@@ -211,22 +211,34 @@ def generate_functions(definition, tooltip):
                 ELEMENT_FILTER = f'instance.stats[{{key:"{stat.key}"}}]'
                 execute if data storage weapons:tmp ELEMENT_FILTER run scoreboard players add #element_count weapons.calc 1
 
-    # admin panel: the substats of this item's pool as buttons, one picker per slot
+    # admin panel: every substat the item can have as a button, in the order of the catalog, one
+    # picker per slot. The Damage substats of an element only when the copy has that element (its
+    # base damage, or the elements of an armour piece; Elemental: the five base elements)
+    ELEMENTS_OF_COPY = "instance.damage"
+    if IS_ARMOUR:
+        ELEMENTS_OF_COPY = "instance.element"
     for slot_number in range(1, definition.substat_slots + 1):
         STAT_PICK_TITLE = {"text": f"Substat for slot {slot_number} (rolled in its range, then [set] for an exact value):", "color": "gold"}
         STAT_BUTTONS = []
-        for stat in definition.stats:
-            low, high = stat.bounds
-            STAT_BUTTONS.append([
+        for picked_stat, picked_element in picker_stats(definition):
+            low, high = picked_stat.bounds
+            STAT_BUTTONS.append((picked_element, [
                 {"text": " "},
-                {"text": f"[{stat.name}]", "color": "aqua", "click_event": {"action": "run_command", "command": f'/function weapons:stat/set {{slot:{slot_number},stat:"{stat.key}"}}'}},
-                {"text": f" {low}..{high}{stat.unit}", "color": "dark_gray"},
-            ])
+                {"text": f"[{picked_stat.name}]", "color": "aqua", "click_event": {"action": "run_command", "command": f'/function weapons:stat/set {{slot:{slot_number},stat:"{picked_stat.key}"}}'}},
+                {"text": f" {low}..{high}{picked_stat.unit}", "color": "dark_gray"},
+            ]))
         BACK_TO_PANEL = [{"text": "[back to the panel]", "color": "gray", "click_event": {"action": "run_command", "command": "/function weapons:admin"}}]
         function f"weapons:{weapon_id}/admin/stat_pick/{slot_number}":
             tellraw @s STAT_PICK_TITLE
             for stat_button in STAT_BUTTONS:
-                tellraw @s stat_button
+                BUTTON_ELEMENT = stat_button[0]
+                BUTTON = stat_button[1]
+                if BUTTON_ELEMENT is None:
+                    tellraw @s BUTTON
+                else:
+                    execute if data storage weapons:tmp f"{ELEMENTS_OF_COPY}.{BUTTON_ELEMENT}" run tellraw @s BUTTON
+                    if BUTTON_ELEMENT in BASE_ELEMENTS:
+                        execute if data storage weapons:tmp f"{ELEMENTS_OF_COPY}.elemental" run tellraw @s BUTTON
             tellraw @s BACK_TO_PANEL
 
     if IS_ARMOUR:

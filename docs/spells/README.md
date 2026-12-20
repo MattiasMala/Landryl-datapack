@@ -359,12 +359,14 @@ Rules shared by the abilities, all **Proposed**:
     Stampede, the body of Ragdoll) goes on the ground a block at a time: up a step of 1 or 2
     blocks (`CLIMB`), down a drop of 1 to 3 (`DROP`), onto the top of a block that is not
     whole (a slab counts as a step); at a higher step or a deeper drop it stops there.
-  - *What falls from the sky* (Meteor, the blasts of Blast Rain) falls on the ground under the
-    point aimed at (32 blocks down at most, `FALL_DEPTH`), from its own height or from under
-    the first block over that ground (a roof, a tree, the ceiling of a cave). Meteor crashes
-    on the first enemy it meets on the way down. Each blast of Blast Rain finds the ground of
-    its own point, 8 blocks up or down from the middle at most (`RAIN_GROUND`), and its arrow
-    and its beam of fire fit under what is over that ground (`RAIN_SKIES`).
+  - *What falls from the sky* (Meteor, the blasts of Blast Rain) comes down over the ground
+    under the point aimed at (32 blocks down at most, `FALL_DEPTH`) from its own height, when
+    that place is free, and stops on the first block it meets (a roof, a tree) or on that
+    ground. Under a block that reaches that high (the ceiling of a cave, a cliff) it comes from under
+    the first block over that ground. Meteor crashes on the first enemy it meets on the way
+    down. Each blast of Blast Rain finds the ground of its own point, 8 blocks up or down from
+    the middle at most (`RAIN_GROUND`), falls onto what stands over it there, and its arrow
+    and its beam of fire fit under what is over where it falls (`RAIN_SKIES`).
 - **`[ready everything]`** at the top of the test panel (`/function weapons:ability/ready`):
   every cooldown over, the super and the mana full, to try things.
 - **An ability starts on the tick after it is asked for.** Asked for during an attack, it
@@ -744,8 +746,8 @@ fight against one enemy with a weapon of normal speed it is full in about a minu
 | | Tidal Wave | a wave 9 blocks wide rolls 20 blocks ahead in 1 s on the ground (up a step of 2 blocks, down a drop of 3, stopped by a higher one): 250% once to every enemy it reaches, carried along to its end | a sea rises under the way of the wave (two sheets of water, 3D models, that sink again), and on it the wave (a 3D model with its crest of foam) rolls ahead; splashes, a burst on each enemy |
 | Telum | Snipe | to hold, 3 s at most, then let go: one arrow, straight, twice as fast as the others, 100% held for no time up to 600% at the end; it goes through walls up to 2 blocks thick and flies 80 blocks | a light at the tip while held (gold at the full draw); a golden arrow (a 3D model) that leaves a copy of itself every 4 blocks of its way, for half a second: the way of the shot is a line of arrows; a burst and a ring of light at the bow, and where it lands |
 | | Stampede | three spectral beasts (lanes 2.4 blocks apart) run 25 blocks ahead in 1 s on the ground (up a step of 2 blocks, down a drop of 3; a higher one stops a beast): 300% once to every enemy in their way, thrown ahead and up | the beasts (3D models: a spectral green bison with horns, its legs in a gallop), dust; claw marks on the enemies |
-| | Blast Rain | on the ground under the point looked at within 30 blocks, for 4 s (longer with Spell Duration: the blasts go on, the points coming round again), every 4 ticks a blast at another point within 6 blocks of it, on the ground there (20 blasts, spread evenly): 60% within 2.5 blocks | a circle of fire on the ground; each blast is told 2 blasts before by a beam of fire from the sky (a 3D model) down which an arrow with a bomb (a 3D model) falls from 24 blocks (from less under a roof); a burst at each blast, which heaves the ground 3 blocks around it and chips what stands there (nothing is broken) |
-| Focus | Meteor | on the ground under the point looked at within 30 blocks a meteor falls in 1.5 s, from 18 blocks or from under a roof (it crashes sooner on an enemy it meets on the way): 500% within 5 blocks; the crater burns 8 s, 40% each second within 4 blocks | the meteor (a 3D model) falling and burning, a circle where it will land; a burst, a ring, the ground heaved 10 blocks around (twice as far as it hits) and what stands there chipped, flames on the crater |
+| | Blast Rain | on the ground under the point looked at within 30 blocks, for 4 s (longer with Spell Duration: the blasts go on, the points coming round again), every 4 ticks a blast at another point within 6 blocks of it, on the ground there or on the roof or the tree over it (20 blasts, spread evenly): 60% within 2.5 blocks | a circle of fire on the ground; each blast is told 2 blasts before by a beam of fire from the sky (a 3D model) down which an arrow with a bomb (a 3D model) falls from 24 blocks (from less under the ceiling of a cave); a burst at each blast, which heaves the ground 3 blocks around it and chips what stands there (nothing is broken) |
+| Focus | Meteor | on the ground under the point looked at within 30 blocks a meteor falls in 1.5 s, from 18 blocks (from under the ceiling of a cave or a cliff that reaches that high; it crashes sooner on a roof or a tree over that ground, or on an enemy it meets on the way): 500% within 5 blocks; the crater burns 8 s, 40% each second within 4 blocks | the meteor (a 3D model) falling and burning, a circle where it will land; a burst, a ring, the ground heaved 10 blocks around (twice as far as it hits) and what stands there chipped, flames on the crater |
 | | Arcane Surge | for 8 s the spells of the player cost no mana | a seal of arcane light at the feet |
 | | Divine Hymn | to hold, 6 s at most: every second the player and the allies within 10 blocks heal 6% of their max health, and the enemies within 10 blocks take 80% | a seal of light at the feet, a ring and a beam of light from the sky on each enemy at each verse (a 3D model), notes |
 

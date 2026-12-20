@@ -644,8 +644,9 @@ function weapons:ability/focus/divine_ire/mend:
 # Cast with the node they need to be the ultimate in use and a full super (module
 # weapons:abilities ultimate). What each does (as the player, at their position):
 #   Meteor        where the player looks (METEOR_RANGE blocks at most) a meteor falls on the
-#                 ground under that point in 1.5 s, from METEOR_HEIGHT blocks or from under
-#                 a roof over it: it crashes on the first block or enemy it meets, 500% to
+#                 ground under that point in 1.5 s, from METEOR_HEIGHT blocks over it (from
+#                 under a cave's ceiling or a cliff that reaches that high): it crashes on the
+#                 first block or enemy it meets (a roof, a tree), 500% to
 #                 every enemy within 5 blocks, and the crater burns 8 s: 40% every second to
 #                 the enemies within 4 blocks of it
 #   Arcane Surge  for 8 s the spells of the player cost no mana
@@ -687,12 +688,14 @@ function weapons:ability/focus/meteor/call:
     function weapons:ability/look/done
     playsound minecraft:entity.blaze.shoot player @a ~ ~ ~ 1 0.5
 
-# As the new meteor, on the ground where it falls: up METEOR_HEIGHT blocks, or less under a
-# block over the ground (a roof, a tree, the ceiling of a cave); its life is the fall from
-# there at METEOR_STEP blocks a tick, a tick at least
+# As the new meteor, on the ground where it falls: up METEOR_HEIGHT blocks when that place is
+# free (it falls from the sky, onto what stands over the ground: a roof, a tree); under a block
+# that reaches that high (the ceiling of a cave, a cliff), up to the first block over the
+# ground. Its life is the fall to the ground at METEOR_STEP blocks a tick, a tick at least.
 METEOR_HALVES = METEOR_HEIGHT * 2
 function weapons:ability/focus/meteor/rock:
     model("meteor", 1.5, True)
+    execute positioned ~ ~METEOR_HEIGHT ~ if predicate weapons:free run return run function weapons:ability/focus/meteor/sky
     rise(METEOR_HEIGHT)
     scoreboard players operation @s weapons.t.life = #rise weapons.calc
     scoreboard players set #n weapons.calc METEOR_FALL
@@ -702,9 +705,16 @@ function weapons:ability/focus/meteor/rock:
     scoreboard players operation @s weapons.t.life /= #n weapons.calc
     execute if score @s weapons.t.life matches ..0 run scoreboard players set @s weapons.t.life 1
 
-# every tick: down, burning; an enemy it meets on the way stops it there
+# as the new meteor, METEOR_HEIGHT blocks over the ground where it falls
+function weapons:ability/focus/meteor/sky:
+    tp @s ~ ~ ~
+    scoreboard players set @s weapons.t.life METEOR_FALL
+
+# every tick: down, burning; a block it falls into (it crashes on its top) or an enemy it
+# meets on the way stops it there
 function weapons:ability/focus/meteor/fall:
     tp @s ~ ~-METEOR_STEP ~ ~12 ~
+    execute at @s unless predicate weapons:free run return run function weapons:ability/focus/meteor/landed
     particle minecraft:flame ~ ~0.8 ~ 0.4 0.4 0.4 0.02 6 force
     particle minecraft:large_smoke ~ ~1.4 ~ 0.3 0.6 0.3 0.01 3 force
     execute if score @s weapons.t.age matches 1 run playsound minecraft:entity.ghast.shoot player @a ~ ~-10 ~ 1 0.5
@@ -714,6 +724,10 @@ function weapons:ability/focus/meteor/fall:
 function weapons:ability/focus/meteor/met:
     tag @s add weapons.met
     finish()
+
+function weapons:ability/focus/meteor/landed:
+    finish()
+    return 1
 
 # where its fall ends: the impact, then the crater; on the ground, onto its top (a slab, a
 # carpet); on an enemy, where it met it
