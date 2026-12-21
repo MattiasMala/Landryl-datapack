@@ -458,8 +458,9 @@ and which effect goes with what, is **Proposed**. The lists: [abilities](../spel
   option was turned off run to their end. One use of each attack, ability and ultimate
   among four enemies makes about 560 effect displays and 940 of heaved ground with the
   option on (`tools/check_abilities.py` counts them), none with it off.
-- **The most at once** (**Decided** by the designer: a score, 300 at first; the oldest go;
-  only the look of the damage, since the other effects show where the abilities are).
+- **The most at once** (**Decided** by the designer: a score, 300 at first; the oldest go,
+  the heaved ground first among those of one age and by chance among them; only the look of
+  the damage, since the other effects show where the abilities are).
   *Implemented*: `/scoreboard players set #display_limit weapons.option <n>`. What counts is
   the look of the damage: the [heaved ground](#the-weight-of-a-blow) (the copies of the
   blocks, the cracks drawn on the blocks, the flying pieces) and the cracks an attack or an
@@ -468,7 +469,7 @@ and which effect goes with what, is **Proposed**. The lists: [abilities](../spel
   the circles, the rings, the 3D models and the other effects always stay. At the end of a
   tick that made some, while there are more than the most, the oldest go: by the ticks since
   each was made, the heaved ground first among those of one age, and by chance among those of
-  one age (**Proposed**). A changed most applies from the next tick that makes some. The
+  one age. A changed most applies from the next tick that makes some. The
   cracks of a block are a display in front of the block, and that display is also how a
   later blow knows the block has cracks (it makes them last longer instead of drawing new
   ones): when one goes, the block shows without cracks, and the next blow draws them again.
